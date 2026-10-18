@@ -1,0 +1,36 @@
+#include "avatarbutton.h"
+
+AvatarButton::AvatarButton(QWidget *parent)
+    : QPushButton(parent)
+{
+    mask= new QLabel(this);
+    mask->setObjectName("mask");
+    mask->setGeometry(0,0,60,60);
+    mask->setStyleSheet("#mask{"
+                        "color:#FFFFFF;"
+                        "background-color:rgba(0, 0, 0, 0.5);"
+                        "border-radius: 30px;}");
+    mask->setAlignment(Qt::AlignCenter);
+    mask->setText("修改头像");
+}
+
+void AvatarButton::enterEvent(QEnterEvent *event)
+{
+    (void)event;
+    if(isShow)
+    {
+        mask->show();
+    }
+}
+
+void AvatarButton::leaveEvent(QEvent *event)
+{
+    mask->hide();
+}
+
+void AvatarButton::changeMode(bool flag)
+{
+    isShow =flag;
+}
+
+

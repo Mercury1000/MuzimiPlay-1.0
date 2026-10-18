@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.19)
+project(MuzimiPlay LANGUAGES CXX)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
+
+qt_standard_project_setup()
+
+# qt_standard_project_setup() 只默认开启 AUTOMOC 和 AUTOUIC，不含 AUTORCC，
+# 不显式开启的话 .qrc 资源文件会被忽略，启动页图片无法加载
+set(CMAKE_AUTORCC ON)
+
+qt_add_executable(MuzimiPlay
+    WIN32 MACOSX_BUNDLE
+    main.cpp
+
+    imageRrc.qrc
+    startuppage.h startuppage.cpp
+    muzimiplayer.h
+    muzimiplayer.cpp
+    muzimiplayer.ui
+    pageswitchbutton.h pageswitchbutton.cpp
+    util.h
+    homepagewidget.h homepagewidget.cpp homepagewidget.ui
+    searchlineedit.h searchlineedit.cpp
+    videobox.h videobox.cpp videobox.ui
+    ripplepushbutton.h
+    ripplepushbutton.cpp
+    playerpage.h playerpage.cpp playerpage.ui
+    playslider.h playslider.cpp playslider.ui
+    volume.h volume.cpp volume.ui
+    playspeed.h playspeed.cpp playspeed.ui
+    barrageedit.h barrageedit.cpp
+    myselfwidget.h myselfwidget.cpp myselfwidget.ui
+    avatarbutton.h avatarbutton.cpp
+    images/PlayPage/stop.png
+    images/PlayPage/volume_closed.png
+    images/PlayPage/volume_closed.png
+    modifymyselfdialog.h modifymyselfdialog.cpp modifymyselfdialog.ui
+    newpassworddialog.h newpassworddialog.cpp newpassworddialog.ui
+    uploadvideopage.h uploadvideopage.cpp uploadvideopage.ui
+
+
+)
+include_directories(${PROJECT_SOURCE_DIR})
+
+target_link_libraries(MuzimiPlay
+    PRIVATE
+        Qt::Core
+        Qt::Widgets
+)
+
+install(TARGETS MuzimiPlay
+    BUNDLE  DESTINATION .
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+
+qt_generate_deploy_app_script(
+    TARGET MuzimiPlay
+    OUTPUT_SCRIPT deploy_script
+    NO_UNSUPPORTED_PLATFORM_ERROR
+)
+install(SCRIPT ${deploy_script})
