@@ -1,0 +1,18 @@
+#include "muzimiplayer.h"
+#include "startuppage.h"
+#include <QApplication>
+
+int main(int argc, char *argv[])
+{
+    QApplication::setHighDpiScaleFactorRoundingPolicy(
+        Qt::HighDpiScaleFactorRoundingPolicy::Round);
+    QApplication a(argc, argv);
+    //先创建启动页，以模态对话框方式显示
+    StartupPage StartupPage;
+    StartupPage.startTimer();
+    StartupPage.exec();
+    //显示主界面
+    MuzimiPlayer w;
+    w.show();
+    return QApplication::exec();
+}
