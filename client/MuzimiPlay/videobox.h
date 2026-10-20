@@ -20,7 +20,7 @@ protected:
     void onPlayClicked();
 private:
     Ui::VideoBox *ui;
-    PlayerPage* playerPage;
+    PlayerPage* playerPage = nullptr;     // 懒创建，必须初始化，否则 if(playerPage==nullptr) 读到脏值
 };
 
 #endif // VIDEOBOX_H

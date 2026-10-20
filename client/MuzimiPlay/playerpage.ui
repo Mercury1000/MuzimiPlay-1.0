@@ -11,7 +11,14 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Form</string>
+   <string>MuzimiPlayer 播放器</string>
+  </property>
+  <property name="windowIcon">
+   <iconset resource="imageRrc.qrc">
+    <normaloff>:/images/homePage/logo.ico</normaloff>
+    <normalon>:/images/homePage/logo.ico</normalon>
+    <activeon>:/images/homePage/logo.ico</activeon>
+   </iconset>
   </property>
   <property name="styleSheet">
    <string notr="true">*{
@@ -23,7 +30,7 @@ background-color:rgba(0,0,0,0);
 QPushButton{
 border : none;
 }
-#minBtn:hover,#maxBtn:hover,#playBtn:hover,#bulletScreenBtn:hover,#volumeBtn:hover,#likeImageBtn:hover{
+#minBtn:hover,#playBtn:hover,#bulletScreenBtn:hover,#volumeBtn:hover,#likeImageBtn:hover{
 background-color:#333333;
 border-radius:18px;
 }
@@ -351,7 +358,6 @@ background-color : #000000;
               <property name="styleSheet">
                <string notr="true">#playBtn{
 border:none;
-background-color:transparent;
 }</string>
               </property>
               <property name="text">
@@ -611,7 +617,6 @@ font-size : 16px;
                  <property name="styleSheet">
                   <string notr="true">#volumeBtn{
 border:none;
-background-color:transparent;
 }</string>
                  </property>
                  <property name="text">

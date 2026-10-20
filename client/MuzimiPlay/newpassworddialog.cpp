@@ -1,6 +1,5 @@
 #include "newpassworddialog.h"
 #include "ui_newpassworddialog.h"
-#include "util.h"
 
 NewPasswordDialog::NewPasswordDialog(QWidget *parent)
     : QDialog(parent)
@@ -8,6 +7,7 @@ NewPasswordDialog::NewPasswordDialog(QWidget *parent)
 {
     ui->setupUi(this);
     setWindowFlag(Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_DeleteOnClose);
 
     connect(ui->cancelBtn,&QPushButton::clicked,this,&QDialog::close);
     connect(ui->submitBtn,&QPushButton::clicked,this,&NewPasswordDialog::onSubmitBtnClicked);

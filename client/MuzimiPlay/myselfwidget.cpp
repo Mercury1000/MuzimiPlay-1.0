@@ -25,7 +25,6 @@ void MyselfWidget::initUI()
     ui->attentionBtn->hide();
     ui->avatarBtn->changeMode(true);
     connect(ui->avatarBtn, &AvatarButton::clicked, this,&MyselfWidget::onAvatarBtnClicked);
-    connect(ui->avatarBtn, &AvatarButton::clicked, this,&MyselfWidget::onAvatarBtnClicked);
     connect(ui->settingBtn, &AvatarButton::clicked, this,&MyselfWidget::onSettingBtnClicked);
     connect(ui->uploadVideoBtn, &QPushButton::clicked, this,&MyselfWidget::onUploadVideoBtnClicked);
 

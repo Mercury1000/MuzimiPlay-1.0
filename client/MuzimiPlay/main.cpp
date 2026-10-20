@@ -6,13 +6,16 @@ int main(int argc, char *argv[])
 {
     QApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::Round);
+
     QApplication a(argc, argv);
     //先创建启动页，以模态对话框方式显示
     StartupPage StartupPage;
     StartupPage.startTimer();
     StartupPage.exec();
     //显示主界面
-    MuzimiPlayer w;
-    w.show();
-    return QApplication::exec();
+    MuzimiPlayer* w =MuzimiPlayer::getInstance();
+    w->show();
+    int ret =QApplication::exec();
+    delete MuzimiPlayer::getInstance();
+    return ret;
 }
