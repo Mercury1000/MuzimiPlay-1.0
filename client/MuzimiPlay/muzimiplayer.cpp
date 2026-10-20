@@ -15,7 +15,18 @@ MuzimiPlayer::MuzimiPlayer(QWidget *parent)
 
 MuzimiPlayer::~MuzimiPlayer()
 {
+    instance = nullptr;
     delete ui;
+}
+
+MuzimiPlayer * MuzimiPlayer::instance =nullptr;
+MuzimiPlayer *MuzimiPlayer::getInstance()
+{
+    if(instance==nullptr)
+    {
+        instance = new MuzimiPlayer();
+    }
+    return instance;
 }
 
 void MuzimiPlayer::initUI()
@@ -62,7 +73,7 @@ void MuzimiPlayer::connectSignalAndSlot()
 void MuzimiPlayer::resetSwitchButtonInfo(int pageId)
 {
     QList<pageSwitchButton*> pageBtns = findChildren<pageSwitchButton*>();
-    for(auto pageBtn : pageBtns)
+    for(auto& pageBtn : pageBtns)
     {
         if(pageBtn->PageId()!=pageId)
         {

@@ -3,6 +3,8 @@
 #include <QEvent>
 #include <QCursor>
 #include <QIcon>
+#include "login.h"
+#include "toast.h"
 
 PlayerPage::PlayerPage(QWidget *parent)
     : QWidget(parent)
@@ -13,10 +15,11 @@ PlayerPage::PlayerPage(QWidget *parent)
     playSpeed = new PlaySpeed(this);
 
     //播放/音量按钮用 setIcon 切换状态图标
-    ui->playBtn->setIconSize(QSize(26, 26));
+    //图标字形高度约等于 hover 圆(36px)的 4 成，26 会把按钮占满
+    ui->playBtn->setIconSize(QSize(14, 14));
     ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
     ui->playBtn->setProperty("iconFile", "play.png");
-    ui->volumeBtn->setIconSize(QSize(26, 26));
+    ui->volumeBtn->setIconSize(QSize(14, 14));
     ui->volumeBtn->setIcon(QIcon(":/images/PlayPage/volumn.png"));
     ui->volumeBtn->setProperty("iconFile", "volumn.png");
 
@@ -31,6 +34,7 @@ PlayerPage::PlayerPage(QWidget *parent)
             showMaximized();
     });
     connect(ui->quitBtn,&QPushButton::clicked,this,&QWidget::close);
+
 
     //播放按钮：点击切换 播放/暂停 两种图标
     connect(ui->playBtn,&QPushButton::clicked,this,&PlayerPage::onPlayBtnClicked);
@@ -60,6 +64,8 @@ PlayerPage::PlayerPage(QWidget *parent)
         ui->bulletScreenText->setEnabled(opened);
         ui->bulletScreenText->setPlaceholderText(opened ? "请输入文本..." : "已关闭弹幕");
     });
+
+    connect(ui->likeImageBtn,&QPushButton::clicked,this,&PlayerPage::onLikeBtnClicked);
 }
 
 PlayerPage::~PlayerPage()
@@ -133,6 +139,12 @@ void PlayerPage::onPopupHideCheck()
     //两个弹窗都隐藏后停止检测
     if(!volume->isVisible() && !playSpeed->isVisible())
         popupHideTimer->stop();
+}
+
+void PlayerPage::onLikeBtnClicked()
+{
+    Login* login = new Login();
+    Toast::showMessage("请先登录,登录完成后才能进行点赞操作",login);
 }
 
 void PlayerPage::onPlayBtnClicked()

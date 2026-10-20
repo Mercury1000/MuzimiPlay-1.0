@@ -33,8 +33,8 @@ private:
     QTimer* m_animTimer;
 
     // 波纹参数，可自行调整
-    const qreal m_rippleSpeed = 2.2;
-    const qreal m_fadeSpeed = 0.025;
+    const qreal m_rippleSpeed = 3.5;
+    const qreal m_fadeSpeed = 0.04;
     const QColor m_rippleColor = QColor(0,0,0,80);
 };
 
