@@ -31,6 +31,7 @@
      <property name="styleSheet">
       <string notr="true">#baseInfoArea{
 background-color:#ecefe6;
+border-radius:20px;
 }</string>
      </property>
      <layout class="QHBoxLayout" name="horizontalLayout">

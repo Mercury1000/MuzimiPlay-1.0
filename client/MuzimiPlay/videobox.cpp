@@ -8,7 +8,6 @@ VideoBox::VideoBox(QWidget *parent)
 {
     ui->setupUi(this);
     ui->delVideoBtn->hide();
-    playerPage = new PlayerPage();
 
     //给视频封面、视频标题控件安装事件拦截器
     ui->imageBox->installEventFilter(this);
@@ -18,6 +17,9 @@ VideoBox::VideoBox(QWidget *parent)
 VideoBox::~VideoBox()
 {
     delete ui;
+
+    if(playerPage!=nullptr)
+        delete playerPage;
 }
 
 bool VideoBox::eventFilter(QObject *watched, QEvent *event)
@@ -39,5 +41,8 @@ bool VideoBox::eventFilter(QObject *watched, QEvent *event)
 
 void VideoBox::onPlayClicked()
 {
+    if(playerPage==nullptr)
+        playerPage = new PlayerPage();
+
     playerPage->show();
 }

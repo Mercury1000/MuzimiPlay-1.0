@@ -27,6 +27,7 @@ private slots:
     void onPlayBtnClicked();
     void onVolumeBtnClicked();
     void onPopupHideCheck();
+    void onLikeBtnClicked();
 
 private:
     //按按钮位置摆放音量/倍速弹窗：水平居中按钮，底部贴在按钮上方 8px

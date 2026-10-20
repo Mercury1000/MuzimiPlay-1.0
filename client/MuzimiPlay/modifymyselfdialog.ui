@@ -11,7 +11,14 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Form</string>
+   <string>修改个人资料</string>
+  </property>
+  <property name="windowIcon">
+   <iconset resource="imageRrc.qrc">
+    <normaloff>:/images/homePage/logo.ico</normaloff>
+    <normalon>:/images/homePage/logo.ico</normalon>
+    <activeon>:/images/homePage/logo.ico</activeon>
+   </iconset>
   </property>
   <property name="styleSheet">
    <string notr="true">#ModifyMyselfDialog{
@@ -230,7 +237,7 @@ padding-left: 10px;
     <string>Muzimi_1234</string>
    </property>
   </widget>
-  <widget class="QPushButton" name="submitBtn">
+  <widget class="RipplePushButton" name="submitBtn">
    <property name="geometry">
     <rect>
      <x>115</x>
@@ -253,7 +260,7 @@ font-size: 14px;
     <string>提交</string>
    </property>
   </widget>
-  <widget class="QPushButton" name="cancelBtn">
+  <widget class="RipplePushButton" name="cancelBtn">
    <property name="geometry">
     <rect>
      <x>225</x>
@@ -277,6 +284,13 @@ font-size: 14px;
    </property>
   </widget>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>RipplePushButton</class>
+   <extends>QPushButton</extends>
+   <header location="global">ripplepushbutton.h</header>
+  </customwidget>
+ </customwidgets>
  <resources>
   <include location="imageRrc.qrc"/>
  </resources>

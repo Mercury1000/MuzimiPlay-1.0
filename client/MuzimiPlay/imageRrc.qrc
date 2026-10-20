@@ -21,6 +21,9 @@
         <file>images/homePage/like.png</file>
         <file>images/homePage/play.png</file>
         <file>images/homePage/profile.png</file>
+        <file>images/login/logo.png</file>
+        <file>images/login/close.png</file>
+        <file>images/login/minimize.png</file>
         <file>images/myself/more.png</file>
         <file>images/PlayPage/bullet_closed.png</file>
         <file>images/PlayPage/bullet_opened.png</file>
@@ -46,5 +49,13 @@
         <file>images/uploadVideoPage/wancheng.png</file>
         <file>images/uploadVideoPage/fengmian.png</file>
         <file>images/uploadVideoPage/xiala.png</file>
+        <file>images/admin/triangle.png</file>
+        <file>images/admin/add.png</file>
+        <file>images/admin/arrow-left.png</file>
+        <file>images/admin/arrow-right.png</file>
+        <file>images/admin/checked.png</file>
+        <file>images/admin/defaultVideoCover.png</file>
+        <file>images/admin/triangle2.png</file>
+        <file>images/admin/unchecked.png</file>
     </qresource>
 </RCC>

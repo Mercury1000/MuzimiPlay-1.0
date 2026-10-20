@@ -981,7 +981,7 @@ QComboBox::down-arrow{
               </spacer>
              </item>
              <item>
-              <widget class="QPushButton" name="commitBtn">
+              <widget class="RipplePushButton" name="commitBtn">
                <property name="minimumSize">
                 <size>
                  <width>136</width>
@@ -1040,6 +1040,13 @@ QComboBox::down-arrow{
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>RipplePushButton</class>
+   <extends>QPushButton</extends>
+   <header location="global">ripplepushbutton.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

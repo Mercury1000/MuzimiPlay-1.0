@@ -23,9 +23,10 @@ class MuzimiPlayer : public QWidget
     Q_OBJECT
 
 public:
-    explicit MuzimiPlayer(QWidget *parent = nullptr);
     ~MuzimiPlayer() override;
-
+    static MuzimiPlayer* getInstance();
+private:
+    explicit MuzimiPlayer(QWidget *parent = nullptr);
     void initUI();
     void connectSignalAndSlot();
     void resetSwitchButtonInfo(int pageId);
@@ -38,5 +39,6 @@ private slots:
 private:
     Ui::MuzimiPlayer *ui;
     QPoint dragPos;
+    static MuzimiPlayer* instance;
 };
 #endif // WIDGET_H

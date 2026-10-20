@@ -4,6 +4,7 @@ AvatarButton::AvatarButton(QWidget *parent)
     : QPushButton(parent)
 {
     mask= new QLabel(this);
+    mask->hide();
     mask->setObjectName("mask");
     mask->setGeometry(0,0,60,60);
     mask->setStyleSheet("#mask{"
