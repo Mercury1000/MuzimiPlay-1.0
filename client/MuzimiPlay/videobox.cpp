@@ -1,6 +1,7 @@
 #include "videobox.h"
 #include "ui_videobox.h"
 #include "util.h"
+#include <QDir>
 
 VideoBox::VideoBox(QWidget *parent)
     : QWidget(parent)
@@ -43,6 +44,17 @@ void VideoBox::onPlayClicked()
 {
     if(playerPage==nullptr)
         playerPage = new PlayerPage();
-
+//显示播放窗口
     playerPage->show();
+
+#ifdef TEST_UI
+//先播放本地视频进行测试，后续是从服务器获取视频
+//获取视频路径 :将路径交给playerPage完成视频播放
+    QDir dir = QDir::current();
+    dir.cdUp();
+    dir.cdUp();
+    QString videoPath = dir.absolutePath();
+    videoPath += "/videos/movie.m3u8";
+    playerPage->startPlaying(videoPath);
+#endif
 }

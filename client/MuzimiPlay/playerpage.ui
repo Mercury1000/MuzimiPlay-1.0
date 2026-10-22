@@ -17,8 +17,7 @@
    <iconset resource="imageRrc.qrc">
     <normaloff>:/images/homePage/logo.ico</normaloff>
     <normalon>:/images/homePage/logo.ico</normalon>
-    <activeon>:/images/homePage/logo.ico</activeon>
-   </iconset>
+    <activeon>:/images/homePage/logo.ico</activeon>:/images/homePage/logo.ico</iconset>
   </property>
   <property name="styleSheet">
    <string notr="true">*{
@@ -30,9 +29,13 @@ background-color:rgba(0,0,0,0);
 QPushButton{
 border : none;
 }
-#minBtn:hover,#playBtn:hover,#bulletScreenBtn:hover,#volumeBtn:hover,#likeImageBtn:hover{
+#minBtn:hover,#playBtn:hover,#bulletScreenBtn:hover,#likeImageBtn:hover{
 background-color:#333333;
 border-radius:18px;
+}
+#volumeBtn:hover{
+background-color:#333333;
+border-radius:20px;
 }
 
 #quitBtn:hover
@@ -40,9 +43,13 @@ border-radius:18px;
 background-color:rgba(255,0,0,0.5);
 border-radius:18px;
 }
-#minBtn:pressed,#maxBtn:pressed,#playBtn:pressed,#quitBtn:pressed,#bulletScreenBtn:pressed,#volumeBtn:pressed,#likeImageBtn:pressed{
+#minBtn:pressed,#maxBtn:pressed,#playBtn:pressed,#quitBtn:pressed,#bulletScreenBtn:pressed,#likeImageBtn:pressed{
 background-color:#4d4d4d;
 border-radius:18px;
+}
+#volumeBtn:pressed{
+background-color:#4d4d4d;
+border-radius:20px;
 }
 #speedBtn:hover{
 background-color:#333333;
@@ -363,12 +370,22 @@ border:none;
               <property name="text">
                <string/>
               </property>
+              <property name="icon">
+               <iconset resource="imageRrc.qrc">
+                <normaloff>:/images/PlayPage/play.png</normaloff>:/images/PlayPage/play.png</iconset>
+              </property>
+              <property name="iconSize">
+               <size>
+                <width>14</width>
+                <height>14</height>
+               </size>
+              </property>
              </widget>
             </item>
             <item>
              <widget class="QLabel" name="videoDuration">
               <property name="text">
-               <string>28:58/39:32</string>
+               <string>00:00/00:10</string>
               </property>
              </widget>
             </item>
@@ -481,13 +498,13 @@ color : #777777;
           <widget class="QWidget" name="btnBox" native="true">
            <property name="minimumSize">
             <size>
-             <width>134</width>
+             <width>138</width>
              <height>0</height>
             </size>
            </property>
            <property name="maximumSize">
             <size>
-             <width>134</width>
+             <width>138</width>
              <height>16777215</height>
             </size>
            </property>
@@ -571,13 +588,13 @@ font-size : 16px;
              <widget class="QWidget" name="volumeBox" native="true">
               <property name="minimumSize">
                <size>
-                <width>36</width>
+                <width>40</width>
                 <height>0</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>36</width>
+                <width>40</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -604,14 +621,14 @@ font-size : 16px;
                 <widget class="QPushButton" name="volumeBtn">
                  <property name="minimumSize">
                   <size>
-                   <width>36</width>
-                   <height>36</height>
+                   <width>40</width>
+                   <height>40</height>
                   </size>
                  </property>
                  <property name="maximumSize">
                   <size>
-                   <width>36</width>
-                   <height>36</height>
+                   <width>40</width>
+                   <height>40</height>
                   </size>
                  </property>
                  <property name="styleSheet">
@@ -621,6 +638,16 @@ border:none;
                  </property>
                  <property name="text">
                   <string/>
+                 </property>
+                 <property name="icon">
+                  <iconset resource="imageRrc.qrc">
+                   <normaloff>:/images/PlayPage/volumn.png</normaloff>:/images/PlayPage/volumn.png</iconset>
+                 </property>
+                 <property name="iconSize">
+                  <size>
+                   <width>20</width>
+                   <height>20</height>
+                  </size>
                  </property>
                 </widget>
                </item>
@@ -643,13 +670,21 @@ border:none;
               </property>
               <property name="styleSheet">
                <string notr="true">#maxBtn{
-background-image : url(:/images/PlayPage/maximize.png);
-background-repeat : no-repeat;
-background-position : center;
+border:none;
 }</string>
               </property>
               <property name="text">
                <string/>
+              </property>
+              <property name="icon">
+               <iconset resource="imageRrc.qrc">
+                <normaloff>:/images/PlayPage/maximize.png</normaloff>:/images/PlayPage/maximize.png</iconset>
+              </property>
+              <property name="iconSize">
+               <size>
+                <width>18</width>
+                <height>18</height>
+               </size>
               </property>
              </widget>
             </item>
@@ -984,6 +1019,8 @@ font-size : 14px;
    <header location="global">barrageedit.h</header>
   </customwidget>
  </customwidgets>
- <resources/>
+ <resources>
+  <include location="imageRrc.qrc"/>
+ </resources>
  <connections/>
 </ui>
