@@ -33,12 +33,6 @@ background-color : #000000;
      <height>6</height>
     </rect>
    </property>
-   <property name="minimumSize">
-    <size>
-     <width>1450</width>
-     <height>6</height>
-    </size>
-   </property>
    <property name="styleSheet">
     <string notr="true">#inLine{
 background-color : #192c19;
@@ -56,7 +50,7 @@ background-color : #192c19;
     <rect>
      <x>0</x>
      <y>14</y>
-     <width>120</width>
+     <width>0</width>
      <height>6</height>
     </rect>
    </property>
@@ -81,28 +75,28 @@ background-color : #3b6939;
   <widget class="QPushButton" name="sliderHandle">
    <property name="geometry">
     <rect>
-     <x>112</x>
-     <y>8</y>
-     <width>16</width>
-     <height>16</height>
+     <x>0</x>
+     <y>11</y>
+     <width>12</width>
+     <height>12</height>
     </rect>
    </property>
    <property name="minimumSize">
     <size>
-     <width>16</width>
-     <height>16</height>
+     <width>12</width>
+     <height>12</height>
     </size>
    </property>
    <property name="maximumSize">
     <size>
-     <width>16</width>
-     <height>16</height>
+     <width>12</width>
+     <height>12</height>
     </size>
    </property>
    <property name="styleSheet">
     <string notr="true">#sliderHandle{
 border:none;
-border-radius:8px;
+border-radius:6px;
 background-color : #3b6939;
 }</string>
    </property>

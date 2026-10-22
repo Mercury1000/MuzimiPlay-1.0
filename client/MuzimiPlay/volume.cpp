@@ -14,18 +14,13 @@ Volumn::Volumn(QWidget *parent)
     //安装事件过滤器
     ui->volumeBox->installEventFilter(this);
 
-    //按默认音量20初始化滑块位置
+    //按 volume.h 里的默认音量初始化滑块位置
     setVolume(volume);
 }
 
 Volumn::~Volumn()
 {
     delete ui;
-}
-
-int Volumn::getVolume() const
-{
-    return volume;
 }
 
 void Volumn::setVolume(int v)
@@ -47,6 +42,11 @@ void Volumn::setVolume(int v)
     ui->volumeBtn->move(ui->volumeBtn->x(), volumeBtnY);
 
     emit volumeChanged(volume);
+}
+
+int Volumn::getVolume() const
+{
+    return volume;
 }
 
 bool Volumn::eventFilter(QObject *watched, QEvent *event)
@@ -89,6 +89,6 @@ void Volumn::calcVolume()
     ui->volumeBtn->move(ui->volumeBtn->x(),volumeBtnY);
 
     //计算音量大小
-    volume = ui->outLine->height() / (double)145 * 100;
+    volume = (ui->outLine->height() / (double)145 ) *100;
     LOG()<<"音量大小"<<volume;
 }

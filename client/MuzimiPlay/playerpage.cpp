@@ -5,6 +5,8 @@
 #include <QIcon>
 #include "login.h"
 #include "toast.h"
+#include <QShortcut>
+#include "util.h"
 
 PlayerPage::PlayerPage(QWidget *parent)
     : QWidget(parent)
@@ -13,15 +15,7 @@ PlayerPage::PlayerPage(QWidget *parent)
     ui->setupUi(this);
     volume = new Volumn(this);
     playSpeed = new PlaySpeed(this);
-
-    //播放/音量按钮用 setIcon 切换状态图标
-    //图标字形高度约等于 hover 圆(36px)的 4 成，26 会把按钮占满
-    ui->playBtn->setIconSize(QSize(14, 14));
-    ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
-    ui->playBtn->setProperty("iconFile", "play.png");
-    ui->volumeBtn->setIconSize(QSize(14, 14));
-    ui->volumeBtn->setIcon(QIcon(":/images/PlayPage/volumn.png"));
-    ui->volumeBtn->setProperty("iconFile", "volumn.png");
+    mpvPlayer = new MpvPlayer(ui->screen);
 
     setWindowFlag(Qt::FramelessWindowHint);
     setAttribute(Qt::WA_ShowModal);
@@ -33,20 +27,13 @@ PlayerPage::PlayerPage(QWidget *parent)
         else
             showMaximized();
     });
+
     connect(ui->quitBtn,&QPushButton::clicked,this,&QWidget::close);
-
-
-    //播放按钮：点击切换 播放/暂停 两种图标
     connect(ui->playBtn,&QPushButton::clicked,this,&PlayerPage::onPlayBtnClicked);
-
-    //音量按钮：点击切换静音/取消静音（弹窗改为鼠标移入弹出，不再点击弹出）
     connect(ui->volumeBtn,&QPushButton::clicked,this,&PlayerPage::onVolumeBtnClicked);
-
-    //拖动滑块改变音量时，同步静音状态与图标：拖到0即静音，离开0即恢复
-    connect(volume,&Volumn::volumeChanged,this,[this](int v){
-        isMuted = (v == 0);
-        updateVolumeBtnIcon();
-    });
+    connect(volume,&Volumn::volumeChanged,this,&PlayerPage::onSetVolume);
+    //Volumn 构造时那次 emit 还没接上信号，这里按滑块当前值补推一次
+    onSetVolume(volume->getVolume());
 
     //鼠标移入音量/倍速按钮时弹出对应弹窗
     ui->volumeBtn->installEventFilter(this);
@@ -66,11 +53,24 @@ PlayerPage::PlayerPage(QWidget *parent)
     });
 
     connect(ui->likeImageBtn,&QPushButton::clicked,this,&PlayerPage::onLikeBtnClicked);
+    connect(playSpeed,&PlaySpeed::setPlaySpeed,this,&PlayerPage::onPlaySpeedChanged);
+    connect(mpvPlayer,&MpvPlayer::playPositionChanged,this,&PlayerPage::onPlayPositonChanged);
+    connect(ui->videoSlider,&playSlider::setPlayProgress,this,&PlayerPage::onSetPlayProgress);
+
+    //播放按钮绑定快捷键空格
+    QShortcut* shortcut = new QShortcut(ui->playBtn);
+    shortcut->setKey(Qt::Key_Space);
+    //设置快捷键行为：模拟播放按钮点击
+    connect(shortcut,&QShortcut::activated,this,[this]()
+    {
+        ui->playBtn->animateClick();
+    });
 }
 
 PlayerPage::~PlayerPage()
 {
     delete ui;
+    delete mpvPlayer;
 }
 
 void PlayerPage::mousePressEvent(QMouseEvent *event)
@@ -106,6 +106,14 @@ bool PlayerPage::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QWidget::eventFilter(watched, event);
+}
+
+void PlayerPage::startPlaying(const QString &videoPath)
+{
+    this->videoPath=videoPath;
+    mpvPlayer->startPlay(videoPath);
+    //视频加载成功后默认会自动播放，先设置为暂停由用户选择播放
+    mpvPlayer->pause();
 }
 
 void PlayerPage::positionVolumePopup()
@@ -147,20 +155,70 @@ void PlayerPage::onLikeBtnClicked()
     Toast::showMessage("请先登录,登录完成后才能进行点赞操作",login);
 }
 
+void PlayerPage::onPlaySpeedChanged(double speed)
+{
+    mpvPlayer->setPlaySpeed(speed);
+}
+
+void PlayerPage::onSetVolume(int v)
+{
+    mpvPlayer->setVolume(v);
+}
+
+void PlayerPage::onPlayPositonChanged(int64_t playtime)
+{
+    this->playtime = playtime;
+    int totalSeconds=10;
+    QString curPlayTime = secondToTime(playtime);
+    QString totalTime = secondToTime(totalSeconds);
+    ui->videoDuration->setText(curPlayTime+"/"+totalTime);
+
+    ui->videoSlider->setPlayStep((double)playtime/totalSeconds);
+
+    if(playtime==totalSeconds)
+    {
+        isPlaying=false;
+        ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
+    }
+}
+
+void PlayerPage::onSetPlayProgress(double playRatio)
+{
+    int64_t seconds = 10* playRatio;
+    if(playtime==10&&seconds<playtime)
+    {
+        isPlaying=true;
+        ui->playBtn->setIcon(QIcon(":/images/PlayPage/stop.png"));
+        startPlaying(videoPath);
+        mpvPlayer->play();
+    }
+    mpvPlayer->setCurrentTimePos(seconds);
+}
+
 void PlayerPage::onPlayBtnClicked()
 {
     //初始为暂停态（播放三角）；点击后进入播放态，图标变为暂停两竖条，再次点击恢复
     isPlaying = !isPlaying;
-    QString icon = isPlaying ? "stop.png" : "play.png";
-    ui->playBtn->setIcon(QIcon(":/images/PlayPage/" + icon));
-    ui->playBtn->setProperty("iconFile", icon);
+
+    //视频播放/暂停
+    if(isPlaying){
+        if(playtime==10)
+        {
+            startPlaying(videoPath);
+        }
+        ui->playBtn->setIcon(QIcon(":/images/PlayPage/stop.png"));
+        mpvPlayer->play();
+    }
+    else{
+        ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
+        mpvPlayer->pause();
+    }
 }
 
 void PlayerPage::onVolumeBtnClicked()
 {
-    //点击静音：音量成员置0、图标切静音、滑块归底；再次点击取消静音，默认音量20
     isMuted = !isMuted;
-    volume->setVolume(isMuted ? 0 : 20);
+    mpvPlayer->setMute(isMuted);
     updateVolumeBtnIcon();
 }
 
@@ -168,7 +226,21 @@ void PlayerPage::updateVolumeBtnIcon()
 {
     QString icon = isMuted ? "volume_closed.png" : "volumn.png";
     ui->volumeBtn->setIcon(QIcon(":/images/PlayPage/" + icon));
-    ui->volumeBtn->setProperty("iconFile", icon);
+}
+
+QString PlayerPage::secondToTime(int64_t seconds)
+{
+    QString time;
+    int64_t hours =seconds/60/60,mins=seconds/60;
+    seconds %=60;
+    //小时存在才显示
+    if(hours)
+    {
+        time+= QString::asprintf("%02lld:",hours);
+    }
+    //拼接分和秒
+    time+= QString::asprintf("%02lld:%02lld",mins,seconds);
+    return time;
 }
 
 void PlayerPage::mouseMoveEvent(QMouseEvent *event)
@@ -183,4 +255,11 @@ void PlayerPage::mouseMoveEvent(QMouseEvent *event)
         }
     }
     QWidget::mouseMoveEvent(event);
+}
+
+void PlayerPage::changeEvent(QEvent *event)
+{
+    if(event->type()==QEvent::WindowStateChange)
+        ui->maxBtn->setIcon(QIcon(":/images/PlayPage/" + QString(isMaximized() ? "recover.png" : "maximize.png")));
+    QWidget::changeEvent(event);
 }

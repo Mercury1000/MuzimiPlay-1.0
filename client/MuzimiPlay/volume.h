@@ -14,10 +14,8 @@ class Volumn : public QWidget
 public:
     explicit Volumn(QWidget *parent = nullptr);
     ~Volumn();
-    int getVolume() const;
-    //按音量值设置滑块位置，范围[0,100]，同时发出 setVolume 信号
     void setVolume(int v);
-
+    int getVolume() const;
 signals:
     void volumeChanged(int volume);
 
@@ -26,8 +24,7 @@ private:
     void calcVolume();
 private:
     Ui::Volume *ui;
-    //音量成员变量，默认20；静音时置0
-    int volume = 20;
+    int volume = 40;
 };
 
 #endif // VOLUME_H
