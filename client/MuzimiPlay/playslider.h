@@ -14,14 +14,18 @@ class playSlider : public QWidget
 public:
     explicit playSlider(QWidget *parent = nullptr);
     ~playSlider();
+    void setPlayStep(double stepRatio);
 
 private:
     //重写基类中的鼠标按下、释放、移动事件
-    void mousePressEvent(QMouseEvent* event);
-    void mouseReleaseEvent(QMouseEvent* event);
-    void mouseMoveEvent(QMouseEvent* event);
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    //进度条适应窗口最大化尺寸
+    void resizeEvent(QResizeEvent* event) override;
     void moveSlider();
-
+signals:
+    void setPlayProgress(double playRatio);
 private:
     Ui::playSlider *ui;
     int playProgress=0;

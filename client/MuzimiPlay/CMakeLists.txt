@@ -32,9 +32,6 @@ qt_add_executable(MuzimiPlay
     barrageedit.h barrageedit.cpp
     myselfwidget.h myselfwidget.cpp myselfwidget.ui
     avatarbutton.h avatarbutton.cpp
-    images/PlayPage/stop.png
-    images/PlayPage/volume_closed.png
-    images/PlayPage/volume_closed.png
     modifymyselfdialog.h modifymyselfdialog.cpp modifymyselfdialog.ui
     newpassworddialog.h newpassworddialog.cpp newpassworddialog.ui
     uploadvideopage.h uploadvideopage.cpp uploadvideopage.ui
@@ -48,8 +45,8 @@ qt_add_executable(MuzimiPlay
     paginator.h paginator.cpp
     login.h login.cpp login.ui
     toast.h toast.cpp
-
-
+    mpv/client.h mpv/render.h mpv/render_gl.h mpv/stream_cb.h
+    mpv/mpvplayer.cpp mpv/mpvplayer.h
 )
 include_directories(${PROJECT_SOURCE_DIR})
 
@@ -58,6 +55,9 @@ target_link_libraries(MuzimiPlay
         Qt::Core
         Qt::Widgets
 )
+
+set(MPV_DLL ${CMAKE_CURRENT_SOURCE_DIR}/mpv/dll/libmpv-2.dll) #设置mpv库目录
+target_link_libraries(MuzimiPlay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets ${MPV_DLL})
 
 install(TARGETS MuzimiPlay
     BUNDLE  DESTINATION .
