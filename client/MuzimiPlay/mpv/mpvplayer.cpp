@@ -28,7 +28,8 @@ MpvPlayer::MpvPlayer(QWidget *videoRenderWindow, QObject *parent)
     //窗口属性...
 
     //订阅属性：time-pos
-    mpv_observe_property(mpv,0,"time-pos",MPV_FORMAT_INT64);
+    //用MPV_FORMAT_DOUBLE而不是INT64：整秒精度做平滑时钟的锚点太粗，会一秒一跳
+    mpv_observe_property(mpv,0,"time-pos",MPV_FORMAT_DOUBLE);
 
     //设置回调函数并绑定信号槽函数
     mpv_set_wakeup_callback(mpv,wakeup,this);
@@ -88,9 +89,9 @@ void MpvPlayer::setVolume(int64_t volume)
     mpv_set_property_async(mpv,0,"volume",MPV_FORMAT_INT64,&volume);
 }
 
-void MpvPlayer::setCurrentTimePos(int64_t seconds)
+void MpvPlayer::setCurrentTimePos(double seconds)
 {
-    mpv_set_property_async(mpv,0,"time-pos",MPV_FORMAT_INT64,&seconds);
+    mpv_set_property_async(mpv,0,"time-pos",MPV_FORMAT_DOUBLE,&seconds);
 }
 
 void MpvPlayer::handleMpvEvents(mpv_event *event)
@@ -107,10 +108,18 @@ void MpvPlayer::handleMpvEvents(mpv_event *event)
             if(strcmp(eventProperty->name,"time-pos")==0)
             {
                 //time-pos属性：播放时间改变
-                int64_t seconds = *((int64_t*)eventProperty->data);
+                double seconds = *((double*)eventProperty->data);
                 //发送信号，通知界面更新当前播放时间
                 emit playPositionChanged(seconds);
             }
+            break;
+        }
+        case MPV_EVENT_END_FILE:
+        {
+            //重载/停止也会发这个事件，只有正常播到片尾才算"播完"
+            mpv_event_end_file* endFile = (mpv_event_end_file*)event->data;
+            if(endFile && endFile->reason == MPV_END_FILE_REASON_EOF)
+                emit playEnded();
             break;
         }
         case MPV_EVENT_SHUTDOWN:

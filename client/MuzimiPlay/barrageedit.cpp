@@ -41,5 +41,5 @@ void BarrageEdit::resizeEvent(QResizeEvent *event)
 
 void BarrageEdit::onSendBtnClicked()
 {
-    LOG() << "发送弹幕";
+    emit sendBulletScreen(this->text());
 }
