@@ -18,6 +18,7 @@ public:
 protected:
     bool eventFilter(QObject* watched,QEvent* event);
     void onPlayClicked();
+    void showDelBtn();
 private:
     Ui::VideoBox *ui;
     PlayerPage* playerPage = nullptr;     // 懒创建，必须初始化，否则 if(playerPage==nullptr) 读到脏值

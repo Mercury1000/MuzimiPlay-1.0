@@ -13,7 +13,8 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
-
+signals:
+    void sendBulletScreen(const QString& text);
 private:
     RipplePushButton* sendBtn;
 };

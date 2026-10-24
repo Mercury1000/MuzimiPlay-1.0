@@ -17,7 +17,7 @@ public:
     void setPlaySpeed(double speed);
     void setMute(bool isMuted);
     void setVolume(int64_t volume);
-    void setCurrentTimePos(int64_t seconds);
+    void setCurrentTimePos(double seconds);
 
 private:
     void handleMpvEvents(mpv_event* event);
@@ -27,7 +27,9 @@ signals:
     //mpv触发事件时，在回调函数发送此信号，由用户处理mpv的事件
     void mpvEvents();
     //pos-time改变
-    void playPositionChanged(int64_t playtime);
+    void playPositionChanged(double playtime);
+    //正常播放到片尾（不含重载/停止）
+    void playEnded();
 private:
     mpv_handle* mpv=nullptr;
 };
