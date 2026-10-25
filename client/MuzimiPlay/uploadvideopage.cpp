@@ -5,11 +5,19 @@
 #include <QPixmap>
 #include <QTextCursor>
 #include "util.h"
+#include "model/datacenter.h"
+
 UploadVideoPage::UploadVideoPage(QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::UploadVideoPage)
 {
     ui->setupUi(this);
+
+    //获取所有分类
+    auto dataCenter = model::DataCenter::getInstance();
+    auto KindAndTag = dataCenter->getKindAndTagPtr();
+    ui->kinds->addItems(KindAndTag->getAllKinds());
+    ui->kinds->setCurrentIndex(-1);
 
     //提交按钮
     connect(ui->commitBtn, &QPushButton::clicked, this,
@@ -23,6 +31,9 @@ UploadVideoPage::UploadVideoPage(QWidget *parent)
     //更换封面图按钮
     connect(ui->changeButton, &QPushButton::clicked, this,
             &UploadVideoPage::onChangeBtnClicked);
+    //标签随分类改变
+    connect(ui->kinds, &QComboBox::currentTextChanged, this,
+            &UploadVideoPage::onUpdateTags);
 }
 
 UploadVideoPage::~UploadVideoPage()
@@ -96,4 +107,58 @@ void UploadVideoPage::onChangeBtnClicked()
     pixmap = pixmap.scaled(ui->imageLabel->size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     ui->imageLabel->setPixmap(pixmap);
     repaint();
+}
+
+void UploadVideoPage::onUpdateTags(const QString &kind)
+{
+    addTags(kind);
+}
+
+void UploadVideoPage::addTags(const QString &kind)
+{
+    //清除之前标签
+    auto oldtags = ui->tagWidget->findChildren<QPushButton*>();
+    for(auto& oldtag:oldtags)
+    {
+        ui->tagLayout->removeWidget(oldtag);
+        delete oldtag;
+    }
+    //删除空白间距
+    QLayoutItem* spaceItem = ui->tagLayout->itemAt(ui->tagLayout->count()-1);
+    ui->tagLayout->removeItem(spaceItem);
+
+    //获取kind对应标签
+    if(kind.isEmpty())
+        return;
+    auto dataCenter = model::DataCenter::getInstance();
+    auto KindAndTag = dataCenter->getKindAndTagPtr();
+    auto tags = KindAndTag->getTagsByKind(kind);
+    for(auto& tag:tags)
+    {
+        QPushButton* tagBtn = new QPushButton(ui->tagWidget);
+        tagBtn->setText(tag);
+        tagBtn->setFixedSize(98,49);
+        tagBtn->setCheckable(true);
+        tagBtn->setStyleSheet("QPushButton{"
+                              "border : 1px solid #4A7549;"
+                              "border-radius : 4px;"
+                              "color : #4A7549;"
+                              "font-family : 微软雅黑;"
+                              "font-size : 16px;"
+                              "background-color : #FFFFFF;}"
+                              "QPushButton:hover{"
+                              "background-color : #F7FBF1;}"
+                              "QPushButton:checked{"
+                              "border : 1px solid #4A7549;"
+                              "background-color : #4A7549;"
+                              "color : #FFFFFF;}"
+                              "QPushButton:checked:hover{"
+                              "background-color : #3B6939;}"
+                              "QPushButton:unchecked{"
+                              "background-color : #FFFFFF;"
+                              "color : #4A7549;}");
+        ui->tagLayout->addWidget(tagBtn);
+    }
+    ui->tagLayout->insertSpacing(tags.size(),ui->tagWidget->width()-(98+20)*tags.size());
+    ui->tagLayout->setSpacing(20);
 }
