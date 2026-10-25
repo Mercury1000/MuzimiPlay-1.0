@@ -48,6 +48,8 @@ qt_add_executable(MuzimiPlay
     mpv/client.h mpv/render.h mpv/render_gl.h mpv/stream_cb.h
     mpv/mpvplayer.cpp mpv/mpvplayer.h
     bulletscreenitem.h bulletscreenitem.cpp
+    model/datacenter.h model/datacenter.cpp
+    model/data.h model/data.cpp
 )
 include_directories(${PROJECT_SOURCE_DIR})
 
