@@ -16,15 +16,14 @@ public:
     ~UploadVideoPage();
 
 private slots:
-    //提交按钮槽函数
     void onCommitBtnClicked();
-    //标题 QLineEdit::textChanged 信号对应槽函数
     void onLineEditTextChanged(const QString& text);
-    //简介 QPlainTextEdit::textChanged 信号对应槽函数
     void onPlainEditTextChanged();
-    //更改视频封面图按钮槽函数
     void onChangeBtnClicked();
-
+    //QComboBox中分类选项变化时的槽函数
+    void onUpdateTags(const QString& kind);
+private:
+    void addTags(const QString& kind);
 signals:
     //切换到我的页面信号
     void switchMySelfPage(int pageIndex);
