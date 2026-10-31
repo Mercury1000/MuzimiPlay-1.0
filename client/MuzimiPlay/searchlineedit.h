@@ -10,6 +10,8 @@ public:
     explicit SearchLineEdit(QWidget *parent = nullptr);
 private slots:
     void onSearchBtnClicked();
+signals:
+    void searchVideos(const QString& text);
 };
 
 #endif // SEARCHLINEEDIT_H

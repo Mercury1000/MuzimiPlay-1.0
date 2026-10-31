@@ -1,5 +1,7 @@
 #include "startuppage.h"
 #include <QLabel>
+#include "util.h"
+#include "model/datacenter.h"
 
 StartupPage::StartupPage(QDialog *parent)
     : QDialog(parent)
@@ -13,15 +15,34 @@ StartupPage::StartupPage(QDialog *parent)
     QLabel* imageLabel = new QLabel(this);
     imageLabel->setPixmap(QPixmap(":/images/startupPage/MuzimiPlay.png"));
     imageLabel->move(185, 127);
+
+    auto dataCenter = model::DataCenter::getInstance();
+    connect(dataCenter,&model::DataCenter::loginTempUserDone,this,[=]
+    {
+        loginSuccess =true;
+    });
+
 }
 
 void StartupPage::startTimer()
 {
     QTimer* timer = new QTimer(this);
+    auto dataCenter = model::DataCenter::getInstance();
     connect(timer,&QTimer::timeout,this,[=]()
             {
-                timer->stop();
-                this->close();
+                if(loginSuccess)
+                {
+                    timer->stop();
+                    this->close();
+                }
+                dataCenter->loginTempUserAsync();
+                count++;
+                if(count >=20)
+                {
+                    LOG() << "ERROR:服务器长时间未响应";
+                    exit(1);
+                }
             });
     timer->start(2000);
+    dataCenter->loginTempUserAsync();
 }

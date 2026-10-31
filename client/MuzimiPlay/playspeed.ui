@@ -62,6 +62,13 @@ font-family : Microsoft YaHei UI;
 }
 QPushButton:hover {
 background-color: rgba(255, 255, 255, 0.41);
+}
+QPushButton:checked {
+background-color : #4A7549;
+color : #FFFFFF;
+}
+QPushButton:checked:hover {
+background-color : #3B6939;
 }</string>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">

@@ -4,22 +4,6 @@
 #include <QFrame>
 #include <QLabel>
 
-class BulletScreenInfo{
-public:
-    QString userId; //发送弹幕的用户id
-    QString videoId;
-    int64_t playtime; //发送时间
-    QString text;
-
-    BulletScreenInfo(const QString& userId = "",int64_t playtime = 0,
-                     const QString& text = "" ,const QString& videoId = "")
-        : userId(userId)
-        , videoId(videoId)
-        , playtime(playtime)
-        , text(text)
-    {}
-};
-
 class BulletScreenItem : public QFrame
 {
     Q_OBJECT
@@ -31,6 +15,8 @@ public:
     void setBulletScreenAniMation(double startTime,double duration);
     //按当前播放位置刷新横坐标，越界即销毁
     void updatePosition(double now);
+    //右端让出 gap 像素所需的最早时刻，后车按它排队
+    double clearanceTime(double gap) const;
 private:
     QLabel* textLabel;
     double startTime = 0;

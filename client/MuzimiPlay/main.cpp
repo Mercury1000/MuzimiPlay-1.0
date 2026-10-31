@@ -1,6 +1,7 @@
 #include "muzimiplayer.h"
 #include "startuppage.h"
 #include <QApplication>
+//#include "./test/TestHttp.h"
 
 int main(int argc, char *argv[])
 {
@@ -8,11 +9,12 @@ int main(int argc, char *argv[])
         Qt::HighDpiScaleFactorRoundingPolicy::Round);
 
     QApplication a(argc, argv);
+
     //先创建启动页，以模态对话框方式显示
     StartupPage StartupPage;
     StartupPage.startTimer();
     StartupPage.exec();
-    //显示主界面
+
     MuzimiPlayer* w =MuzimiPlayer::getInstance();
     w->show();
     int ret =QApplication::exec();
