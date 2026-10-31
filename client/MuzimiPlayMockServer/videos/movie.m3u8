@@ -3,7 +3,7 @@
 #EXT-X-TARGETDURATION:6
 #EXT-X-MEDIA-SEQUENCE:0
 #EXTINF:5.766667,
-movie0.ts
+http://127.0.0.1:8000/videos/movie0.ts
 #EXTINF:4.233333,
-movie1.ts
+http://127.0.0.1:8000/videos/movie1.ts
 #EXT-X-ENDLIST

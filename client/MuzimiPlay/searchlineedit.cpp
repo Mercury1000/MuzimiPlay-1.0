@@ -2,7 +2,6 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QHBoxLayout>
-#include "util.h"
 #include "ripplepushbutton.h"
 
 SearchLineEdit::SearchLineEdit(QWidget *parent)
@@ -53,5 +52,5 @@ SearchLineEdit::SearchLineEdit(QWidget *parent)
 
 void SearchLineEdit::onSearchBtnClicked()
 {
-    LOG() << "搜索按钮被点击";
+    emit searchVideos(text());
 }

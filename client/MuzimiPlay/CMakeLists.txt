@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.19)
 project(MuzimiPlay LANGUAGES CXX)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Network) #添加网络模块
 
 qt_standard_project_setup()
 
@@ -50,6 +51,8 @@ qt_add_executable(MuzimiPlay
     bulletscreenitem.h bulletscreenitem.cpp
     model/datacenter.h model/datacenter.cpp
     model/data.h model/data.cpp
+    netclient/netclient.h netclient/netclient.cpp
+    test/TestHttp.h
 )
 include_directories(${PROJECT_SOURCE_DIR})
 
@@ -57,6 +60,7 @@ target_link_libraries(MuzimiPlay
     PRIVATE
         Qt::Core
         Qt::Widgets
+        Qt6::Network
 )
 
 set(MPV_DLL ${CMAKE_CURRENT_SOURCE_DIR}/mpv/dll/libmpv-2.dll) #设置mpv库目录
