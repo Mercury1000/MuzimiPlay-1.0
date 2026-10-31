@@ -1,5 +1,6 @@
 #include "playspeed.h"
 #include "ui_playspeed.h"
+#include <QButtonGroup>
 
 PlaySpeed::PlaySpeed(QWidget *parent)
     : QWidget(parent)
@@ -9,6 +10,15 @@ PlaySpeed::PlaySpeed(QWidget *parent)
     //使用 Tool 类型而不是 Popup：弹窗由鼠标悬停控制，不抢占鼠标
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground);
+
+    //四档互斥，当前档高亮；默认 1.0 与 PlayerPage 初始倍速一致
+    QButtonGroup* speedGroup = new QButtonGroup(this);
+    for(QPushButton* btn : {ui->speed20,ui->speed15,ui->speed10,ui->speed05})
+    {
+        btn->setCheckable(true);
+        speedGroup->addButton(btn);
+    }
+    ui->speed10->setChecked(true);
 
     connect(ui->speed20,&QPushButton::clicked,this,&PlaySpeed::onPlay20SpeedClicked);
     connect(ui->speed15,&QPushButton::clicked,this,&PlaySpeed::onPlay15SpeedClicked);

@@ -49,10 +49,12 @@ qt_add_executable(MuzimiPlay
     mpv/client.h mpv/render.h mpv/render_gl.h mpv/stream_cb.h
     mpv/mpvplayer.cpp mpv/mpvplayer.h
     bulletscreenitem.h bulletscreenitem.cpp
+    loadingspinner.h loadingspinner.cpp
     model/datacenter.h model/datacenter.cpp
     model/data.h model/data.cpp
     netclient/netclient.h netclient/netclient.cpp
     test/TestHttp.h
+    images/PlayPage/cancelLike.png
 )
 include_directories(${PROJECT_SOURCE_DIR})
 

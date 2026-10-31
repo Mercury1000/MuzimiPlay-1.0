@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include "muzimiplayer.h"
 #include "modifymyselfdialog.h"
+#include "model/datacenter.h"
 
 MyselfWidget::MyselfWidget(QWidget *parent)
     : QWidget(parent)
@@ -30,9 +31,21 @@ void MyselfWidget::initUI()
 
 #ifdef TEST_UI
     //往视频显示区域添加VideoBox--测试
-    for(int i=0;i<16;i++)
+    int resourceId = 10000;
+    for(int i=0;i<20;i++)
     {
-        VideoBox* box = new VideoBox(this);
+        model::VideoInfo videoInfo;
+        resourceId++;
+        videoInfo.photoFileId = QString::number(resourceId++);
+        videoInfo.videoFileId = QString::number(resourceId++);
+        videoInfo.likeCount =1234;
+        videoInfo.playCount =114514;
+        videoInfo.videoDesc ="【菲比啾比】菲比：这才是摇滚";
+        videoInfo.videoTitle ="【菲比啾比】菲比：这才是摇滚";
+        videoInfo.nickName = "用户昵称";
+        videoInfo.videoDuration =10000;
+        videoInfo.videoUpTime ="2026-09-20 17:00:50";
+        VideoBox* box = new VideoBox(videoInfo,this);
         ui->layout->addWidget(box,i/4,i%4);
     }
 #endif
@@ -41,7 +54,7 @@ void MyselfWidget::initUI()
 void MyselfWidget::onAvatarBtnClicked()
 {
     //获取文件路径
-    QString filepath = QFileDialog::getOpenFileName(nullptr,"请上传头像图片","",tr("Images (*.jpg *.png)"));
+    QString filepath = QFileDialog::getOpenFileName(nullptr,"请上传头像图片","",tr("Images (*.jpg *.png *.jpeg)"));
     if(filepath.isEmpty())
         return;
     LOG() << filepath;

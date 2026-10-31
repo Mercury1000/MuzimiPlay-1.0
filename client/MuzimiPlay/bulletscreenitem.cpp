@@ -26,8 +26,8 @@ void BulletScreenItem::setBulletScreenText(const QString &text)
 
 void BulletScreenItem::showBorder()
 {
-    this->setStyleSheet(".QFrame{"
-                        "border : 1px solid #3ECEFE;"
+    this->setStyleSheet("BulletScreenItem{"
+                        "border : 1px solid #FFFFFF;"
                         "border-radius : 19px;}");
 }
 
@@ -55,4 +55,9 @@ void BulletScreenItem::updatePosition(double now)
     if(progress < 0) progress = 0;
 
     move(qRound(trackWidth - progress*travel), 0);
+}
+
+double BulletScreenItem::clearanceTime(double gap) const
+{
+    return startTime + (width() + gap)*duration/travel;
 }

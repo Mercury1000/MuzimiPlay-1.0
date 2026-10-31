@@ -56,9 +56,7 @@
       </size>
      </property>
      <property name="styleSheet">
-      <string notr="true">#imageBox{
-border-image:url(:/images/homePage/videoCover.jpg);
-}
+      <string notr="true">
 QLabel{
 color : #FFFFFF;
 border : none;
@@ -379,9 +377,7 @@ color : #999999;
 font-size : 14px;
 font-family : 微软雅黑;
 }
-#userIcon{
-border-image: url(&quot;:/images/homePage/profile.png&quot;);
-}
+
 #delVideoBtn
 {
 border:none;

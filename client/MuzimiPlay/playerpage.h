@@ -9,7 +9,8 @@
 #include "playspeed.h"
 #include "mpv/mpvplayer.h"
 #include <QFrame>
-#include "bulletscreenitem.h"
+#include "loadingspinner.h"
+#include "model/data.h"
 
 namespace Ui {
 class PlayerPage;
@@ -20,54 +21,77 @@ class PlayerPage : public QWidget
     Q_OBJECT
 
 public:
-    explicit PlayerPage(QWidget *parent = nullptr);
+    explicit PlayerPage(const model::VideoInfo& videoInfo,QWidget *parent = nullptr);
     ~PlayerPage();
 
+    void startPlaying();
+    void setUserAvatar(const QByteArray& imageData);
+private:
+    //事件重载
     void mouseMoveEvent(QMouseEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void changeEvent(QEvent* event) override;
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
     void moveEvent(QMoveEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
-    void startPlaying(const QString& videoPath);
+signals:
+    void updateVideoBoxPlayNum();
+    void updateVideoBoxLikeNum(int64_t likeNum);
 private slots:
     void onPlayBtnClicked();
     void onVolumeBtnClicked();
     void onPopupHideCheck();
     void onLikeBtnClicked();
+    void onQuitBtnClicked();
     void onPlaySpeedChanged(double speed);
     void onSetVolume(int v);
     void onPlayPositonChanged(double pos);
     void onPlayClockTick();
     void onPlayEnded();
     void onSetPlayProgress(double playRatio);
+    void onSliderPressed();
+    void onSliderMoved(double playRatio);
+    void onSeekFinished();
     void onBulletScreenBtnToggled(bool opened);
     void onSendBulletScreenBtnClicked(const QString& text);
+    void onGetIsLikeVideoDone(const QString& videoId,bool isLike);
 
 private:
+    void connectSignalAndSlots();
     //按按钮位置摆放音量/倍速弹窗：水平居中按钮，底部贴在按钮上方 8px
     void positionVolumePopup();
     void positionSpeedPopup();
     //根据静音状态刷新音量按钮图标
     void updateVolumeBtnIcon();
-    QString secondToTime(int64_t seconds);
     //当前视频位置：暂停时就是锚点，播放时用单调时钟在两次锚点之间外推
     double currentPlayPos() const;
     //初始化弹幕显示区域
     void initBulletScreenArea();
     //把弹幕窗口对齐到 screen 左上角：screen 就是 playHead 下面那一格，对齐它即天然紧挨
     void positionBulletScreenArea();
+    //加载指示是无边框顶层窗口，位置要对齐到画面中心
+    void positionLoadingSpinner();
+    //按当前 seeking 状态显示/隐藏加载指示
+    void updateLoadingSpinner();
     //加载弹幕数据
     void loadBulletScreenData();
     //显示弹幕：投放 (lastSpawnTime, now] 区间内的弹幕
     void showBulletScreen(double now);
     //清掉屏上所有弹幕（seek 时用）
     void clearBulletScreenItems();
+    //更新视频信息
+    void updateVideoInfoUI();
+    //更新视频播放数
+    void updatePlayNum();
 
 private:
     Ui::PlayerPage *ui;
+    model::VideoInfo videoInfo;
+    //播放页内部统一用秒：mpv 的 time-pos 也是秒，durationSec 只在构造时由毫秒换算一次
+    double durationSec = 0;
     QPoint dragPos;
     Volumn* volume;
     PlaySpeed* playSpeed;
@@ -77,11 +101,12 @@ private:
     bool isPlaying = false;  //播放状态：默认暂停状态
     bool isMuted = false;    //静音状态: 默认开启声音
     bool ended = false;      //这一遍播到片尾了，再点播放要重载
-    QString videoPath;
+    bool scrubbing = false;  //正在拖进度条：这段时间进度条由鼠标决定，播放时钟让位，不然会打架
+    bool seeking = false;    //seek 已发出、第一帧还没就绪：冻结外推，进度条停在目标位置
+    bool loading = false;    //起播/换片已提交、首帧还没出来
     int64_t playtime = -1;   //整秒，弹幕按整秒索引
 
-    //平滑播放时钟：mpv 只在 time-pos 变化时给锚点，两次锚点之间靠单调时钟外推
-    int totalSeconds = 10;
+    //平滑播放时钟：mpv 只在 time-pos 变化时给锚点，两次锚点之间靠单调时钟外推，1s推的越多越丝滑
     double playPos = 0;         //最新锚点（秒，带小数）
     double speedRate = 1.0;     //倍速，外推时要乘上
     double lastPublishedPos = -1;
@@ -91,13 +116,19 @@ private:
 
     //弹幕相关信息
     bool isStartBs = true;
+    LoadingSpinner* loadingSpinner = nullptr;
+    QTimer* spinnerDelay = nullptr;
     QDialog* bulletScreens = nullptr;
     QFrame* top = nullptr;
     QFrame* middle = nullptr;
     QFrame* bottom = nullptr;
     int bulletScreenDuration=10000;
     //临时保存弹幕数据  key:弹幕发送时间 ,value:此发送时间的所有弹幕
-    QMap<int64_t,QList<BulletScreenInfo>> bulletScreenMap;
+    QMap<int64_t,QList<model::BarrageInfo>> barrages;
+
+    bool isUpdatePlayNum = false; //标记视频播放数是否更新
+    bool isLike = false;
+    int64_t likeCount; //用来比对点赞数是否变化
 };
 
 #endif // PLAYERPAGE_H
