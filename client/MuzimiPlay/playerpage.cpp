@@ -5,81 +5,65 @@
 #include <QIcon>
 #include "login.h"
 #include "toast.h"
+#include "bulletscreenitem.h"
 #include <QShortcut>
 #include "util.h"
+#include "model/datacenter.h"
 
-PlayerPage::PlayerPage(QWidget *parent)
+PlayerPage::PlayerPage(const model::VideoInfo &videoInfo,QWidget *parent)
     : QWidget(parent)
+    , videoInfo(videoInfo)
+    , durationSec(videoInfo.videoDuration/1000.0)
     , ui(new Ui::PlayerPage)
 {
     ui->setupUi(this);
+    updateVideoInfoUI();
     volume = new Volumn(this);
     playSpeed = new PlaySpeed(this);
     mpvPlayer = new MpvPlayer(ui->screen);
-
     setWindowFlag(Qt::FramelessWindowHint);
     setAttribute(Qt::WA_ShowModal);
-
-    connect(ui->minBtn,&QPushButton::clicked,this,&QWidget::showMinimized);
-    connect(ui->maxBtn,&QPushButton::clicked,this,[this](){
-        if(isMaximized())
-            showNormal();
-        else
-            showMaximized();
-    });
-
-    connect(ui->quitBtn,&QPushButton::clicked,this,&QWidget::close);
-    connect(ui->playBtn,&QPushButton::clicked,this,&PlayerPage::onPlayBtnClicked);
-    connect(ui->volumeBtn,&QPushButton::clicked,this,&PlayerPage::onVolumeBtnClicked);
-    connect(volume,&Volumn::volumeChanged,this,&PlayerPage::onSetVolume);
-
     onSetVolume(volume->getVolume());
 
     //鼠标移入音量/倍速按钮时弹出对应弹窗
     ui->volumeBtn->installEventFilter(this);
     ui->speedBtn->installEventFilter(this);
-
     //延时关闭弹窗：鼠标离开按钮和弹窗后再隐藏，移动到弹窗途中不会闪退
     popupHideTimer = new QTimer(this);
     popupHideTimer->setInterval(250);
-    connect(popupHideTimer,&QTimer::timeout,this,&PlayerPage::onPopupHideCheck);
-
     //平滑播放时钟：进度条和弹幕都按它刷新，不再各自等 mpv 的整秒回调
     playClock = new QTimer(this);
     playClock->setTimerType(Qt::PreciseTimer);
     playClock->setInterval(8);
-
-    connect(playClock,&QTimer::timeout,this,&PlayerPage::onPlayClockTick);
     sinceTick.start();
     playClock->start();
-
     //弹幕开关：默认开启，checked 表示弹幕开启
     ui->bulletScreenBtn->setCheckable(true);
     ui->bulletScreenBtn->setChecked(true);
-    connect(ui->bulletScreenBtn,&QPushButton::toggled,this,&PlayerPage::onBulletScreenBtnToggled);
-    connect(ui->bulletScreenText,&BarrageEdit::sendBulletScreen,this,&PlayerPage::onSendBulletScreenBtnClicked);
-    connect(ui->likeImageBtn,&QPushButton::clicked,this,&PlayerPage::onLikeBtnClicked);
-    connect(playSpeed,&PlaySpeed::setPlaySpeed,this,&PlayerPage::onPlaySpeedChanged);
-    connect(mpvPlayer,&MpvPlayer::playPositionChanged,this,&PlayerPage::onPlayPositonChanged);
-    connect(mpvPlayer,&MpvPlayer::playEnded,this,&PlayerPage::onPlayEnded);
-    connect(ui->videoSlider,&playSlider::setPlayProgress,this,&PlayerPage::onSetPlayProgress);
-
     //播放按钮绑定快捷键空格
     QShortcut* shortcut = new QShortcut(ui->playBtn);
     shortcut->setKey(Qt::Key_Space);
     //设置快捷键行为：模拟播放按钮点击
-    connect(shortcut,&QShortcut::activated,this,[this]()
-    {
-        ui->playBtn->animateClick();
-    });
+    connect(shortcut,&QShortcut::activated,this,[this]{ui->playBtn->animateClick();});
 
     initBulletScreenArea();
+    loadingSpinner = new LoadingSpinner(this);
+    //帧迟迟不就绪才显示转圈，正常 seek 一闪而过就不用转
+    spinnerDelay = new QTimer(this);
+    spinnerDelay->setSingleShot(true);
+    spinnerDelay->setInterval(2000);
+    connectSignalAndSlots();
+    //检测视频是否已点赞
+    auto dataCenter = model::DataCenter::getInstance();
+    dataCenter->getIsLikeVideoAsync(videoInfo.videoId);
+    likeCount = videoInfo.likeCount;
 }
 
 PlayerPage::~PlayerPage()
 {
-    delete ui;
+    //先关 mpv 再拆界面：mpv 的渲染窗口就是 ui->screen，窗口先没了它还在往上画会崩
     delete mpvPlayer;
+    delete ui;
 }
 
 void PlayerPage::mousePressEvent(QMouseEvent *event)
@@ -117,23 +101,39 @@ bool PlayerPage::eventFilter(QObject *watched, QEvent *event)
     return QWidget::eventFilter(watched, event);
 }
 
-void PlayerPage::startPlaying(const QString &videoPath)
+void PlayerPage::startPlaying()
 {
     loadBulletScreenData();
-    this->videoPath=videoPath;
-    //重载后从头开始：立刻把本地时钟归零，别让外推还挂在上一遍的结尾
+
     playPos = 0;
     sinceTick.restart();
     lastPublishedPos = -1;
     lastSpawnTime = -1;
     playtime = 0;
     ended = false;
-    ui->videoDuration->setText(secondToTime(0)+"/"+secondToTime(totalSeconds));
+    scrubbing = false;
+    seeking = false;
+    loading = true;
+    updateLoadingSpinner();
+    ui->videoDuration->setText(secondToTime(0)+"/"+secondToTime(qRound64(durationSec)));
     clearBulletScreenItems();
 
-    mpvPlayer->startPlay(videoPath);
+    isUpdatePlayNum = false;
+
+    //构造m3u8文件的url，然后交给m3u8播放
+    auto dataCenter = model::DataCenter::getInstance();
+    QString m3u8FileUrl = dataCenter->getServerUrl()+"/HttpService/downloadVideo?fileId=" + videoInfo.videoFileId;
+    mpvPlayer->startPlay(m3u8FileUrl);
     //视频加载成功后默认会自动播放，先设置为暂停由用户选择播放
     mpvPlayer->pause();
+}
+
+void PlayerPage::setUserAvatar(const QByteArray &imageData)
+{
+    //按按钮自身尺寸重绘圆形头像，别再拿卡片上的 18px 图标放大糊掉
+    int side = ui->userAvatar->width();
+    ui->userAvatar->setIconSize(QSize(side,side));
+    ui->userAvatar->setIcon(makeRoundIcon(imageData,side/2));
 }
 
 void PlayerPage::positionVolumePopup()
@@ -171,8 +171,46 @@ void PlayerPage::onPopupHideCheck()
 
 void PlayerPage::onLikeBtnClicked()
 {
-    Login* login = new Login();
-    Toast::showMessage("请先登录,登录完成后才能进行点赞操作",login);
+    if(false)
+    {
+        Login* login = new Login();
+        Toast::showMessage("请先登录,登录完成后才能进行点赞操作",login);
+    }
+
+    isLike = !isLike;
+    //更新点赞图标
+    if(isLike){
+        likeCount++;
+        ui->likeImageBtn->setStyleSheet("background-image : url(:/images/PlayPage/cancelLike.png);"
+                                        "background-repeat : no-repeat;"
+                                        "background-position : center;");
+    }
+    else{
+        likeCount--;
+        ui->likeImageBtn->setStyleSheet("background-image : url(:/images/PlayPage/like.png);"
+                                        "background-repeat : no-repeat;"
+                                        "background-position : center;");
+    }
+    //更新点赞数量
+    ui->likeNum->setText(intToString(likeCount));
+}
+
+void PlayerPage::onQuitBtnClicked()
+{
+    if(videoInfo.likeCount != likeCount)
+    {
+        //同步服务器
+        auto dataCenter = model::DataCenter::getInstance();
+        dataCenter->setLikeNumberAsync(videoInfo.videoId);
+
+        //更新视频列表的点赞信息
+        auto videoListPtr = dataCenter->getVideoListPtr();
+        videoListPtr->updataLikeNum(videoInfo.videoId,likeCount);
+
+        //通知videoBox进行更新
+        emit updateVideoBoxLikeNum(likeCount);
+    }
+    close();
 }
 
 void PlayerPage::onPlaySpeedChanged(double speed)
@@ -189,10 +227,15 @@ void PlayerPage::onSetVolume(int v)
 
 void PlayerPage::onPlayPositonChanged(double pos)
 {
-    //只在值真的变化时才重启计时器，锚点抖动会把外推基准拉回去
+    if(ended)
+        return;
+
+    //seek 期间丢弃旧位置的锚点
+    if(seeking && qAbs(pos - playPos) > 1.0)
+        return;
+
     if(!qFuzzyCompare(pos, playPos))
     {
-        //没走拖进度条的大跳变（键盘 seek 之类）也按 seek 处理，不补中间那些秒的弹幕
         if(qAbs(pos - playPos) > 1.5)
             lastSpawnTime = pos - 1.0;
         playPos = pos;
@@ -200,16 +243,12 @@ void PlayerPage::onPlayPositonChanged(double pos)
     }
 
     int64_t seconds = (int64_t)pos;
-    //DOUBLE 订阅下这个回调一秒会被调很多次，文本只在整秒变化时刷
-    if(seconds != playtime)
+    //只在整秒变化时刷；拖动中由 sliderMoved 接管
+    if(!scrubbing && seconds != playtime)
     {
         playtime = seconds;
-        ui->videoDuration->setText(secondToTime(playtime)+"/"+secondToTime(totalSeconds));
+        ui->videoDuration->setText(secondToTime(playtime)+"/"+secondToTime(qRound64(durationSec)));
     }
-
-    //兜底：正常以 mpv 的 EOF 事件为准，但片长写死时锚点可能直接越过它
-    if(pos >= totalSeconds)
-        onPlayEnded();
 }
 
 void PlayerPage::onPlayEnded()
@@ -219,30 +258,35 @@ void PlayerPage::onPlayEnded()
 
     ended = true;
     isPlaying = false;
-    //最后一个锚点常停在 9.9 这种位置，播完要让进度条和时间都走到头
-    playPos = totalSeconds;
+    playPos = durationSec;
     lastPublishedPos = -1;
-    playtime = totalSeconds;
-    ui->videoDuration->setText(secondToTime(playtime)+"/"+secondToTime(totalSeconds));
+    playtime = qRound64(durationSec);
+    ui->videoDuration->setText(secondToTime(playtime)+"/"+secondToTime(qRound64(durationSec)));
     ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
+
+    //seek 到片尾时 mpv 发的是 EOF 不是 PLAYBACK_RESTART
+    seeking = false;
+    loading = false;
+    updateLoadingSpinner();
+    //画面保留最后一帧，屏上残留的弹幕要收掉
+    clearBulletScreenItems();
 }
 
 double PlayerPage::currentPlayPos() const
 {
-    //暂停时没有推进，直接返回锚点；播放时用单调时钟外推，乘倍速
-    if(!isPlaying)
+    //暂停或 seek 期间不推进
+    if(!isPlaying || seeking)
         return playPos;
 
     double pos = playPos + sinceTick.elapsed()/1000.0*speedRate;
     //mpv 在结尾可能不再发新锚点，别让外推跑过片长
-    return pos > totalSeconds ? totalSeconds : pos;
+    return pos > durationSec ? durationSec : pos;
 }
 
 void PlayerPage::onPlayClockTick()
 {
     double pos = currentPlayPos();
-    //播放中进度条不回退：起播/缓冲时外推可能跑到锚点前面，锚点一到达会往回跳一下。
-    //只挡小幅回退；超过 1.5s 说明是真的重新定位了，硬拦会让进度条卡住
+
     if(isPlaying && lastPublishedPos >= 0 && pos < lastPublishedPos
         && lastPublishedPos - pos < 1.5)
         pos = lastPublishedPos;
@@ -252,11 +296,13 @@ void PlayerPage::onPlayClockTick()
         return;
 
     lastPublishedPos = pos;
-    ui->videoSlider->setPlayStep(pos/totalSeconds);
+    //拖动中进度条由鼠标决定，弹幕仍按实际播放位置走
+    if(!scrubbing)
+        ui->videoSlider->setPlayStep(pos/durationSec);
     //投放本帧新跨过的整秒
     showBulletScreen(pos);
 
-    //弹幕位置只由播放位置决定：视频暂停时 pos 不前进，弹幕自然冻住
+    //弹幕位置只由播放位置决定
     for(QWidget* track : {top, middle, bottom})
         for(BulletScreenItem* item : track->findChildren<BulletScreenItem*>())
             item->updatePosition(pos);
@@ -264,23 +310,54 @@ void PlayerPage::onPlayClockTick()
 
 void PlayerPage::onSetPlayProgress(double playRatio)
 {
-    double seconds = totalSeconds*playRatio;
-    if(ended && seconds<totalSeconds)
+    scrubbing = false;
+
+    double seconds = durationSec*playRatio;
+    if(ended && seconds<durationSec)
     {
         ended=false;
         isPlaying=true;
         ui->playBtn->setIcon(QIcon(":/images/PlayPage/stop.png"));
-        startPlaying(videoPath);
+        startPlaying();
         mpvPlayer->play();
     }
-    //立刻把本地时钟挪到目标位置，不然拖动后要等 mpv 回声，进度条会先弹回原处
+    //先挪本地时钟，别等 mpv 回声
     playPos = seconds;
     sinceTick.restart();
     lastPublishedPos = -1;
-    //seek 不补中间那些秒，但落点这一秒的弹幕照投，会从屏幕中间冒出来
+    playtime = qRound64(seconds);
+    ui->videoDuration->setText(secondToTime(playtime)+"/"+secondToTime(qRound64(durationSec)));
+    //不补历史弹幕，只投落点这一秒
     lastSpawnTime = seconds - 1.0;
     clearBulletScreenItems();
+    //只锁播放中的 seek
+    seeking = isPlaying;
+    updateLoadingSpinner();
     mpvPlayer->setCurrentTimePos(seconds);
+}
+
+void PlayerPage::onSliderPressed()
+{
+    scrubbing = true;
+}
+
+void PlayerPage::onSliderMoved(double playRatio)
+{
+    //拖动中只预览时间，不 seek；释放再触发
+    int64_t preview = qRound64(durationSec*playRatio);
+    ui->videoDuration->setText(secondToTime(preview)+"/"+secondToTime(qRound64(durationSec)));
+}
+
+void PlayerPage::onSeekFinished()
+{
+    if(!seeking && !loading)
+        return;
+
+    seeking = false;
+    loading = false;
+    //以第一帧就绪为新锚点
+    sinceTick.restart();
+    updateLoadingSpinner();
 }
 
 void PlayerPage::onBulletScreenBtnToggled(bool opened)
@@ -300,13 +377,108 @@ void PlayerPage::onBulletScreenBtnToggled(bool opened)
 
 void PlayerPage::onSendBulletScreenBtnClicked(const QString &text)
 {
-    BulletScreenItem* bsItem = new BulletScreenItem(top);
+    //用户登录之后才能发送弹幕  ToDo
+
+    double now = currentPlayPos();
+    double pxPerSec = (top->width()+30*18)/(double)(bulletScreenDuration/1000.0);
+    const int need = 4*18;
+
+    BulletScreenItem* bsItem = new BulletScreenItem(this);
     bsItem->setBulletScreenText(text);
     bsItem->showBorder();
-    //用户发的弹幕从现在开始飞，标称时长按轨道宽度换算
-    double duration = bulletScreenDuration/1000.0*top->width()/(double)(top->width()+30*18);
-    bsItem->setBulletScreenAniMation(currentPlayPos(), duration);
-    bsItem->updatePosition(currentPlayPos());
+    bsItem->adjustSize();
+
+    //挑最早能让出右侧空档的轨道；三条都占着就按标称速度排队
+    QWidget* track = top;
+    double startTime = now;
+    bool first = true;
+    for(QWidget* t : {top, middle, bottom})
+    {
+        double freeAt = now;
+        for(BulletScreenItem* item : t->findChildren<BulletScreenItem*>())
+            freeAt = qMax(freeAt, item->clearanceTime(need));
+        if(first || freeAt < startTime)
+        {
+            first = false;
+            track = t;
+            startTime = freeAt;
+        }
+    }
+
+    bsItem->setParent(track);
+    bsItem->setBulletScreenAniMation(startTime, (track->width() + bsItem->width())/pxPerSec);
+    bsItem->updatePosition(now);
+    ui->bulletScreenText->setText("");
+
+    //把弹幕数据发送给服务器
+    model::BarrageInfo barrageInfo;
+    barrageInfo.text = text;
+    barrageInfo.playTime = qRound64(now);
+    barrageInfo.userId = videoInfo.userId;
+
+    auto dataCenter = model::DataCenter::getInstance();
+    dataCenter->uploadBarrageAsync(videoInfo.videoId,barrageInfo);
+}
+
+void PlayerPage::onGetIsLikeVideoDone(const QString &videoId, bool isLike)
+{
+    if(videoId != videoInfo.videoId)
+        return;
+    if(isLike){
+        ui->likeImageBtn->setStyleSheet("background-image : url(:/images/PlayPage/cancelLike.png);"
+                                        "background-repeat : no-repeat;"
+                                        "background-position : center;");
+    }else{
+        ui->likeImageBtn->setStyleSheet("background-image : url(:/images/PlayPage/like.png);"
+                                        "background-repeat : no-repeat;"
+                                        "background-position : center;");
+    }
+    this->isLike = isLike;
+}
+
+void PlayerPage::connectSignalAndSlots()
+{
+    auto dataCenter = model::DataCenter::getInstance();
+    //鼠标离开按钮和弹窗后延时收起
+    connect(popupHideTimer,&QTimer::timeout,this,&PlayerPage::onPopupHideCheck);
+    //8ms 播放时钟：进度条和弹幕都靠它刷新
+    connect(playClock,&QTimer::timeout,this,&PlayerPage::onPlayClockTick);
+    //最小化
+    connect(ui->minBtn,&QPushButton::clicked,this,&QWidget::showMinimized);
+    //最大化/还原
+    connect(ui->maxBtn,&QPushButton::clicked,this,[this]{ if(isMaximized()){ showNormal();}else{ showMaximized();}});
+    //关闭播放页并检测点赞状态是否改变
+    connect(ui->quitBtn,&QPushButton::clicked,this,&PlayerPage::onQuitBtnClicked);
+    //播放/暂停
+    connect(ui->playBtn,&QPushButton::clicked,this,&PlayerPage::onPlayBtnClicked);
+    //静音切换
+    connect(ui->volumeBtn,&QPushButton::clicked,this,&PlayerPage::onVolumeBtnClicked);
+    //音量弹窗拖动音量
+    connect(volume,&Volumn::volumeChanged,this,&PlayerPage::onSetVolume);
+    //弹幕开关
+    connect(ui->bulletScreenBtn,&QPushButton::toggled,this,&PlayerPage::onBulletScreenBtnToggled);
+    //发送弹幕
+    connect(ui->bulletScreenText,&BarrageEdit::sendBulletScreen,this,&PlayerPage::onSendBulletScreenBtnClicked);
+    //点赞
+    connect(ui->likeImageBtn,&QPushButton::clicked,this,&PlayerPage::onLikeBtnClicked);
+    //倍速弹窗选择倍速
+    connect(playSpeed,&PlaySpeed::setPlaySpeed,this,&PlayerPage::onPlaySpeedChanged);
+    //mpv 播放位置锚点
+    connect(mpvPlayer,&MpvPlayer::playPositionChanged,this,&PlayerPage::onPlayPositonChanged);
+    //正常播到片尾
+    connect(mpvPlayer,&MpvPlayer::playEnded,this,&PlayerPage::onPlayEnded);
+    //seek/起播首帧就绪，结束转圈
+    connect(mpvPlayer,&MpvPlayer::seekFinished,this,&PlayerPage::onSeekFinished);
+    //拖动结束提交 seek
+    connect(ui->videoSlider,&playSlider::setPlayProgress,this,&PlayerPage::onSetPlayProgress);
+    //开始拖动进度条
+    connect(ui->videoSlider,&playSlider::sliderPressed,this,&PlayerPage::onSliderPressed);
+    //拖动中预览时间
+    connect(ui->videoSlider,&playSlider::sliderMoved,this,&PlayerPage::onSliderMoved);
+    //设置视频点赞状态
+    connect(dataCenter,&model::DataCenter::getIsLikeVideoDone,this,&PlayerPage::onGetIsLikeVideoDone);
+    //2秒还没有首帧才显示转圈
+    connect(spinnerDelay,&QTimer::timeout,this,[this]{if(!seeking && !loading){return;}  positionLoadingSpinner();  loadingSpinner->start();});
 }
 
 void PlayerPage::onPlayBtnClicked()
@@ -318,7 +490,7 @@ void PlayerPage::onPlayBtnClicked()
         sinceTick.restart();
         if(ended)
         {
-            startPlaying(videoPath);
+            startPlaying();
         }
         ui->playBtn->setIcon(QIcon(":/images/PlayPage/stop.png"));
         mpvPlayer->play();
@@ -330,6 +502,11 @@ void PlayerPage::onPlayBtnClicked()
         isPlaying = false;
         ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
         mpvPlayer->pause();
+    }
+    if(!isUpdatePlayNum)
+    {
+        updatePlayNum();
+        isUpdatePlayNum = true;
     }
 }
 
@@ -344,21 +521,6 @@ void PlayerPage::updateVolumeBtnIcon()
 {
     QString icon = isMuted ? "volume_closed.png" : "volumn.png";
     ui->volumeBtn->setIcon(QIcon(":/images/PlayPage/" + icon));
-}
-
-QString PlayerPage::secondToTime(int64_t seconds)
-{
-    QString time;
-    int64_t hours =seconds/60/60,mins=seconds/60;
-    seconds %=60;
-    //小时存在才显示
-    if(hours)
-    {
-        time+= QString::asprintf("%02lld:",hours);
-    }
-    //拼接分和秒
-    time+= QString::asprintf("%02lld:%02lld",mins,seconds);
-    return time;
 }
 
 void PlayerPage::initBulletScreenArea()
@@ -390,8 +552,6 @@ void PlayerPage::positionBulletScreenArea()
 {
     if(bulletScreens == nullptr) return;
 
-    //以 screen 控件为基准，它就在 playHead 正下方（同一 VBox，spacing 与 margin 都是 0），
-    //对齐它的左上角即紧挨 head，不用手算 head 高度
     int w = ui->screen->width();
     top->setFixedSize(w,38);
     middle->setFixedSize(w,38);
@@ -401,51 +561,86 @@ void PlayerPage::positionBulletScreenArea()
     bulletScreens->move(ui->screen->mapToGlobal(QPoint(0,0)));
 }
 
+void PlayerPage::positionLoadingSpinner()
+{
+    if(loadingSpinner == nullptr)
+        return;
+    QPoint center = ui->screen->mapToGlobal(ui->screen->rect().center());
+    loadingSpinner->move(center.x()-loadingSpinner->width()/2,
+                         center.y()-loadingSpinner->height()/2);
+}
+
+void PlayerPage::updateLoadingSpinner()
+{
+    if(loadingSpinner == nullptr)
+        return;
+
+    if((seeking || loading) && isVisible())
+    {
+        if(!loadingSpinner->isVisible() && !spinnerDelay->isActive())
+            spinnerDelay->start();
+    }
+    else
+    {
+        spinnerDelay->stop();
+        loadingSpinner->stop();
+    }
+}
+
 void PlayerPage::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
     //摆放完成后才让弹幕窗口露面，之后靠 move/resize 事件跟随
     positionBulletScreenArea();
+    positionLoadingSpinner();
     if(isStartBs) bulletScreens->show();
+    updateLoadingSpinner();
 }
 
 void PlayerPage::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
-    //弹幕窗口是独立顶层窗口，父窗口关闭/隐藏时不会跟着藏，必须自己收；
-    //PlayerPage 实例被 VideoBox 复用，close() 只是隐藏，所以这里不能删它
+
+    //关播放页就停播：close() 只是隐藏，不停的话声音和画面还在后台跑
+    if(isPlaying)
+    {
+        isPlaying = false;
+        ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
+        mpvPlayer->pause();
+    }
+
+    //弹幕窗口和加载指示都是独立顶层窗口，父窗口关闭/隐藏时不会跟着藏，必须自己收
     if(bulletScreens) bulletScreens->hide();
+    if(spinnerDelay) spinnerDelay->stop();
+    if(loadingSpinner) loadingSpinner->stop();
+}
+
+void PlayerPage::closeEvent(QCloseEvent *event)
+{
+    //关闭即销毁：播放页不回收，留着就是后台一个还在跑的 mpv 实例
+    QWidget::closeEvent(event);
+    deleteLater();
 }
 
 void PlayerPage::moveEvent(QMoveEvent *event)
 {
     QWidget::moveEvent(event);
     positionBulletScreenArea();
+    positionLoadingSpinner();
 }
 
 void PlayerPage::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     positionBulletScreenArea();
+    positionLoadingSpinner();
 }
 
 void PlayerPage::loadBulletScreenData()
 {
-    QList<BulletScreenInfo> bulletScreenList;
-    // 构造不同时间点的弹幕
-    for(int i=1;i<=3;i++)
-    {
-        BulletScreenInfo bsItem("1000001", i, "我是弹幕"+QString::number(i));
-        bulletScreenList.append(bsItem);
-        bulletScreenMap.insert(bsItem.playtime, bulletScreenList);
-        bulletScreenList.clear();
-    }
-    // 构造同一时间点的弹幕
-    for(int i = 0; i < 4; ++i){
-        BulletScreenInfo bsItem("1000001", 5, "我是弹幕"+QString::number(4+i));
-        bulletScreenList.append(bsItem);
-    }
-    bulletScreenMap.insert(bulletScreenList[0].playtime, bulletScreenList);
+    //从服务器获取弹幕数据
+    auto dataCenter = model::DataCenter::getInstance();
+    barrages = dataCenter->getBarrageData();
 }
 
 void PlayerPage::clearBulletScreenItems()
@@ -456,6 +651,37 @@ void PlayerPage::clearBulletScreenItems()
             item->deleteLater();
 }
 
+void PlayerPage::updateVideoInfoUI()
+{
+    ui->videoTitle->setText(videoInfo.videoTitle);
+    ui->likeNum->setText(intToString(videoInfo.likeCount));
+    ui->playNum->setText(intToString(videoInfo.playCount));
+    ui->userNickName->setText(videoInfo.nickName);
+    ui->uploadTime->setText(videoInfo.videoUpTime);
+    QString curPlayTime = secondToTime(0);
+    QString totalTime = secondToTime(qRound64(videoInfo.videoDuration/1000.0));
+    ui->videoDuration->setText(curPlayTime+"/"+totalTime);
+    ui->videoDesc->setText(videoInfo.videoDesc);
+}
+
+void PlayerPage::updatePlayNum()
+{
+    //更新界面数据
+    videoInfo.playCount++;
+    ui->playNum->setText(intToString(videoInfo.playCount));
+
+    //向服务器发送更新请求
+    auto dataCenter = model::DataCenter::getInstance();
+    dataCenter->setPlayNumberAsync(videoInfo.videoId);
+
+    //注意更新dataCenter视频列表中的播放数:首页、我的页面
+    auto videoList = dataCenter->getVideoListPtr();
+    videoList->increasePlayNum(videoInfo.videoId);
+
+    //通知videoBox更新播放数
+    emit updateVideoBoxPlayNum();
+}
+
 void PlayerPage::showBulletScreen(double now)
 {
     if(now <= lastSpawnTime)
@@ -463,35 +689,32 @@ void PlayerPage::showBulletScreen(double now)
 
     if(isStartBs)
     {
-        //原来靠 x 偏移把同轨弹幕错开，现在位置只由时间决定，把偏移按标称速度折算成出发延迟
+        //弹幕统一按标称速度飞行，宽度只影响全程时长，这样排好的车距不会被追上
         double pxPerSec = (top->width()+30*18)/(double)(bulletScreenDuration/1000.0);
+        const int need = 4*18;
 
         //投放 (lastSpawnTime, now] 区间内的弹幕，弹幕表按整秒索引
-        for(auto it = bulletScreenMap.upperBound((int64_t)lastSpawnTime);
-             it != bulletScreenMap.end() && it.key() <= now; ++it)
+        for(auto it = barrages.upperBound((int64_t)lastSpawnTime);
+             it != barrages.end() && it.key() <= now; ++it)
         {
-            QList<BulletScreenInfo>& list = it.value();
-            int xTop = top->width(), xMiddle = middle->width(), xBottom = bottom->width();
+            QList<model::BarrageInfo>& list = it.value();
 
             for(int i=0;i < list.size();i++)
             {
-                BulletScreenInfo bsInfo = list[i];
-                QWidget* track = nullptr;
-                int* cursor = nullptr;
-                if(i%3==0)      { track = top;    cursor = &xTop; }
-                else if(i%3==1) { track = middle; cursor = &xMiddle; }
-                else            { track = bottom; cursor = &xBottom; }
+                model::BarrageInfo bsInfo = list[i];
+                QWidget* track = i%3==0 ? (QWidget*)top : (i%3==1 ? (QWidget*)middle : (QWidget*)bottom);
+
+                //计划时刻和同轨前车让位时刻取较晚者，卡顿补投时自动往后排
+                double startTime = bsInfo.playTime;
+                for(BulletScreenItem* item : track->findChildren<BulletScreenItem*>())
+                    startTime = qMax(startTime, item->clearanceTime(need));
 
                 BulletScreenItem* bsItem = new BulletScreenItem(track);
                 bsItem->setBulletScreenText(bsInfo.text);
-
-                double duration = bulletScreenDuration/1000.0*track->width()/(double)(track->width()+30*18);
-                //startTime 可能早于 now（卡顿后补投），照投不丢弃，弹幕会从屏幕中间冒出来
-                double startTime = bsInfo.playtime + (*cursor - track->width())/pxPerSec;
+                bsItem->adjustSize();
+                double duration = (track->width() + bsItem->width())/pxPerSec;
                 bsItem->setBulletScreenAniMation(startTime,duration);
                 bsItem->updatePosition(now);
-
-                *cursor += bsItem->width() + 4*18;
             }
         }
     }
@@ -522,12 +745,21 @@ void PlayerPage::changeEvent(QEvent *event)
         //恢复时按弹幕开关决定要不要回来，关了弹幕就不显示
         if(bulletScreens)
         {
-            if(isMinimized()){
+            if(isMinimized())
                 bulletScreens->hide();
-                return;
-            }
+            else if(isStartBs)
+                bulletScreens->show();
+        }
 
-            if(isStartBs) bulletScreens->show();
+        //加载指示也是顶层窗口，最小化时不会自己藏
+        if(isMinimized())
+        {
+            if(spinnerDelay) spinnerDelay->stop();
+            if(loadingSpinner) loadingSpinner->stop();
+        }
+        else
+        {
+            updateLoadingSpinner();
         }
     }
     QWidget::changeEvent(event);

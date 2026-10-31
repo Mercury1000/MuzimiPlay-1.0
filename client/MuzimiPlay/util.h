@@ -76,4 +76,27 @@ static inline QIcon makeRoundIcon(const QByteArray& imageData,int radius)
     return QIcon(output);
 }
 
+static QString secondToTime(int64_t seconds)
+{
+    QString time;
+    int64_t hours =seconds/60/60,mins=seconds/60;
+    seconds %=60;
+    //小时存在才显示
+    if(hours)
+    {
+        time+= QString::asprintf("%02lld:",hours);
+    }
+    //拼接分和秒
+    time+= QString::asprintf("%02lld:%02lld",mins,seconds);
+    return time;
+}
+
+static QString intToString(int64_t n)
+{
+    if(n < 10000)
+        return QString::number(n);
+    else
+        return QString::asprintf("%0.1lf万",n/10000.0);
+}
+
 #endif // UTIL_H

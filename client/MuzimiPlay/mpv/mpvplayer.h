@@ -30,6 +30,8 @@ signals:
     void playPositionChanged(double playtime);
     //正常播放到片尾（不含重载/停止）
     void playEnded();
+    //seek/起播/恢复后第一帧已就绪，界面可以结束"缓冲锁定"
+    void seekFinished();
 private:
     mpv_handle* mpv=nullptr;
 };

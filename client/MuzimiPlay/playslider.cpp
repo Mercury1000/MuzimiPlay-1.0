@@ -25,8 +25,8 @@ void playSlider::mousePressEvent(QMouseEvent *event)
     {
         playProgress = event->pos().x();
         moveSlider();
-
-        emit setPlayProgress((double)playProgress/ui->inLine->width());
+        emit sliderPressed();
+        emit sliderMoved(posToRatio(playProgress));
         return;
     }
     QWidget::mousePressEvent(event);
@@ -38,7 +38,7 @@ void playSlider::mouseReleaseEvent(QMouseEvent *event)
     {
         playProgress = event->pos().x();
         moveSlider();
-        emit setPlayProgress((double)playProgress/ui->inLine->width());
+        emit setPlayProgress(posToRatio(playProgress));
         return;
     }
     QWidget::mouseReleaseEvent(event);
@@ -47,18 +47,24 @@ void playSlider::mouseReleaseEvent(QMouseEvent *event)
 
 void playSlider::mouseMoveEvent(QMouseEvent *event)
 {
-    //鼠标在进度条窗口内
-    if(this->geometry().contains(event->pos()))
+    if(event->buttons() & Qt::LeftButton)
     {
-        if(event->button()==Qt::LeftButton)
-        {
-            playProgress = event->pos().x();
-            moveSlider(); //越界统一由 moveSlider 处理
-            emit setPlayProgress((double)playProgress/ui->inLine->width());
-            return;
-        }
+        playProgress = event->pos().x();
+        moveSlider();
+        emit sliderMoved(posToRatio(playProgress));
+        return;
     }
     QWidget::mouseMoveEvent(event);
+}
+
+double playSlider::posToRatio(int x) const
+{
+    int half = ui->sliderHandle->width()/2;
+    int left = ui->inLine->x() + half;
+    int right = ui->inLine->x() + ui->inLine->width() - half;
+    if(right <= left)
+        return 0;
+    return qBound(0.0, (double)(x-left)/(right-left), 1.0);
 }
 
 void playSlider::resizeEvent(QResizeEvent *event)

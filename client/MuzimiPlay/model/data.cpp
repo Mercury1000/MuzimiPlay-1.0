@@ -51,6 +51,100 @@ const int KindAndTag::getTagID(const QString &kind,const QString &tag) const
     return tagIds[kind][tag];
 }
 
+void VideoInfo::loadVideoInfo(const QJsonObject &jsonObj)
+{
+    videoId = jsonObj.value("videoId").toString();
+    userId = jsonObj.value("userId").toString();
+    userAvatarId = jsonObj.value("userAvatarId").toString();
+    nickName = jsonObj.value("nickname").toString();
+    videoFileId = jsonObj.value("videoFileId").toString();
+    photoFileId = jsonObj.value("photoFileId").toString();
+    likeCount = jsonObj.value("likeCount").toInteger();
+    playCount = jsonObj.value("playCount").toInteger();
+    videoSize = jsonObj.value("videoSize").toInteger();
+    videoDesc = jsonObj.value("videoDesc").toString();
+    videoTitle = jsonObj.value("videoTitle").toString();
+    videoDuration = jsonObj.value("videoDuration").toInteger();
+    videoUpTime = jsonObj.value("videoUpTime").toString();
+}
+
+VideoList::VideoList()
+    :pageIndex(1)
+    ,videoTotalCount(0)
+{}
+
+void VideoList::setPageIndex(int index)
+{
+    pageIndex = index;
+}
+
+int VideoList::getPageIndex() const
+{
+    return pageIndex;
+}
+
+int VideoList::getVideoCount() const
+{
+    return videoInfos.size();
+}
+
+void VideoList::setVideoTotalCount(int TotalCount)
+{
+    videoTotalCount = TotalCount;
+}
+
+int64_t VideoList::getVideoTotalCount() const
+{
+    return videoTotalCount;
+}
+
+void VideoList::addVideo(const VideoInfo &videoInfo)
+{
+    videoInfos.append(videoInfo);
+}
+
+const QList<VideoInfo> VideoList::getVideoList() const
+{
+    return videoInfos;
+}
+
+void VideoList::clearVideoList()
+{
+    videoInfos.clear();
+    pageIndex = 1;
+    videoTotalCount = 0;
+}
+
+void VideoList::increasePlayNum(const QString &videoId)
+{
+    for(auto& videoInfo:videoInfos)
+    {
+        if(videoInfo.videoId == videoId)
+        {
+            videoInfo.playCount++;
+        }
+    }
+}
+
+void VideoList::updataLikeNum(const QString &videoId, int64_t likeNum)
+{
+    for(auto& videoInfo:videoInfos)
+    {
+        if(videoInfo.videoId == videoId)
+        {
+            videoInfo.likeCount = likeNum;
+        }
+    }
+}
+
+void BarrageInfo::loadBarrageInfo(QJsonObject &barrageJson)
+{
+    barrageId = barrageJson["barrageId"].toString();
+    userId = barrageJson["userId"].toString();
+    text = barrageJson["barrageContent"].toString();
+    playTime = barrageJson["barrageTime"].toInt();
+}
+
 
 
 }
