@@ -9,7 +9,7 @@ BarrageEdit::BarrageEdit(QWidget *parent)
     setFixedHeight(32);
     setMinimumWidth(1030);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    setPlaceholderText("请输入文本...");
+    setPlaceholderText("发个友善的弹幕见证当下~");
     setMaxLength(30);
     //右侧预留发送按钮的位置，避免输入文字被按钮盖住
     setTextMargins(12,6,64,7);
