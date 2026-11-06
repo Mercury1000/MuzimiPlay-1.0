@@ -3,6 +3,7 @@
 #include "util.h"
 #include "toast.h"
 #include <QDir>
+#include <QMenu>
 #include <model/datacenter.h>
 
 VideoBox::VideoBox(const model::VideoInfo &videoInfo, QWidget *parent)
@@ -18,6 +19,7 @@ VideoBox::VideoBox(const model::VideoInfo &videoInfo, QWidget *parent)
     ui->videoTitle->installEventFilter(this);
     updateVideoInfoUI();
 
+    connect(ui->delVideoBtn,&QPushButton::clicked,this,&VideoBox::onMoreBtnClicked);
     auto dataCenter = model::DataCenter::getInstance();
     connect(dataCenter,&model::DataCenter::downloadPhotoDone,this,&VideoBox::getVideoImageDone);
     connect(dataCenter,&model::DataCenter::downloadPhotoDone,this,&VideoBox::getUserAvatarDone);
@@ -51,28 +53,63 @@ bool VideoBox::eventFilter(QObject *watched, QEvent *event)
 
 void VideoBox::paintEvent(QPaintEvent *ev)
 {
+    Q_UNUSED(ev);
     //注意imageBox是QWidget，没有提供直接设置图片的接口
-    //只能通过画笔类进行图片绘制
-    if(videoCover.isNull())
+    //只能通过调色板画刷进行图片绘制
+    if(coverSource.isNull())
         return;
 
+    if(!coverPixmap.isNull() && coverPixmapSize == ui->imageBox->size())
+        return;
+
+    //尺寸还没定或刚变过，重新交给工作线程画一张
+    renderCover();
+}
+
+void VideoBox::renderCover()
+{
+    if(coverSource.isNull())
+        return;
+
+    const QSize target = ui->imageBox->size();
+    if(target.isEmpty())
+        return;
+    if(coverRenderPending)
+        return;
+
+    coverRenderPending = true;
+    QImage source = coverSource;
+    runAsyncImageTask(this,[source,target]{
+        return makeRoundedCoverImage(source,target,8);
+    },[this,target](const QImage& image){
+        coverRenderPending = false;
+        if(image.isNull())
+            return;
+        //渲染期间控件尺寸变了，按新尺寸再来一次
+        if(target != ui->imageBox->size())
+        {
+            renderCover();
+            return;
+        }
+        coverPixmap = QPixmap::fromImage(image);
+        coverPixmapSize = target;
+        applyCoverBrush();
+    });
+}
+
+void VideoBox::applyCoverBrush()
+{
     //true:控件在每次绘制时会自动使用调色板中的画刷来自动填充背景
     ui->imageBox->setAutoFillBackground(true);
 
     QPalette palette = ui->imageBox->palette();
-    //需要缩放图片以适配控件大小
-    //缩放结果只用于本次画刷，别覆盖原图（每次重绘都会再重采样一次，越刷越糊）
-    QPixmap scaledCover = videoCover.scaled(ui->imageBox->size(),Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation);
-    QBrush brush(scaledCover);
-    palette.setBrush(QPalette::Window,brush);
+    palette.setBrush(QPalette::Window,QBrush(coverPixmap));
     ui->imageBox->setPalette(palette);
+    ui->imageBox->update();
 }
 
 void VideoBox::onPlayClicked()
 {
-    //双击封面会连触发两次，上一页还没关就再开一个；close() 会走 closeEvent 把旧页销毁
-    if(playerPage != nullptr)
-        playerPage->close();
     playerPage = new PlayerPage(videoInfo);
     connect(playerPage,&PlayerPage::updateVideoBoxPlayNum,this,&VideoBox::onUpdatePlayNum);
     connect(playerPage,&PlayerPage::updateVideoBoxLikeNum,this,&VideoBox::onUpdateLikeNum);
@@ -88,8 +125,16 @@ void VideoBox::getVideoImageDone(const QString &imageId, QByteArray imageData)
     if(imageId != videoInfo.photoFileId)
         return;
 
-    videoCover.loadFromData(imageData);
-    repaint();
+    runAsyncImageTask(this,[imageData]{
+        QImage image;
+        image.loadFromData(imageData);
+        return image;
+    },[this](const QImage& image){
+        if(image.isNull())
+            return;
+        coverSource = image;
+        renderCover();
+    });
 }
 
 void VideoBox::getUserAvatarDone(const QString &userAvatarId, QByteArray imageData)
@@ -98,8 +143,15 @@ void VideoBox::getUserAvatarDone(const QString &userAvatarId, QByteArray imageDa
         return;
 
     userAvatarData = imageData;
-    userAvatar =makeRoundIcon(imageData,ui->userIcon->width()/2).pixmap(ui->userIcon->size());
-    ui->userIcon->setPixmap(userAvatar);
+    int radius = ui->userIcon->width()/2;
+    runAsyncImageTask(this,[imageData,radius]{
+        return makeRoundImage(imageData,radius);
+    },[this](const QImage& image){
+        if(image.isNull())
+            return;
+        userAvatar = QPixmap::fromImage(image);
+        ui->userIcon->setPixmap(userAvatar);
+    });
 }
 
 void VideoBox::getVideoBarrageDone(const QString &videoId,bool isSuccess)
@@ -138,7 +190,53 @@ void VideoBox::onUpdateLikeNum(int64_t likeNum)
     ui->likeNum->setText(intToString(likeNum));
 }
 
-void VideoBox::showDelBtn()
+void VideoBox::onMoreBtnClicked()
+{
+    QString style = "QMenu { "
+                    "background-color:#FFFFFF;"
+                    "border:none;"
+                    "border-radius: 6px;"
+                    "padding: 0; }";
+
+    style += "QMenu::item { "
+             "background-color: transparent;"
+             "border: none; "
+             "border-radius: 6px;"
+             "min-width: 50px;"
+             "min-height: 32px;"
+             "font-family: 'Microsoft YaHei UI';"
+             "font-size: 12px;"
+             "color: #222222;"
+             "padding-left: 24px;}";
+
+    style += "QMenu::item:selected { "
+             "background-color: #4A7549; "
+             "color: #FFFFFF; }";
+
+    QMenu menu(this);
+    menu.setStyleSheet(style);
+    // 要想让 QMenu 圆角生效，需要设置下列两步操作
+    // a) 去掉窗口框架和阴影
+    menu.setWindowFlags(menu.windowFlags() | Qt::FramelessWindowHint
+                        | Qt::NoDropShadowWindowHint);
+    // b) 设置透明度
+    menu.setAttribute(Qt::WA_TranslucentBackground, true);
+
+    // 添加菜单项
+    menu.addAction("删除");
+
+    // 在鼠标点击位置弹出菜单
+    QPoint point = QCursor::pos();
+    QAction* action = menu.exec(point);
+    //action: 用户对菜单中指定菜单项进行操作后，exec会返回被操作菜单项的指针。未操作则返回空
+    if(action && action->text() == "删除")
+    {
+        //发送删除信号
+        emit delVideo(videoInfo.videoId);
+    }
+}
+
+void VideoBox::showMoreBtn()
 {
     ui->delVideoBtn->show();
 }
