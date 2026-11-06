@@ -17,30 +17,31 @@
    <iconset resource="imageRrc.qrc">
     <normaloff>:/images/homePage/logo.ico</normaloff>
     <normalon>:/images/homePage/logo.ico</normalon>
-    <activeon>:/images/homePage/logo.ico</activeon>
-   </iconset>
+    <activeon>:/images/homePage/logo.ico</activeon>:/images/homePage/logo.ico</iconset>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <property name="spacing">
     <number>0</number>
    </property>
    <property name="leftMargin">
-    <number>16</number>
+    <number>0</number>
    </property>
    <property name="topMargin">
-    <number>16</number>
+    <number>0</number>
    </property>
    <property name="rightMargin">
-    <number>16</number>
+    <number>0</number>
    </property>
    <property name="bottomMargin">
-    <number>16</number>
+    <number>0</number>
    </property>
    <item>
     <widget class="QFrame" name="loginBg">
      <property name="styleSheet">
       <string notr="true">#loginBg{
 	background-color : #FFFFFF;
+	border : none;
+	border-radius : 12px;
 }</string>
      </property>
      <property name="frameShape">
@@ -385,7 +386,7 @@ QLineEdit{
                </rect>
               </property>
               <property name="placeholderText">
-               <string>请输入手机号</string>
+               <string>请输入手机号或用户昵称</string>
               </property>
              </widget>
             </widget>
@@ -659,6 +660,8 @@ QLabel{
    <header location="global">ripplepushbutton.h</header>
   </customwidget>
  </customwidgets>
- <resources/>
+ <resources>
+  <include location="imageRrc.qrc"/>
+ </resources>
  <connections/>
 </ui>

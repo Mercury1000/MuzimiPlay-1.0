@@ -32,8 +32,12 @@ namespace network
         void getAllVideoListSearchText(const QString& searchText);
         //下载图片
         void downloadPhoto(const QString& photoFileId);
+        //上传图片
+        void uploadPhoto(const QByteArray& imageData,QWidget* who);
         //下载视频(m3u8)
         void downloadVideo(const QString& videoFileId);
+        //上传视频
+        void uploadVideo(const QString &videoPath);
         //获取弹幕数据
         void getVideoBarrage(const QString &videoId);
         //更新视频播放量
@@ -44,9 +48,38 @@ namespace network
         void setLikeNumber(const QString &videoId);
         //新增弹幕数据
         void uploadBarrage(const QString &videoId, const model::BarrageInfo &barrageInfo);
+        //获取用户信息
+        void getUserInfo(const QString& userId);
+        //设置用户头像
+        void setAvatar(const QString &fileId);
+        //获取用户视频列表
+        void getUserVideoList(const QString &userId, int pageIndex);
+        //删除视频
+        void removeVideo(const QString &videoId);
+        //关注用户
+        void newAttention(const QString& userId);
+        //取关用户
+        void delAttention(const QString& userId);
+        //获取验证码
+        void getAuthCode(const QString& phoneNum);
+        //短信登录
+        void loginWithMessage(const QString &phoneNum, const QString &authCode, const QString &authCodeId);
+        //密码登录
+        void loginWithPassword(const QString &phoneNum, const QString &password);
+        //session登录
+        void loginWithSessionId(const QString &sessionId);
+        //退出登录
+        void logout();
+        //修改密码
+        void setPassword(const QString &password);
+        //修改昵称
+        void setNickname(const QString& nickname);
+        //上传新增视频信息
+        void uploadVideoDesc(const model::VideoDesc &videoDesc);
 
     private:
         QString makeRequestId();
+        //发送Post请求
         QNetworkReply* sendHttpRequest(const QString& resourcePath,QJsonObject& jsonBody);
         QJsonObject handleHttpResponse(QNetworkReply * httpReply, bool& ok, QString &errorMsg);
     private:

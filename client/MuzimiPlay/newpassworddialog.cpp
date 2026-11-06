@@ -7,13 +7,11 @@ NewPasswordDialog::NewPasswordDialog(QWidget *parent)
 {
     ui->setupUi(this);
     setWindowFlag(Qt::FramelessWindowHint);
-    setAttribute(Qt::WA_DeleteOnClose);
 
     connect(ui->cancelBtn,&QPushButton::clicked,this,&QDialog::close);
     connect(ui->submitBtn,&QPushButton::clicked,this,&NewPasswordDialog::onSubmitBtnClicked);
     connect(ui->passwordEdit1,&QLineEdit::editingFinished,this,&NewPasswordDialog::onEditingFinished);
     connect(ui->passwordEdit2,&QLineEdit::editingFinished,this,&NewPasswordDialog::onEditingFinished);
-
 }
 
 NewPasswordDialog::~NewPasswordDialog()
@@ -91,7 +89,7 @@ void NewPasswordDialog::onEditingFinished()
 
 bool NewPasswordDialog::checkPasswordEdit()
 {
-    //1.检测1和2是否为空
+    //1.检测 1和 2是否为空
     if(ui->passwordEdit1->text().isEmpty()||ui->passwordEdit2->text().isEmpty())
     {
         ui->messageLabel->setText("密码不能为空");
