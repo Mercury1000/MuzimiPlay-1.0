@@ -1,5 +1,7 @@
 #include "mpvplayer.h"
 #include "util.h"
+#include <QDir>
+#include <QProcess>
 
 static void wakeup(void* ctx)
 {
@@ -23,15 +25,23 @@ MpvPlayer::MpvPlayer(QWidget *videoRenderWindow, QObject *parent)
     }
 
     //设置视频渲染窗口：将窗口id告知给mpv
-    int64_t wid = videoRenderWindow->winId();
-    mpv_set_option(mpv,"wid",MPV_FORMAT_INT64,&wid);
-    //窗口属性...
-
+    if(videoRenderWindow)
+    {
+        int64_t wid = videoRenderWindow->winId();
+        mpv_set_option(mpv,"wid",MPV_FORMAT_INT64,&wid);
+    }else
+    {
+        //不需要播放视频，只需在后台加载成功即可
+        //禁止视频画面以及音频输出 vo/ao
+        mpv_set_option_string(mpv,"vo","null");
+        mpv_set_option_string(mpv,"ao","null");
+    }
     //播到片尾保留最后一帧，否则 END_FILE 后画面会被清成黑屏
     mpv_set_option_string(mpv,"keep-open","yes");
-
     //订阅属性：time-pos
     mpv_observe_property(mpv,0,"time-pos",MPV_FORMAT_DOUBLE);
+    //订阅属性：duration
+    mpv_observe_property(mpv,0,"duration",MPV_FORMAT_DOUBLE);
     //keep-open 下播完不发 END_FILE，靠这个属性判断播到片尾
     mpv_observe_property(mpv,0,"eof-reached",MPV_FORMAT_FLAG);
 
@@ -76,6 +86,16 @@ void MpvPlayer::startPlay(const QString &videoPath)
     mpv_command_async(mpv,0,args); //传入视频路径
 }
 
+void MpvPlayer::loadVideo(const QString &videoPath)
+{
+    //本地文件有正常扩展名，交给 mpv 自己探测格式（不能沿用 startPlay 的强制 HLS）；
+    //加载后立即暂停，等 duration 这类元数据就绪即可
+    const QByteArray fileName = videoPath.toUtf8();
+    const char* args[] = {"loadfile",fileName.data(),"replace","-1",NULL};
+    mpv_command_async(mpv,0,args);
+    pause();
+}
+
 void MpvPlayer::play()
 {
     int pause = 0;
@@ -110,6 +130,29 @@ void MpvPlayer::setCurrentTimePos(double seconds)
     mpv_set_property_async(mpv,0,"time-pos",MPV_FORMAT_DOUBLE,&seconds);
 }
 
+QString MpvPlayer::getVideoFirstFrame(const QString &videoPath)
+{
+    QString outputPath = QDir::currentPath() + "/firstFrame.png";
+    QString ffmpegPath = QDir::currentPath() + "/ffmpeg/ffmpeg.exe";
+    LOG() << QDir::currentPath();
+    //构造截图命令
+    QStringList cmd;
+    cmd <<"-ss"<<"00:00:00"
+        <<"-i" <<videoPath
+        <<"-vframes"<<"1"
+        <<outputPath;
+    //创建进程，让进程调用ffmpeg完成截图
+    QProcess ffmpegProcess;
+    ffmpegProcess.start(ffmpegPath,cmd);
+    //-1表示一直等待进程结束
+    if(!ffmpegProcess.waitForFinished(-1))
+    {
+        LOG() << "ffmpeg执行失败";
+        return "";
+    }
+    return outputPath;
+}
+
 void MpvPlayer::handleMpvEvents(mpv_event *event)
 {
     switch (event->event_id)
@@ -133,6 +176,11 @@ void MpvPlayer::handleMpvEvents(mpv_event *event)
                 if(*(int*)eventProperty->data)
                     emit playEnded();
             }
+            else if(strcmp(eventProperty->name,"duration")==0)
+            {
+                double duration = *((double*)eventProperty->data);
+                emit durationChanged(duration);
+            }
             break;
         }
         case MPV_EVENT_PLAYBACK_RESTART:
@@ -145,7 +193,15 @@ void MpvPlayer::handleMpvEvents(mpv_event *event)
         {
             //重载/停止也会发这个事件，只有正常播到片尾才算"播完"
             mpv_event_end_file* endFile = (mpv_event_end_file*)event->data;
-            if(endFile && endFile->reason == MPV_END_FILE_REASON_EOF)
+            if(endFile == nullptr)
+                break;
+            //错误码为负：文件打不开、格式不识别、解码失败等
+            if(endFile->error < 0)
+            {
+                LOG() << "mpv加载失败:" << mpv_error_string(endFile->error);
+                emit loadFailed();
+            }
+            else if(endFile->reason == MPV_END_FILE_REASON_EOF)
                 emit playEnded();
             break;
         }
