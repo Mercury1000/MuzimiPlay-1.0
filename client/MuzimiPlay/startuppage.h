@@ -10,8 +10,7 @@ public:
     explicit StartupPage(QDialog *parent = nullptr);
     void startTimer();
     bool loginSuccess = false;
-    //记录请求次数
-    int count = 0;
+    bool loadUserInfoSuccess = false;
 };
 
 #endif // STARTUPPAGE_H

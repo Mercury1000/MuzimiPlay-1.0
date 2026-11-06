@@ -3,12 +3,14 @@
 #include <QEvent>
 #include <QCursor>
 #include <QIcon>
-#include "login.h"
 #include "toast.h"
 #include "bulletscreenitem.h"
 #include <QShortcut>
 #include "util.h"
 #include "model/datacenter.h"
+#include "muzimiplayer.h"
+
+QPointer<PlayerPage> PlayerPage::activePage = nullptr;
 
 PlayerPage::PlayerPage(const model::VideoInfo &videoInfo,QWidget *parent)
     : QWidget(parent)
@@ -16,12 +18,20 @@ PlayerPage::PlayerPage(const model::VideoInfo &videoInfo,QWidget *parent)
     , durationSec(videoInfo.videoDuration/1000.0)
     , ui(new Ui::PlayerPage)
 {
+    //旧页在 closeEvent 里 deleteLater，不会和新页共存
+    if(activePage)
+        activePage->onQuitBtnClicked();
+    activePage = this;
+
+    login = new Login();
+
     ui->setupUi(this);
     updateVideoInfoUI();
     volume = new Volumn(this);
     playSpeed = new PlaySpeed(this);
     mpvPlayer = new MpvPlayer(ui->screen);
     setWindowFlag(Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowModal);
     onSetVolume(volume->getVolume());
 
@@ -63,6 +73,7 @@ PlayerPage::~PlayerPage()
 {
     //先关 mpv 再拆界面：mpv 的渲染窗口就是 ui->screen，窗口先没了它还在往上画会崩
     delete mpvPlayer;
+    delete login;
     delete ui;
 }
 
@@ -130,10 +141,26 @@ void PlayerPage::startPlaying()
 
 void PlayerPage::setUserAvatar(const QByteArray &imageData)
 {
-    //按按钮自身尺寸重绘圆形头像，别再拿卡片上的 18px 图标放大糊掉
     int side = ui->userAvatar->width();
     ui->userAvatar->setIconSize(QSize(side,side));
     ui->userAvatar->setIcon(makeRoundIcon(imageData,side/2));
+}
+
+void PlayerPage::setNonModal()
+{
+    //文档保证：窗口可见时改 modality 不生效，必须先 hide 再 show
+    hide();
+    setWindowModality(Qt::NonModal);
+    setAttribute(Qt::WA_ShowModal, false);
+    show();
+}
+
+void PlayerPage::setApplicationModal()
+{
+    hide();
+    setWindowModality(Qt::ApplicationModal);
+    setAttribute(Qt::WA_ShowModal, true);
+    show();
 }
 
 void PlayerPage::positionVolumePopup()
@@ -171,10 +198,11 @@ void PlayerPage::onPopupHideCheck()
 
 void PlayerPage::onLikeBtnClicked()
 {
-    if(false)
+    auto dataCenter = model::DataCenter::getInstance();
+    if(dataCenter->getMyselfInfo()->isTempUser())
     {
-        Login* login = new Login();
         Toast::showMessage("请先登录,登录完成后才能进行点赞操作",login);
+        return;
     }
 
     isLike = !isLike;
@@ -360,6 +388,19 @@ void PlayerPage::onSeekFinished()
     updateLoadingSpinner();
 }
 
+void PlayerPage::onLoadFailed()
+{
+    //文件打不开：结束"等待首帧"，不能让转圈一直转
+    loading = false;
+    seeking = false;
+    isPlaying = false;
+    //置成播完态，再点播放会走 startPlaying 重新加载，相当于重试
+    ended = true;
+    ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
+    updateLoadingSpinner();
+    Toast::showMessage("视频加载失败");
+}
+
 void PlayerPage::onBulletScreenBtnToggled(bool opened)
 {
     isStartBs = opened;
@@ -377,7 +418,20 @@ void PlayerPage::onBulletScreenBtnToggled(bool opened)
 
 void PlayerPage::onSendBulletScreenBtnClicked(const QString &text)
 {
-    //用户登录之后才能发送弹幕  ToDo
+    if(text.isEmpty())
+    {
+        Toast::showMessage("请先输入弹幕内容");
+        return;
+    }
+
+    //用户登录之后才能发送弹幕
+    auto dataCenter = model::DataCenter::getInstance();
+    auto myselfInfo = dataCenter->getMyselfInfo();
+    if(myselfInfo->isTempUser())
+    {
+        Toast::showMessage("请先登录，登录后才能发送弹幕",login);
+        return;
+    }
 
     double now = currentPlayPos();
     double pxPerSec = (top->width()+30*18)/(double)(bulletScreenDuration/1000.0);
@@ -416,7 +470,6 @@ void PlayerPage::onSendBulletScreenBtnClicked(const QString &text)
     barrageInfo.playTime = qRound64(now);
     barrageInfo.userId = videoInfo.userId;
 
-    auto dataCenter = model::DataCenter::getInstance();
     dataCenter->uploadBarrageAsync(videoInfo.videoId,barrageInfo);
 }
 
@@ -436,6 +489,13 @@ void PlayerPage::onGetIsLikeVideoDone(const QString &videoId, bool isLike)
     this->isLike = isLike;
 }
 
+void PlayerPage::onAvatarBtnClicked()
+{
+    //播放页保留实例，只切非模态并降层，不能再走 onQuitBtnClicked/close
+    auto muzimiPlayer = MuzimiPlayer::getInstance();
+    muzimiPlayer->enterUserInfoFromPlayer(this, videoInfo.userId);
+}
+
 void PlayerPage::connectSignalAndSlots()
 {
     auto dataCenter = model::DataCenter::getInstance();
@@ -453,6 +513,8 @@ void PlayerPage::connectSignalAndSlots()
     connect(ui->playBtn,&QPushButton::clicked,this,&PlayerPage::onPlayBtnClicked);
     //静音切换
     connect(ui->volumeBtn,&QPushButton::clicked,this,&PlayerPage::onVolumeBtnClicked);
+    //头像点击显示作者页面
+    connect(ui->userAvatar,&QPushButton::clicked,this,&PlayerPage::onAvatarBtnClicked);
     //音量弹窗拖动音量
     connect(volume,&Volumn::volumeChanged,this,&PlayerPage::onSetVolume);
     //弹幕开关
@@ -469,6 +531,8 @@ void PlayerPage::connectSignalAndSlots()
     connect(mpvPlayer,&MpvPlayer::playEnded,this,&PlayerPage::onPlayEnded);
     //seek/起播首帧就绪，结束转圈
     connect(mpvPlayer,&MpvPlayer::seekFinished,this,&PlayerPage::onSeekFinished);
+    //文件打不开：结束转圈并提示
+    connect(mpvPlayer,&MpvPlayer::loadFailed,this,&PlayerPage::onLoadFailed);
     //拖动结束提交 seek
     connect(ui->videoSlider,&playSlider::setPlayProgress,this,&PlayerPage::onSetPlayProgress);
     //开始拖动进度条
@@ -595,24 +659,6 @@ void PlayerPage::showEvent(QShowEvent *event)
     positionLoadingSpinner();
     if(isStartBs) bulletScreens->show();
     updateLoadingSpinner();
-}
-
-void PlayerPage::hideEvent(QHideEvent *event)
-{
-    QWidget::hideEvent(event);
-
-    //关播放页就停播：close() 只是隐藏，不停的话声音和画面还在后台跑
-    if(isPlaying)
-    {
-        isPlaying = false;
-        ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
-        mpvPlayer->pause();
-    }
-
-    //弹幕窗口和加载指示都是独立顶层窗口，父窗口关闭/隐藏时不会跟着藏，必须自己收
-    if(bulletScreens) bulletScreens->hide();
-    if(spinnerDelay) spinnerDelay->stop();
-    if(loadingSpinner) loadingSpinner->stop();
 }
 
 void PlayerPage::closeEvent(QCloseEvent *event)

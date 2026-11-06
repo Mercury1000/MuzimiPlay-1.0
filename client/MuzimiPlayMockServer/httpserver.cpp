@@ -45,8 +45,14 @@ bool HttpServer::init()
     httpServer.route("/HttpService/downloadPhoto",[=](const QHttpServerRequest& req){
         return downloadPhoto(req);
     });
+    httpServer.route("/HttpService/uploadPhoto",[=](const QHttpServerRequest& req){
+        return uploadPhoto(req);
+    });
     httpServer.route("/HttpService/downloadVideo",[=](const QHttpServerRequest& req){
         return downloadVideo(req);
+    });
+    httpServer.route("/HttpService/uploadVideo",[=](const QHttpServerRequest& req){
+        return uploadVideo(req);
     });
     httpServer.route("/HttpService/getBarrage",[=](const QHttpServerRequest& req){
         return getBarrage(req);
@@ -62,6 +68,48 @@ bool HttpServer::init()
     });
     httpServer.route("/HttpService/newBarrage",[=](const QHttpServerRequest& req){
         return newBarrage(req);
+    });
+    httpServer.route("/HttpService/getUserInfo",[=](const QHttpServerRequest& req){
+        return getUserInfo(req);
+    });
+    httpServer.route("/HttpService/setAvatar",[=](const QHttpServerRequest& req){
+        return setAvatar(req);
+    });
+    httpServer.route("/HttpService/userVideoList",[=](const QHttpServerRequest& req){
+        return userVideoList(req);
+    });
+    httpServer.route("/HttpService/removeVideo",[=](const QHttpServerRequest& req){
+        return removeVideo(req);
+    });
+    httpServer.route("/HttpService/newAttention",[=](const QHttpServerRequest& req){
+        return newAttention(req);
+    });
+    httpServer.route("/HttpService/delAttention",[=](const QHttpServerRequest& req){
+        return delAttention(req);
+    });
+    httpServer.route("/HttpService/getCode",[=](const QHttpServerRequest& req){
+        return getCode(req);
+    });
+    httpServer.route("/HttpService/vcodeLogin",[=](const QHttpServerRequest& req){
+        return vcodeLogin(req);
+    });
+    httpServer.route("/HttpService/passwdLogin",[=](const QHttpServerRequest& req){
+        return passwdLogin(req);
+    });
+    httpServer.route("/HttpService/sessionLogin",[=](const QHttpServerRequest& req){
+        return sessionLogin(req);
+    });
+    httpServer.route("/HttpService/logout",[=](const QHttpServerRequest& req){
+        return sessionLogin(req);
+    });
+    httpServer.route("/HttpService/setPassword",[=](const QHttpServerRequest& req){
+        return setPassword(req);
+    });
+    httpServer.route("/HttpService/setNickname",[=](const QHttpServerRequest& req){
+        return setNickname(req);
+    });
+    httpServer.route("/HttpService/newVideo",[=](const QHttpServerRequest& req){
+        return newVideo(req);
     });
     //下载视频分片
     httpServer.route("/videos/",[=](const QString& filename){
@@ -110,6 +158,17 @@ void HttpServer::bulidResponseData()
         idToPathMap.insert(QString::number(resourceId++),"/images/videoCover4.png");
         idToPathMap.insert(QString::number(resourceId++),"/videos/movie.m3u8");
     }
+
+    //获取用户视频列表中：用户头像id，视频封面id与具体路径的映射关系
+    //资源id从50000开始
+    resourceId = 50000;
+    for(int i = 0; i <100 ;i++)
+    {
+        idToPathMap.insert(QString::number(resourceId++),"/images/Avatar5.jpg");
+        idToPathMap.insert(QString::number(resourceId++),"/images/videoCover4.png");
+        idToPathMap.insert(QString::number(resourceId++),"/videos/movie.m3u8");
+    }
+
 }
 
 QHttpServerResponse HttpServer::hello(const QHttpServerRequest &req)
@@ -385,6 +444,42 @@ QHttpServerResponse HttpServer::downloadPhoto(const QHttpServerRequest &req)
     return httpResp;
 }
 
+QHttpServerResponse HttpServer::uploadPhoto(const QHttpServerRequest &req)
+{
+    QUrlQuery query(req.url());
+    QString requestId = query.queryItemValue("requestId");
+    QString sessionId = query.queryItemValue("sessionId");
+    LOG() << "[uploadPhoto] 收到 uploadPhoto 请求 , requestId =" <<requestId;
+
+    //读取图片数据
+    QByteArray imageData =  req.body();
+
+    //保存图片到服务器
+    QDir dir(QDir::currentPath());
+    dir.cdUp();dir.cdUp();
+    QString imagePath = dir.absolutePath();
+    imagePath += "/images/upload.jpg";
+    writeByteArrayToFile(imagePath,imageData);
+    idToPathMap["1000"] = "/images/upload.jpg";
+
+    //构造响应体
+    QJsonObject resultJson;
+    resultJson["fileId"] = "1000";
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = requestId;
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+    jsonResp["result"] = resultJson;
+
+    //返回响应
+    QJsonDocument docResp ;
+    docResp.setObject(jsonResp);
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+
+    return httpResp;
+}
+
 QHttpServerResponse HttpServer::downloadVideo(const QHttpServerRequest &req)
 {
     QUrlQuery query(req.url());
@@ -404,6 +499,43 @@ QHttpServerResponse HttpServer::downloadVideo(const QHttpServerRequest &req)
     //构造Http响应并返回
     QHttpServerResponse httpResp(m3u8Data,QHttpServerResponse::StatusCode::Ok);
     httpResp.setHeader("Content-Type","application/vnd.apple.mpegurl");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::uploadVideo(const QHttpServerRequest &req)
+{
+    QUrlQuery query(req.url());
+    QString requestId = query.queryItemValue("requestId");
+    QString sessionId = query.queryItemValue("sessionId");
+    LOG() << "[uploadVideo] 收到 uploadVideo 请求 , requestId =" <<requestId;
+
+    //读取视频数据
+    QByteArray videoData =  req.body();
+    //保存视频到服务器
+    QDir dir(QDir::currentPath());
+    dir.cdUp();dir.cdUp();
+    QString videoPath = dir.absolutePath();
+    videoPath += "/videos/upload.mp4";
+    LOG() << videoPath;
+
+    writeByteArrayToFile(videoPath,videoData);
+    idToPathMap["60000"] = "/videos/upload.mp4";
+
+    //构造响应体
+    QJsonObject resultJson;
+    resultJson["fileId"] = "60000";
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = requestId;
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+    jsonResp["result"] = resultJson;
+
+    //返回响应
+    QJsonDocument docResp ;
+    docResp.setObject(jsonResp);
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+
     return httpResp;
 }
 
@@ -582,5 +714,477 @@ QHttpServerResponse HttpServer::newBarrage(const QHttpServerRequest &req)
 
     return httpResp;
 }
+
+QHttpServerResponse HttpServer::getUserInfo(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    const QString userId = jsonReq["userId"].toString();
+
+    LOG() << "[getUserInfo] 收到 getUserInfo 请求 , requestId ="<< jsonReq["requestId"].toString()
+          << ",userId ="<< userId;
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    QJsonObject userInfoObject;
+    if(userId.isEmpty())
+    {
+        // 当前用户个人信息
+        userInfoObject["userId"] = "1000001"; // 用户id
+        userInfoObject["phoneNum"] = "15012345678"; // 手机号码
+        userInfoObject["nickname"] = "张三"; // 用户昵称
+        // 角色类型：0-未知，1-超级管理员，2-普通管理员，3-普通用户，4-临时用户
+        QJsonArray roleTypeArray;
+        roleTypeArray.append(3);
+        userInfoObject["roleType"] = roleTypeArray;
+        // 身份类型：0-未知，1-C端用户，2-B端用户
+        // 临时用户的身份类型为空
+        QJsonArray identityArray;
+        identityArray.append(1);
+
+        userInfoObject["identityType"] = identityArray;
+        userInfoObject["likeCount"] = 12345; // 点赞数
+        userInfoObject["playCount"] = 12346; // 播放数
+        userInfoObject["followedCount"] = 123; // 关注数
+        userInfoObject["followerCount"] = 123; // 粉丝数
+        userInfoObject["userStatus"] = 0; // 用户状态 :0-无状态 1-启用 2-禁用 --主要是给管理员界面使用
+        userInfoObject["isFollowing"] = 0; //  是否被关注
+        userInfoObject["userMemo"] = ""; // 用户备注信息
+        userInfoObject["userCTime"] = "2038-12-18 12:28:58"; // 用户创建时间
+        userInfoObject["avatarFileId"] = "10003"; // 用户头像id
+    }
+    else
+    {
+        // 其他用户个人信息
+        userInfoObject["userId"] = "1000002"; // 用户id
+        userInfoObject["phoneNum"] = "15012345679"; // 手机号码
+        userInfoObject["nickname"] = "李四"; // 用户昵称
+        // 角色类型：0-未知，1-超级管理员，2-普通管理员，3-普通用户，4-临时用户
+        QJsonArray roleTypeArray;
+        roleTypeArray.append(3);
+        userInfoObject["roleType"] = roleTypeArray;
+        // 身份类型：0-未知，1-C端用户，2-B端用户
+        // 临时用户的身份类型为空
+        QJsonArray identityArray;
+        identityArray.append(1);
+
+        userInfoObject["identityType"] = identityArray;
+        userInfoObject["likeCount"] = 23456; // 点赞数
+        userInfoObject["playCount"] = 23456; // 播放数
+        userInfoObject["followedCount"] = 1145; // 关注数
+        userInfoObject["followerCount"] = 14; // 粉丝数
+        userInfoObject["userStatus"] = 0; // 用户状态 :0-无状态 1-启用 2-禁用 --主要是给管理员界面使用
+        userInfoObject["isFollowing"] = 0; // 是否被关注
+        userInfoObject["userMemo"] = ""; // 用户备注信息
+        userInfoObject["userCTime"] = "2038-12-18 12:28:58"; // 用户创建时间
+        userInfoObject["avatarFileId"] = "20001"; // 用户头像id
+    }
+    QJsonObject resultJson;
+    resultJson["userInfo"] = userInfoObject;
+    jsonResp["result"] = resultJson;
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::setAvatar(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[setAvatar] 收到 setAvatar 请求 , requestId =" << jsonReq["requestId"].toString();
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::userVideoList(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[userVideoList] 收到 userVideoList 请求 , requestId =" << jsonReq["requestId"].toString();
+    int pageCount = jsonReq["pageCount"].toInt();
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    QJsonObject ResultJsonBody;
+    ResultJsonBody["totalCount"] = 100;
+
+    QJsonArray videoList;
+    int videoId = 50000,userId =20000,resourceId =50000;
+    for(int i=0;i< pageCount;i++)
+    {
+        QJsonObject videoInfoObj;
+        videoInfoObj["videoId"] = QString::number(videoId++);
+        videoInfoObj["userId"] = QString::number(userId++);
+        videoInfoObj["nickname"] = "用户昵称";
+        videoInfoObj["userAvatarId"] = QString::number(resourceId++);
+        videoInfoObj["photoFileId"] = QString::number(resourceId++);
+        videoInfoObj["videoFileId"] = QString::number(resourceId++);
+        videoInfoObj["likeCount"] =1234;
+        videoInfoObj["playCount"] =1145;
+        videoInfoObj["videoSize"] =10240;
+        videoInfoObj["videoDesc"] ="【菲比啾比】菲比：这才是摇滚";
+        videoInfoObj["videoTitle"] ="【菲比啾比】菲比：这才是摇滚";
+        videoInfoObj["videoDuration"] =10000;
+        videoInfoObj["videoUpTime"] ="2026-09-20 17:00:50";
+        videoInfoObj["videoStatus"] = 2;
+        videoInfoObj["checkId"] ="114514";
+        videoInfoObj["checkerName"] ="王五";
+        videoInfoObj["checkerAvatar"] ="50000";
+        videoList.append(videoInfoObj);
+    }
+    ResultJsonBody["videoList"] = videoList;
+    jsonResp["result"]= ResultJsonBody;
+
+    //返回响应
+    QJsonDocument docResp ;
+    docResp.setObject(jsonResp);
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::removeVideo(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[removeVideo] 收到 removeVideo 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ",videoId = " << jsonReq["videoId"].toString();
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::newAttention(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[newAttention] 收到 newAttention 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ",userId = " << jsonReq["userId"].toString();
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::delAttention(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[delAttention] 收到 delAttention 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ",userId = " << jsonReq["userId"].toString();
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::getCode(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[getCode] 收到 getCode 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ",给phoneNumber" << jsonReq["phoneNumber"].toString() << "发送验证码123456";
+
+    QJsonObject resultJson;
+    resultJson["codeId"] = "111111";
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+    jsonResp["result"] = resultJson;
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::vcodeLogin(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[vcodeLogin] 收到 vcodeLogin 请求 , requestId = " << jsonReq["requestId"].toString();
+    QString phoneNumber=jsonReq["phoneNumber"].toString();
+    QString verifyCode=jsonReq["verifyCode"].toString();
+    QString codeId=jsonReq["codeId"].toString();
+
+    LOG() << "phoneNumber=" << jsonReq["phoneNumber"].toString()
+    << ", verifyCode=" << jsonReq["verifyCode"].toString()
+    << ", codeId=" << jsonReq["codeId"].toString();
+
+    int errorCode = 0;
+    QString errorMsg;
+    if(verifyCode!="123456")
+    {
+        errorCode = 601;
+        errorMsg = "验证码错误";
+    }
+    if(codeId!="111111")
+    {
+        errorCode = 602;
+        errorMsg = "验证码Id错误";
+    }
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = errorCode;
+    jsonResp["errorMsg"] = errorMsg;
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::passwdLogin(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[passwdLogin] 收到 passwdLogin 请求 , requestId = " << jsonReq["requestId"].toString();
+    QString phoneNumber=jsonReq["phoneNumber"].toString();
+    QString password=jsonReq["password"].toString();
+
+
+    LOG() << "phoneNumber=" << jsonReq["phoneNumber"].toString()
+          << ", password=" << jsonReq["password"].toString();
+
+    int errorCode = 0;
+    QString errorMsg;
+    if(phoneNumber!="18912345678")
+    {
+        errorCode = 603;
+        errorMsg = "账号输入错误";
+    }
+    if(password!="zmjjkk66")
+    {
+        errorCode = 604;
+        errorMsg = "密码输入错误";
+    }
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = errorCode;
+    jsonResp["errorMsg"] = errorMsg;
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::sessionLogin(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[sessionLogin] 收到 sessionLogin 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ", sessionId =" << jsonReq["sessionId"].toString();
+
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+    QJsonObject resultJson;
+    resultJson["isGuest"] = false;
+    jsonResp["result"] = resultJson;
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::logout(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[sessionLogin] 收到 sessionLogin 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ", sessionId =" << jsonReq["sessionId"].toString();
+
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+    QJsonObject resultJson;
+    resultJson["sessionId"] = jsonReq["sessionId"].toString();
+    jsonResp["result"] = resultJson;
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::setPassword(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[setPassword] 收到 setPassword 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ", password =" << jsonReq["password"].toString();
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::setNickname(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[setNickname] 收到 setNickname 请求 , requestId = " << jsonReq["requestId"].toString()
+          << ", nickname =" << jsonReq["nickname"].toString();
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
+QHttpServerResponse HttpServer::newVideo(const QHttpServerRequest &req)
+{
+    //解析请求数据
+    QJsonDocument docReq = QJsonDocument::fromJson(req.body());
+    const QJsonObject& jsonReq = docReq.object();
+    LOG() << "[newVideo] 收到 newVideo 请求 , requestId = " << jsonReq["requestId"].toString();
+
+    QJsonObject videoInfo = jsonReq["videoInfo"].toObject();
+    QString videoFileId = videoInfo["videoFileId"].toString();
+    QString photoFileId = videoInfo["photoFileId"].toString();
+    QString videoTitle = videoInfo["videoTitle"].toString();
+    int videoType = videoInfo["videoType"].toInteger();
+    QString videoDesc = videoInfo["videoDesc"].toString();
+    double duration = videoInfo["duration"].toDouble();
+    LOG()<<"videoFileId : " << videoFileId;
+    LOG()<<"photoFileId : " << photoFileId;
+    LOG()<<"videoTitle : " << videoTitle;
+    LOG()<<"videoDesc : " << videoDesc;
+    LOG()<<"videoType : " << videoType;
+    LOG()<<"duration : " << duration;
+
+    QJsonArray tagArray = videoInfo["videoTag"].toArray();
+    for(int i=0;i< tagArray.size();++i)
+    {
+        LOG() << "tagID" << i <<":" <<tagArray[i].toInt();
+    }
+
+    //构造响应体
+    QJsonObject jsonResp;
+    jsonResp["requestId"] = jsonReq["requestId"].toString();
+    jsonResp["errorCode"] = 0;
+    jsonResp["errorMsg"] = "";
+
+    //返回响应
+    QJsonDocument docResp;
+    docResp.setObject(jsonResp);
+
+    QHttpServerResponse httpResp(docResp.toJson(),QHttpServerResponse::StatusCode::Ok);
+    httpResp.setHeader("Content-Type","application/json;charset=utf8");
+    return httpResp;
+}
+
 
 

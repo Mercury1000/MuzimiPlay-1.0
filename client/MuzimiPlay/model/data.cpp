@@ -1,4 +1,5 @@
 #include "data.h"
+#include "QJsonArray"
 
 namespace model {
 
@@ -66,6 +67,11 @@ void VideoInfo::loadVideoInfo(const QJsonObject &jsonObj)
     videoTitle = jsonObj.value("videoTitle").toString();
     videoDuration = jsonObj.value("videoDuration").toInteger();
     videoUpTime = jsonObj.value("videoUpTime").toString();
+
+    videoStatus = jsonObj.value("videoStatus").toInt();
+    checkerId = jsonObj.value("checkerId").toString();
+    checkerName = jsonObj.value("checkerName").toString();
+    checkerAvatar = jsonObj.value("checkerAvatar").toString();
 }
 
 VideoList::VideoList()
@@ -145,6 +151,71 @@ void BarrageInfo::loadBarrageInfo(QJsonObject &barrageJson)
     playTime = barrageJson["barrageTime"].toInt();
 }
 
+void UserInfo::loadUserInfo(const QJsonObject &jsonObj)
+{
+    userId = jsonObj["userId"].toString();
+    phoneNum = jsonObj["phoneNum"].toString();
+    nickname = jsonObj["nickname"].toString();
 
+    // 角色类型：超级管理员-1、普通管理员-2、普通用户-3，临时用户-4
+    QJsonArray roleTypeArray = jsonObj["roleType"].toArray();
+    for (int i = 0; i < roleTypeArray.count(); ++i) {
+        roleType.append(roleTypeArray[i].toInteger());
+    }
+
+    // 身份类型：C端用户 B端用户
+    QJsonArray identityTypeArray = jsonObj["identityType"].toArray();
+    for (int i = 0; i < identityTypeArray.count(); ++i) {
+        identityType.append(identityTypeArray[i].toInteger());
+    }
+
+    likeCount = jsonObj["likeCount"].toInteger();
+    playCount = jsonObj["playCount"].toInteger();
+    followedCount = jsonObj["followedCount"].toInteger();
+    followerCount = jsonObj["followerCount"].toInteger();
+    userStatus = jsonObj["userStatus"].toInteger();
+    isFollowing = jsonObj["isFollowing"].toInteger();
+    userMemo = jsonObj["userMemo"].toString();
+    userCTime = jsonObj["userCTime"].toString();
+    avatarFileId = jsonObj["avatarFileId"].toString();
+}
+
+bool UserInfo::isBUser() const
+{
+    for(auto idType : identityType){
+        if(2 == idType){
+            return true;
+        }
+    }
+    return false;
+}
+
+bool UserInfo::isTempUser() const
+{
+    for(auto role : roleType){
+        if(role == TempUser){
+            return true;
+        }
+    }
+    return false;
+}
+
+void UserInfo::buildTempUserInfo()
+{
+    userId = "";          // 用户ID
+    phoneNum = "";        // 用户手机号
+    nickname = "";        // 用户昵称
+    roleType.append(TempUser);
+    identityType.append(CUser);
+    likeCount = 0;        // 点赞量
+    playCount = 0;        // 播放量
+    followedCount = 0;    // 关注数
+    followerCount = 0;    // 粉丝数量
+    userStatus = 0;       // 用户状态
+    isFollowing = 0;      // 是否关注
+    userMemo = "";        // 用户备注信息
+    userCTime = "";       // 用户创建时间
+    avatarFileId = "";    // 用户头像Id
+}
 
 }

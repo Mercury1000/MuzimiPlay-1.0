@@ -25,6 +25,16 @@ private:
 //////////////////////////////////////////////////////////////////////////
 // 视频信息结构
 //////////////////////////////////////////////////////////////////////////
+
+// 视频状态
+enum VideoStatus {
+    noStatus = 0,      // 无状态
+    waitForChecking,   // 待审核
+    putaway,           // 审核通过 or 上架
+    reject,            // 审核驳回
+    discard            // 已下架
+};
+
 struct VideoInfo
 {
     QString videoId;        // 视频Id
@@ -40,6 +50,11 @@ struct VideoInfo
     QString videoTitle;     // 视频标题
     int64_t videoDuration;  // 持续时长(毫秒)
     QString videoUpTime;    // 视频上传时间
+
+    int videoStatus;         // 视频状态
+    QString checkerId;       // 审核者id
+    QString checkerName;     // 审核者昵称
+    QString checkerAvatar;   // 审核者用户头像id
     // 通过 JSON 对象加载视频信息
     void loadVideoInfo(const QJsonObject& jsonObj);
 };
@@ -86,8 +101,61 @@ public:
     void loadBarrageInfo(QJsonObject& barrageJson);
 };
 
+//////////////////////////////////////////////////////////////////////////
+// 用户信息结构
+//////////////////////////////////////////////////////////////////////////
+enum RoleType{
+    SuperAdmin = 1, // 超级管理员
+    Admin, // 普通管理员
+    User, // 普通用户
+    TempUser // 临时用户
+};
+enum IdentityType {
+    CUser = 1,  // C端用户
+    BUser       // B端用户
+};
+
+class UserInfo
+{
+public:
+    QString userId;            // 用户ID
+    QString phoneNum;          // 用户手机号
+    QString nickname;          // 用户昵称
+    QList<int> roleType;       // 角色类型
+    QList<int> identityType;   // 身份类型：C端用户 或 B端用户
+    int64_t likeCount;         // 点赞量
+    int64_t playCount;         // 播放量
+    int64_t followedCount;     // 关注数
+    int64_t followerCount;     // 粉丝数量
+    int userStatus;            // 用户状态
+    int isFollowing;           // 是否关注
+    QString userMemo;          // 用户备注信息
+    QString userCTime;         // 用户创建时间
+    QString avatarFileId;      // 用户头像Id
+
+    // 将JSON对象转换为UserInfo
+    void loadUserInfo(const QJsonObject& jsonObj);
+    // 检测用户是否为B端用户
+    bool isBUser() const;
+    // 检测用户是否为临时用户
+    bool isTempUser() const;
+    void buildTempUserInfo();
+};
 
 
+//////////////////////////////////////////////////////////////////////////
+// 视频描述信息-新增视频接口
+//////////////////////////////////////////////////////////////////////////
+class VideoDesc {
+public:
+    QString videoFileId;        // 视频文件id
+    QString photoFileId;        // 视频封面id
+    QString videoTitle;         // 视频标题
+    QString videoDesc;           // 视频描述
+    QString kind;           // 视频分类
+    QList<QString> tags;    // 视频标签
+    int64_t duration;       // 视频持续时长
+};
 } //end model
 
 #endif // DATA_H

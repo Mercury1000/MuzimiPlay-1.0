@@ -16,8 +16,7 @@ int main(int argc, char *argv[])
     StartupPage.exec();
 
     MuzimiPlayer* w =MuzimiPlayer::getInstance();
-    w->show();
-    int ret =QApplication::exec();
-    delete MuzimiPlayer::getInstance();
-    return ret;
+    w->show();w->raise();w->activateWindow();
+
+    return QApplication::exec();;
 }
