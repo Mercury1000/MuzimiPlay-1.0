@@ -5,12 +5,14 @@
 #include <QMouseEvent>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QPointer>
 #include "volume.h"
 #include "playspeed.h"
 #include "mpv/mpvplayer.h"
 #include <QFrame>
 #include "loadingspinner.h"
 #include "model/data.h"
+#include "login.h"
 
 namespace Ui {
 class PlayerPage;
@@ -26,13 +28,19 @@ public:
 
     void startPlaying();
     void setUserAvatar(const QByteArray& imageData);
+    //头像跳转：播放页保留实例，临时切为非模态，主窗口可置顶操作
+    void setNonModal();
+    //返回播放页：恢复应用级模态
+    void setApplicationModal();
 private:
+    //全局只保留一个播放页：构造新页时把旧页关掉
+    static QPointer<PlayerPage> activePage;
+
     //事件重载
     void mouseMoveEvent(QMouseEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void changeEvent(QEvent* event) override;
     void showEvent(QShowEvent* event) override;
-    void hideEvent(QHideEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     void moveEvent(QMoveEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
@@ -55,9 +63,11 @@ private slots:
     void onSliderPressed();
     void onSliderMoved(double playRatio);
     void onSeekFinished();
+    void onLoadFailed();
     void onBulletScreenBtnToggled(bool opened);
     void onSendBulletScreenBtnClicked(const QString& text);
     void onGetIsLikeVideoDone(const QString& videoId,bool isLike);
+    void onAvatarBtnClicked();
 
 private:
     void connectSignalAndSlots();
@@ -129,6 +139,8 @@ private:
     bool isUpdatePlayNum = false; //标记视频播放数是否更新
     bool isLike = false;
     int64_t likeCount; //用来比对点赞数是否变化
+
+    Login* login = nullptr;
 };
 
 #endif // PLAYERPAGE_H

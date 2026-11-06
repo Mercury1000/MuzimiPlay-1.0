@@ -55,6 +55,8 @@ qt_add_executable(MuzimiPlay
     netclient/netclient.h netclient/netclient.cpp
     test/TestHttp.h
     images/PlayPage/cancelLike.png
+    images/homePage/turnBack.png
+    confirmdialog.h confirmdialog.cpp
 )
 include_directories(${PROJECT_SOURCE_DIR})
 

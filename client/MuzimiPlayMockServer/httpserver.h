@@ -47,13 +47,29 @@ private:
     QHttpServerResponse tagVideoList(const QHttpServerRequest& req);
     QHttpServerResponse keyVideoList(const QHttpServerRequest& req);
     QHttpServerResponse downloadPhoto(const QHttpServerRequest& req);
+    QHttpServerResponse uploadPhoto(const QHttpServerRequest& req);
     QHttpServerResponse downloadVideo(const QHttpServerRequest& req);
+    QHttpServerResponse uploadVideo(const QHttpServerRequest& req);
     QHttpServerResponse downloadVideoSegment(const QString &filename);
     QHttpServerResponse getBarrage(const QHttpServerRequest& req);
     QHttpServerResponse setPlay(const QHttpServerRequest& req);
     QHttpServerResponse setLike(const QHttpServerRequest& req);
     QHttpServerResponse judgeLike(const QHttpServerRequest& req);
     QHttpServerResponse newBarrage(const QHttpServerRequest& req);
+    QHttpServerResponse getUserInfo(const QHttpServerRequest& req);
+    QHttpServerResponse setAvatar(const QHttpServerRequest& req);
+    QHttpServerResponse userVideoList(const QHttpServerRequest& req);
+    QHttpServerResponse removeVideo(const QHttpServerRequest& req);
+    QHttpServerResponse newAttention(const QHttpServerRequest& req);
+    QHttpServerResponse delAttention(const QHttpServerRequest& req);
+    QHttpServerResponse getCode(const QHttpServerRequest& req);
+    QHttpServerResponse vcodeLogin(const QHttpServerRequest& req);
+    QHttpServerResponse passwdLogin(const QHttpServerRequest& req);
+    QHttpServerResponse sessionLogin(const QHttpServerRequest& req);
+    QHttpServerResponse logout(const QHttpServerRequest& req);
+    QHttpServerResponse setPassword(const QHttpServerRequest& req);
+    QHttpServerResponse setNickname(const QHttpServerRequest& req);
+    QHttpServerResponse newVideo(const QHttpServerRequest& req);
 
 private:
     static HttpServer* instance;

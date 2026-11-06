@@ -17,6 +17,10 @@
         <file>images/homePage/search.png</file>
         <file>images/homePage/refresh.png</file>
         <file>images/homePage/top.png</file>
+        <file>images/homePage/turnBack.png</file>
+        <file>images/homePage/turnBackGreen.png</file>
+        <file>images/homePage/navCapsuleHover.png</file>
+        <file>images/homePage/navCapsuleChecked.png</file>
         <file>images/homePage/videoCover.jpg</file>
         <file>images/homePage/like.png</file>
         <file>images/homePage/play.png</file>

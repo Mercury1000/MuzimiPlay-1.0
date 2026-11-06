@@ -1,13 +1,126 @@
 #include "datacenter.h"
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QStandardPaths>
+#include <QFile>
+#include <QDir>
+#include "util.h"
 
 namespace model
 {
     DataCenter *DataCenter::instance = nullptr;
     DataCenter::~DataCenter()
     {
+        saveDataFile();
         delete kindAndTag;
         delete videoListPtr;
+        delete myselfInfo;
+        delete otherUserInfo;
+    }
+
+    void DataCenter::initDataFile()
+    {
+        //构建文件保存路径,保存至系统 Appdata目录
+        QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QString filePath = basePath + DATAFILE_NAME;
+
+        //检测路径是否存在
+        QDir dir(basePath);
+        if(!dir.exists(basePath))
+            dir.mkpath(basePath);
+
+        QFile file(filePath);
+        if(!file.open(QIODevice::WriteOnly|QIODevice::Text))
+        {
+            LOG() << "打开文件失败：" << file.errorString();
+            return;
+        }
+
+        //写入一些初始数据
+        QString data = "{\n\n}";
+        file.write(data.toUtf8());
+        file.close();
+    }
+
+    void DataCenter::saveDataFile()
+    {
+        QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QString filePath = basePath + DATAFILE_NAME;
+
+        QFile file(filePath);
+        if(!file.open(QIODevice::WriteOnly|QIODevice::Text))
+        {
+            LOG() << "打开文件失败：" << file.errorString();
+            return;
+        }
+
+        //将要写入的数据序列化成JSON字符串
+        QJsonObject jsonObj;
+        // sessionId
+        jsonObj["loginSessionId"] = loginSessionId;
+        // 用户类型信息：用户类型 和 用户身份
+        QJsonArray roleTypeArr;
+        for(auto& roleType:myselfInfo->roleType)
+        {
+            roleTypeArr.append(roleType);
+        }
+        jsonObj["roleType"] = roleTypeArr;
+
+        QJsonArray identityTypeArr;
+        for(auto& identityType:myselfInfo->identityType)
+        {
+            identityTypeArr.append(identityType);
+        }
+        jsonObj["identityType"] = identityTypeArr;
+
+        QJsonDocument jsonDoc(jsonObj);
+        QString data = jsonDoc.toJson();
+        file.write(data.toUtf8());
+        file.close();
+    }
+
+    void DataCenter::loadDataFile()
+    {
+        QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QString filePath = basePath + DATAFILE_NAME;
+        LOG() << filePath;
+
+        //检测文件是否存在，不存在则创建初始文件
+        QFileInfo fileInfo(filePath);
+        if(!fileInfo.exists())
+            initDataFile();
+
+        QFile file(filePath);
+        if(!file.open(QIODevice::ReadOnly|QIODevice::Text))
+        {
+            LOG() << "打开文件失败：" << file.errorString();
+            return;
+        }
+
+        QByteArray data = file.readAll();
+        QJsonDocument jsonDoc = QJsonDocument::fromJson(data);
+        if(jsonDoc.isNull())
+        {
+            LOG() << "解析JSON文件失败！文件JSON格式错误！";
+            return;
+        }
+
+        QJsonObject jsonObj = jsonDoc.object();
+        loginSessionId = jsonObj["loginSessionId"].toString();
+        if(nullptr == myselfInfo)
+            myselfInfo = new UserInfo();
+
+        QJsonArray roleTypeArr=jsonObj["roleType"].toArray();
+        for(int i=0;i<roleTypeArr.size();i++)
+        {
+            myselfInfo->roleType.append(roleTypeArr[i].toInt());
+        }
+
+        QJsonArray identityTypeArr=jsonObj["identityType"].toArray();
+        for(int i=0;i<identityTypeArr.size();i++)
+        {
+            myselfInfo->identityType.append(identityTypeArr[i].toInt());
+        }
     }
 
     const QString &DataCenter::getServerUrl() const
@@ -62,6 +175,22 @@ DataCenter *DataCenter::getInstance()
         videoListPtr->setVideoTotalCount(videoListJsonObj["totalCount"].toInteger());
     }
 
+    void DataCenter::setUserVideoList(const QJsonObject &videoListJsonObj)
+    {
+        // 保证UserVideoList对象先构造了
+        getUserVideoListPtr();
+
+        QJsonArray videoListArray = videoListJsonObj["videoList"].toArray();
+        for(int i=0; i<videoListArray.size(); ++i)
+        {
+            QJsonObject videoInfoObj = videoListArray[i].toObject();
+            VideoInfo videoInfo;
+            videoInfo.loadVideoInfo(videoInfoObj);
+            userVideoList->addVideo(videoInfo);
+        }
+        userVideoList->setVideoTotalCount(videoListJsonObj["totalCount"].toInteger());
+    }
+
     void DataCenter::setBarrageData(const QJsonArray &barrageArray)
     {
         //清空之前视频的弹幕数据
@@ -90,17 +219,76 @@ DataCenter *DataCenter::getInstance()
         }
     }
 
+    void DataCenter::setMyselfInfo(const QJsonObject &myselfObj)
+    {
+        if(nullptr == myselfInfo)
+            myselfInfo = new UserInfo();
+
+        myselfInfo->loadUserInfo(myselfObj);
+    }
+
+    void DataCenter::setOtherUserInfo(const QJsonObject &userObj)
+    {
+        if(nullptr == otherUserInfo)
+            otherUserInfo = new UserInfo();
+
+        otherUserInfo->loadUserInfo(userObj);
+    }
+
+    void DataCenter::setAvatarId(const QString &fileId)
+    {
+        myselfInfo->avatarFileId = fileId;
+    }
+
+    void DataCenter::buildTempUserInfo()
+    {
+        if(nullptr==myselfInfo)
+        {
+            myselfInfo = new UserInfo();
+        }
+        //临时用户信息只能本地构建，无法与服务器交互
+        myselfInfo->buildTempUserInfo();
+    }
+
+    void DataCenter::clearUserInfo()
+    {
+        if(myselfInfo!=nullptr)
+        {
+            delete myselfInfo;
+            myselfInfo = nullptr;
+        }
+    }
+
+    UserInfo *DataCenter::getMyselfInfo()
+    {
+        return myselfInfo;
+    }
+
+    UserInfo *DataCenter::getOtherUserInfo()
+    {
+        return otherUserInfo;
+    }
+
     VideoList *DataCenter::getVideoListPtr()
     {
-        if(videoListPtr==nullptr)
+        if(nullptr==videoListPtr)
             videoListPtr = new VideoList();
         return videoListPtr;
+    }
+
+    VideoList *DataCenter::getUserVideoListPtr()
+    {
+        if(nullptr==userVideoList)
+            userVideoList = new VideoList();
+        return userVideoList;
     }
 
     DataCenter::DataCenter(QObject *parent)
         : QObject{parent}
         , httpClient(this)
-    {}
+    {
+        loadDataFile();
+    }
 
     void DataCenter::helloAsync()
     {
@@ -137,6 +325,11 @@ DataCenter *DataCenter::getInstance()
         httpClient.downloadPhoto(photoFileId);
     }
 
+    void DataCenter::uploadVideoAsync(const QString &videoPath)
+    {
+        httpClient.uploadVideo(videoPath);
+    }
+
     void DataCenter::downloadVideoAsync(const QString &videoFileId)
     {
         httpClient.downloadVideo(videoFileId);
@@ -166,4 +359,85 @@ DataCenter *DataCenter::getInstance()
     {
         httpClient.uploadBarrage(videoId,barrageInfo);
     }
+
+    void DataCenter::getMyselfInfoAsync()
+    {
+        httpClient.getUserInfo("");
+    }
+
+    void DataCenter::getOtherUserInfoAsync(const QString &userId)
+    {
+        httpClient.getUserInfo(userId);
+    }
+
+    void DataCenter::uploadPhotoAsync(const QByteArray &imageData,QWidget* who)
+    {
+        httpClient.uploadPhoto(imageData,who);
+    }
+
+    void DataCenter::setAvatarAsync(const QString &userId)
+    {
+        httpClient.setAvatar(userId);
+    }
+
+    void DataCenter::getUserVideoListAsync(const QString &userId, int pageIndex)
+    {
+        httpClient.getUserVideoList(userId,pageIndex);
+    }
+
+    void DataCenter::removeVideoAsync(const QString &videoId)
+    {
+        httpClient.removeVideo(videoId);
+    }
+
+    void DataCenter::newAttentionAsync(const QString &userId)
+    {
+        httpClient.newAttention(userId);
+    }
+
+    void DataCenter::delAttentionAsync(const QString &userId)
+    {
+        httpClient.delAttention(userId);
+    }
+
+    void DataCenter::getAuthCodeAsync(const QString &phoneNum)
+    {
+        httpClient.getAuthCode(phoneNum);
+    }
+
+    void DataCenter::loginWithMessageAsync(const QString &phoneNum, const QString &authCode, const QString &authCodeId)
+    {
+        httpClient.loginWithMessage(phoneNum,authCode,authCodeId);
+    }
+
+    void DataCenter::loginWithPasswordAsync(const QString &phoneNum, const QString &password)
+    {
+        httpClient.loginWithPassword(phoneNum,password);
+    }
+
+    void DataCenter::loginWithSessionIdAsync()
+    {
+        httpClient.loginWithSessionId(loginSessionId);
+    }
+
+    void DataCenter::logoutAsync()
+    {
+        httpClient.logout();
+    }
+
+    void DataCenter::setPasswordAsync(const QString &password)
+    {
+        httpClient.setPassword(password);
+    }
+
+    void DataCenter::setNicknameAsync(const QString &nickname)
+    {
+        httpClient.setNickname(nickname);
+    }
+
+    void DataCenter::uploadVideoDescAsync(const VideoDesc &videoDesc)
+    {
+        httpClient.uploadVideoDesc(videoDesc);
+    }
+
 }

@@ -19,6 +19,7 @@ private slots:
     void showPasswordDlg();
 private:
     Ui::ModifyMyselfDialog *ui;
+    QString newPassword;
 };
 
 #endif // MODIFYMYSELFDIALOG_H
