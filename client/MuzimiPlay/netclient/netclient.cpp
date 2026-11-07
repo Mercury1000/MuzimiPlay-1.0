@@ -473,15 +473,22 @@ void NetClient::setAvatar(const QString &fileId)
             });
 }
 
-void NetClient::getUserVideoList(const QString &userId, int pageIndex)
+void NetClient::getUserVideoList(const QString &userId, int pageIndex,const QString&whichPage)
 {
     //构造请求体
     QJsonObject reqBody;
     reqBody["sessionId"] = dataCenter->getLoginSessionId();
     reqBody["pageIndex"] = pageIndex;
+    reqBody["userId"] = userId;
     reqBody["pageCount"] = model::VideoList::PAGE_COUNT;
 
-    if(userId.isEmpty()) LOG() << "获取当前用户视频列表";
+    int checkSeq = 0;
+    if("checkPage" == whichPage)
+    {
+        checkSeq = ++checkRequestSeq;
+        LOG() << "获取审核页用户视频列表";
+    }
+    else if(userId.isEmpty()) LOG() << "获取当前用户视频列表";
     else LOG() << "获取其他用户视频列表";
 
     auto httpReply = sendHttpRequest("/HttpService/userVideoList",reqBody);
@@ -497,15 +504,62 @@ void NetClient::getUserVideoList(const QString &userId, int pageIndex)
                 }
                 //d.解析响应正文数据
                 QJsonObject resultObj = replyObj["result"].toObject();
-                dataCenter->setUserVideoList(resultObj);
-                auto userVideoList = dataCenter->getUserVideoListPtr();
-                userVideoList->setPageIndex(userVideoList->getPageIndex()+1);
-                if(userId.isEmpty())
-                    LOG() << "获取当前用户视频列表成功，requestId :" << replyObj["requestId"].toString();
-                else
-                    LOG() << "获取其他用户视频列表成功，requestId :" << replyObj["requestId"].toString();
+                if("myPage" == whichPage)
+                {
+                    dataCenter->setUserVideoList(resultObj);
+                    auto userVideoList = dataCenter->getUserVideoListPtr();
+                    userVideoList->setPageIndex(userVideoList->getPageIndex()+1);
+                    if(userId.isEmpty())
+                        LOG() << "获取当前用户视频列表成功，requestId :" << replyObj["requestId"].toString();
+                    else
+                        LOG() << "获取其他用户视频列表成功，requestId :" << replyObj["requestId"].toString();
+                }
+                else if("checkPage" == whichPage)
+                {
+                    //后面又发过审核页请求：这份响应已过期
+                    if(checkSeq != checkRequestSeq)
+                        return;
+                    dataCenter->setCheckVideoList(resultObj);
+                    auto checkVideoList = dataCenter->getCheckVideoListPtr();
+                    checkVideoList->setPageIndex(checkVideoList->getPageIndex()+1);
+                    LOG() << "获取审核页用户视频列表成功，requestId :" << replyObj["requestId"].toString();
+                }
+                emit dataCenter->getUserVideoListDone(userId,whichPage);
+            });
+}
 
-                emit dataCenter->getUserVideoListDone(userId);
+void NetClient::getStatusVideoList(int videoStatus, int pageIndex)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["pageIndex"] = pageIndex;
+    reqBody["videoStatus"] = videoStatus;
+    reqBody["pageCount"] = model::VideoList::PAGE_COUNT;
+
+    const int seq = ++checkRequestSeq;
+
+    auto httpReply = sendHttpRequest("/HttpService/statusVideoList",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "获取状态视频列表请求出错: " << errorMsg;
+                    return;
+                }
+                //后面又发过审核页请求：这份响应已过期
+                if(seq != checkRequestSeq)
+                    return;
+                //d.解析响应正文数据
+                QJsonObject resultObj = replyObj["result"].toObject();
+                dataCenter->setCheckVideoList(resultObj);
+                auto checkVideoList = dataCenter->getCheckVideoListPtr();
+                checkVideoList->setPageIndex(checkVideoList->getPageIndex()+1);
+                LOG() << "获取状态视频列表成功，requestId :" << replyObj["requestId"].toString();
+                emit dataCenter->getStatusVideoListDone();
             });
 }
 
@@ -797,6 +851,247 @@ void NetClient::uploadVideoDesc(const model::VideoDesc &videoDesc)
                 //d.解析响应正文数据
                 LOG() << "newVideo 成功，requestId :" << replyObj["requestId"].toString();
                 emit dataCenter->uploadVideoDescDone();
+            });
+}
+
+void NetClient::checkVideo(const QString &videoId, bool result)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["videoId"] = videoId;
+    reqBody["checkResult"] = result;
+
+    auto httpReply = sendHttpRequest("/HttpService/checkVideo",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "checkVideo 请求出错: " << errorMsg;
+                    return;
+                }
+                //d.解析响应正文数据
+                LOG() << "checkVideo 成功，requestId :" << replyObj["requestId"].toString();
+                emit dataCenter->checkVideoDone();
+            });
+}
+
+void NetClient::putupVideo(const QString &videoId)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["videoId"] = videoId;
+
+    auto httpReply = sendHttpRequest("/HttpService/saleVideo",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "saleVideo 请求出错: " << errorMsg;
+                    return;
+                }
+                //d.解析响应正文数据
+                LOG() << "saleVideo 成功，requestId :" << replyObj["requestId"].toString();
+                emit dataCenter->putupVideoDone();
+            });
+}
+
+void NetClient::putdownVideo(const QString &videoId)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["videoId"] = videoId;
+
+    auto httpReply = sendHttpRequest("/HttpService/haltVideo",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "haltVideo 请求出错: " << errorMsg;
+                    return;
+                }
+                //d.解析响应正文数据
+                LOG() << "haltVideo 成功，requestId :" << replyObj["requestId"].toString();
+                emit dataCenter->putdownVideoDone();
+            });
+}
+
+void NetClient::getAdminByPhone(const QString &phoneNumber)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["phoneNumber"] = phoneNumber;
+
+    auto httpReply = sendHttpRequest("/HttpService/getAdminByPhone",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "getAdminByPhone 请求出错: " << errorMsg;
+                    return;
+                }
+                //解析管理员信息
+                dataCenter->setAdminList(replyObj["result"].toObject(),false);
+
+                //发送信号通知界面更新
+                emit dataCenter->getAdminByPhoneDone();
+                LOG() << "getAdminByPhone 成功，requestId :" << replyObj["requestId"].toString();
+            });
+}
+
+void NetClient::getAdminListByStatus(int pageIndex, model::UserStatus userStatus)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["pageIndex"] = pageIndex;
+    reqBody["pageCount"] = model::AdminList::PAGE_COUNT;
+    reqBody["userStatus"] = static_cast<int>(userStatus);
+
+    auto httpReply = sendHttpRequest("/HttpService/getAdminListByStatus",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "getAdminListByStatus 请求出错: " << errorMsg;
+                    return;
+                }
+                //解析管理员列表
+                dataCenter->setAdminList(replyObj["result"].toObject(),true);
+
+                //发送信号通知界面更新
+                emit dataCenter->getAdminListByStatusDone();
+                LOG() << "getAdminListByStatus 成功，requestId :" << replyObj["requestId"].toString();
+            });
+}
+
+void NetClient::newAdmin(const model::AdminInfo &adminInfo)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+
+    QJsonObject userInfoJson;
+    userInfoJson["nickname"] = adminInfo.nickName;
+    userInfoJson["roleType"] = adminInfo.roleType;
+    userInfoJson["userStatus"] = adminInfo.userStatus;
+    userInfoJson["userMemo"] = adminInfo.remark;
+    userInfoJson["phoneNumber"] = adminInfo.phone;
+    reqBody["userInfo"] =userInfoJson;
+
+    auto httpReply = sendHttpRequest("/HttpService/newAdministrator",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "newAdministrator 请求出错: " << errorMsg;
+                    return;
+                }
+
+                LOG() << "新增管理员的id=" <<replyObj["result"].toObject()["userId"].toString();
+                //发送信号通知界面更新
+                emit dataCenter->newAdminDone();
+                LOG() << "newAdministrator 成功，requestId :" << replyObj["requestId"].toString();
+            });
+}
+
+void NetClient::editAdmin(const model::AdminInfo &adminInfo)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+
+    QJsonObject userInfoJson;
+    userInfoJson["userId"] = adminInfo.userId;
+    userInfoJson["nickname"] = adminInfo.nickName;
+    userInfoJson["userStatus"] = static_cast<int>(adminInfo.userStatus);
+    userInfoJson["userMemo"] = adminInfo.remark;
+    reqBody["userInfo"] = userInfoJson;
+
+    auto httpReply = sendHttpRequest("/HttpService/setAdministrator",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "setAdministrator 请求出错: " << errorMsg;
+                    return;
+                }
+                //发送信号通知界面更新
+                emit dataCenter->editAdminDone();
+                LOG() << "setAdministrator 成功，requestId :" << replyObj["requestId"].toString();
+            });
+}
+
+void NetClient::setAdminStatus(const model::AdminInfo &adminInfo)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["userId"] = adminInfo.userId;
+    reqBody["userStatus"] = static_cast<int>(adminInfo.userStatus);
+
+    auto httpReply = sendHttpRequest("/HttpService/setStatus",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "setAdminStatus 请求出错: " << errorMsg;
+                    return;
+                }
+                //发送信号通知界面更新
+                emit dataCenter->setAdminStatusDone();
+                LOG() << "setAdminStatus 成功，requestId :" << replyObj["requestId"].toString();
+            });
+}
+
+void NetClient::delAdmin(const QString &adminId)
+{
+    //构造请求体
+    QJsonObject reqBody;
+    reqBody["sessionId"] = dataCenter->getLoginSessionId();
+    reqBody["userId"] = adminId;
+
+    auto httpReply = sendHttpRequest("/HttpService/delAdministrator",reqBody);
+    connect(httpReply,&QNetworkReply::finished,this,[=]()
+            {
+                bool ok =false;
+                QString errorMsg;
+                QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
+                if(!ok)
+                {
+                    LOG() << "delAdministrator 请求出错: " << errorMsg;
+                    return;
+                }
+                //发送信号通知界面更新
+                emit dataCenter->delAdminDone();
+                LOG() << "delAdministrator 成功，requestId :" << replyObj["requestId"].toString();
             });
 }
 

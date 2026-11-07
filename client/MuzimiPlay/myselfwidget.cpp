@@ -178,11 +178,14 @@ void MyselfWidget::getUserVideoList(const QString &userId, int pageIndex)
         userVideoList->clearVideoList();
         clearVideoList();
     }
-    dataCenter->getUserVideoListAsync(userId,pageIndex);
+    dataCenter->getUserVideoListAsync(userId,pageIndex,"myPage");
 }
 
-void MyselfWidget::getUserVideoListDone(const QString &userId)
+void MyselfWidget::getUserVideoListDone(const QString &userId,const QString &whichPage)
 {
+    if("myPage" != whichPage)
+        return;
+
     auto dataCenter = model::DataCenter::getInstance();
     auto userVideoList = dataCenter->getUserVideoListPtr();
 
@@ -207,7 +210,7 @@ void MyselfWidget::onScrollBarValueChanged(int value)
     {
         auto dataCenter = model::DataCenter::getInstance();
         auto userVideoList = dataCenter->getUserVideoListPtr();
-        dataCenter->getUserVideoListAsync(userId,userVideoList->getPageIndex()+1);
+        dataCenter->getUserVideoListAsync(userId,userVideoList->getPageIndex()+1,"myPage");
     }
 }
 

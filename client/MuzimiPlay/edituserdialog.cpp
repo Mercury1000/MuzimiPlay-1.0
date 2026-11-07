@@ -2,10 +2,13 @@
 #include "ui_edituserdialog.h"
 #include "util.h"
 #include "muzimiplayer.h"
+#include "toast.h"
+#include "model/datacenter.h"
 
-EditUserDialog::EditUserDialog(QWidget *parent,const QString& text)
+EditUserDialog::EditUserDialog(QWidget *parent,const QString& text,model::AdminInfo& adminInfo)
     : QDialog(parent)
     , ui(new Ui::EditUserDialog)
+    , adminInfo(adminInfo)
 {
     ui->setupUi(this);
     setWindowFlag(Qt::FramelessWindowHint);
@@ -21,9 +24,8 @@ EditUserDialog::EditUserDialog(QWidget *parent,const QString& text)
     QValidator* validator =new QRegularExpressionValidator(regExp,this);
     ui->phoneEdit->setValidator(validator);
 
-    //添加管理员角色
+    //只能选择平台管理员
     ui->roleComboBox->addItem("平台管理员");
-    ui->roleComboBox->addItem("超级管理员");
     ui->roleComboBox->setCurrentIndex(0);
 
     //编辑框内容改变
@@ -42,6 +44,18 @@ EditUserDialog::EditUserDialog(QWidget *parent,const QString& text)
         ui->wordCount->setText(QString::number(wordCount)+"/10");
     });
 
+    //id不空说明是编辑，把管理员信息同步到编辑框
+    if(!adminInfo.userId.isEmpty()){
+        ui->phoneEdit->setText(adminInfo.phone);
+        ui->nameEdit->setText(adminInfo.nickName);
+        if(model::Enabled == adminInfo.userStatus){
+            ui->startRadioBtn->setChecked(true);
+        }else{
+            ui->stopRadioBtn->setChecked(true);
+        }
+        ui->commentTextEdit->setPlainText(adminInfo.remark);
+    }
+
     connect(ui->submitBtn,&QPushButton::clicked,this,&EditUserDialog::onSubmitBtnClicked);
     connect(ui->cancelBtn,&QPushButton::clicked,this,&EditUserDialog::onCancelBtnClicked);
 }
@@ -53,7 +67,38 @@ EditUserDialog::~EditUserDialog()
 
 void EditUserDialog::onSubmitBtnClicked()
 {
-    LOG() << "提交管理员信息";
+    adminInfo.phone = ui->phoneEdit->text();
+    //只能选择平台管理员
+    adminInfo.roleType = model::Admin;
+    adminInfo.nickName = ui->nameEdit->text();
+
+    model::UserStatus userStatus = model::Enabled;
+    if(ui->stopRadioBtn->isChecked()){
+        userStatus = model::Disabled;
+    }
+
+    //不能修改自己的状态
+    auto dataCenter = model::DataCenter::getInstance();
+    auto myselfInfo = dataCenter->getMyselfInfo();
+    if(myselfInfo->userId == adminInfo.userId && userStatus != adminInfo.userStatus){
+        Toast::showMessage("不能修改自己的状态");
+        return;
+    }
+
+    adminInfo.userStatus = userStatus;
+    adminInfo.remark = ui->commentTextEdit->toPlainText();
+    isCommit = true;
+    close();
+}
+
+bool EditUserDialog::getCommitResult() const
+{
+    return isCommit;
+}
+
+void EditUserDialog::setPhoneEditReadOnly(bool isReadOnly)
+{
+    ui->phoneEdit->setReadOnly(isReadOnly);
 }
 
 void EditUserDialog::onCancelBtnClicked()

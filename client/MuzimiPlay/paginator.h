@@ -22,6 +22,9 @@ private slots:
     void prevPage();
     void nextPage();
     void pageBtnClicked();
+
+signals:
+    void pageSwitched(int pageNum);
 private:
     int pageCount = 7;  //分页器包含总页数
     int pageSize = 20;  //一页显示数据条数

@@ -143,6 +143,23 @@ void VideoList::updataLikeNum(const QString &videoId, int64_t likeNum)
     }
 }
 
+void VideoList::updateVideoCheckInfo(const QString &videoId, VideoStatus videoStatus,
+                                     const QString &nickname, const QString &checkerId,
+                                     const QString &checkerAvatarId)
+{
+    for(auto& videoInfo : videoInfos)
+    {
+        if(videoInfo.videoId == videoId)
+        {
+            videoInfo.videoStatus = videoStatus;
+            videoInfo.checkerId = checkerId;
+            videoInfo.checkerName = nickname;
+            videoInfo.checkerAvatar = checkerAvatarId;
+            return;
+        }
+    }
+}
+
 void BarrageInfo::loadBarrageInfo(QJsonObject &barrageJson)
 {
     barrageId = barrageJson["barrageId"].toString();
@@ -158,6 +175,8 @@ void UserInfo::loadUserInfo(const QJsonObject &jsonObj)
     nickname = jsonObj["nickname"].toString();
 
     // 角色类型：超级管理员-1、普通管理员-2、普通用户-3，临时用户-4
+    roleType.clear();
+    identityType.clear();
     QJsonArray roleTypeArray = jsonObj["roleType"].toArray();
     for (int i = 0; i < roleTypeArray.count(); ++i) {
         roleType.append(roleTypeArray[i].toInteger());
@@ -200,11 +219,19 @@ bool UserInfo::isTempUser() const
     return false;
 }
 
+bool UserInfo::isBanned() const
+{
+    //只有明确标记为禁用才算被禁，0-无状态不代表禁用
+    return UserStatus::Disabled == userStatus;
+}
+
 void UserInfo::buildTempUserInfo()
 {
     userId = "";          // 用户ID
     phoneNum = "";        // 用户手机号
     nickname = "";        // 用户昵称
+    roleType.clear();
+    identityType.clear();
     roleType.append(TempUser);
     identityType.append(CUser);
     likeCount = 0;        // 点赞量
@@ -218,4 +245,26 @@ void UserInfo::buildTempUserInfo()
     avatarFileId = "";    // 用户头像Id
 }
 
+void AdminInfo::loadAdminInfo(const QJsonObject &jsonObj)
+{
+    userId = jsonObj["userId"].toString();
+    nickName = jsonObj["nickname"].toString();
+    roleType = static_cast<RoleType>(jsonObj["roleType"].toInt());
+    phone = jsonObj["phoneNumber"].toString();
+    userStatus = static_cast<UserStatus>(jsonObj["userStatus"].toInt());
+    remark = jsonObj["userMemo"].toString();
+}
+void AdminList::addAdminInfo(const AdminInfo &adminInfo)
+{
+    adminList.append(adminInfo);
+}
+
+void AdminList::setAdminStatus(const QString &userId, UserStatus userStatus)
+{
+    for(auto& admin:adminList)
+    {
+        if(userId == admin.userId)
+            admin.userStatus = userStatus;
+    }
+}
 }

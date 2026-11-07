@@ -41,7 +41,7 @@ private slots:
     void getAvatarDone(const QString& photoFileId,QByteArray imageData);
     void uploadAvatarDone1(const QString& fileId,QWidget* who);
     void uploadAvatarDone2();
-    void getUserVideoListDone(const QString& userId);
+    void getUserVideoListDone(const QString& userId,const QString &whichPage);
     void onScrollBarValueChanged(int value);
     void deleteVideo(const QString& videoId);
     void deleteVideoDone(const QString& videoId);
