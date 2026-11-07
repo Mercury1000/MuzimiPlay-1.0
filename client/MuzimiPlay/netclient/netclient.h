@@ -53,7 +53,9 @@ namespace network
         //设置用户头像
         void setAvatar(const QString &fileId);
         //获取用户视频列表
-        void getUserVideoList(const QString &userId, int pageIndex);
+        void getUserVideoList(const QString &userId, int pageIndex,const QString&whichPage);
+        //获取指定状态视频列表
+        void getStatusVideoList(int videoStatus,int pageIndex);
         //删除视频
         void removeVideo(const QString &videoId);
         //关注用户
@@ -76,7 +78,24 @@ namespace network
         void setNickname(const QString& nickname);
         //上传新增视频信息
         void uploadVideoDesc(const model::VideoDesc &videoDesc);
-
+        //审核视频
+        void checkVideo(const QString& videoId,bool result);
+        //上架视频
+        void putupVideo(const QString& videoId);
+        //下架视频
+        void putdownVideo(const QString& videoId);
+        //获取管理员信息-通过手机号
+        void getAdminByPhone(const QString& phoneNumber);
+        //获取管理员列表-通过状态
+        void getAdminListByStatus(int pageIndex,model::UserStatus userStatus);
+        //新增管理员
+        void newAdmin(const model::AdminInfo& adminInfo);
+        //编辑管理员
+        void editAdmin(const model::AdminInfo& adminInfo);
+        //设置管理员状态
+        void setAdminStatus(const model::AdminInfo& adminInfo);
+        //删除管理员
+        void delAdmin(const QString& adminId);
     private:
         QString makeRequestId();
         //发送Post请求
@@ -86,6 +105,8 @@ namespace network
         QString HTTP_URL;
         QNetworkAccessManager httpClient;
         model::DataCenter* dataCenter = nullptr;
+        //审核页请求序号：并发请求只接受最新一次的响应
+        int checkRequestSeq = 0;
     };
 }
 

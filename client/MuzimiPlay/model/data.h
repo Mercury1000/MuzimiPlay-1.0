@@ -81,6 +81,10 @@ public:
 
     void increasePlayNum(const QString& videoId);
     void updataLikeNum(const QString& videoId,int64_t likeNum);
+    //修改视频审核信息
+    void updateVideoCheckInfo(const QString& videoId,VideoStatus videoStatus,
+                              const QString& nickname,const QString& checkerId,
+                              const QString& checkerAvatarId);
 
     QList<VideoInfo> videoInfos;
     int pageIndex;
@@ -115,6 +119,12 @@ enum IdentityType {
     BUser       // B端用户
 };
 
+enum UserStatus{
+    noUserStatus,
+    Enabled,
+    Disabled
+};
+
 class UserInfo
 {
 public:
@@ -139,6 +149,8 @@ public:
     bool isBUser() const;
     // 检测用户是否为临时用户
     bool isTempUser() const;
+    // 检测用户是否禁用
+    bool isBanned() const;
     void buildTempUserInfo();
 };
 
@@ -156,6 +168,34 @@ public:
     QList<QString> tags;    // 视频标签
     int64_t duration;       // 视频持续时长
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+// 管理员信息结构
+//////////////////////////////////////////////////////////////////////////
+class AdminInfo {
+public:
+    QString userId;              // 用户Id
+    QString phone;               // 手机号
+    model::RoleType roleType;    // 用户角色
+    QString nickName;            // 用户昵称
+    UserStatus userStatus;      // 用户状态
+    QString remark;              // 备注
+
+    void loadAdminInfo(const QJsonObject& jsonObj);
+};
+
+
+class AdminList{
+public:
+    // 添加管理员
+    void addAdminInfo(const AdminInfo& adminInfo);
+    void setAdminStatus(const QString& userId,UserStatus userStatus);
+    QList<AdminInfo> adminList; // 保存管理员信息
+    int totalCount; // 系统中包含的管理员总的个数
+    const static int PAGE_COUNT = 20; //一页最多包含管理员数
+};
+
 } //end model
 
 #endif // DATA_H

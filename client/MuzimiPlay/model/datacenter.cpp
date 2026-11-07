@@ -110,6 +110,9 @@ namespace model
         if(nullptr == myselfInfo)
             myselfInfo = new UserInfo();
 
+        myselfInfo->roleType.clear();
+        myselfInfo->identityType.clear();
+
         QJsonArray roleTypeArr=jsonObj["roleType"].toArray();
         for(int i=0;i<roleTypeArr.size();i++)
         {
@@ -189,6 +192,51 @@ DataCenter *DataCenter::getInstance()
             userVideoList->addVideo(videoInfo);
         }
         userVideoList->setVideoTotalCount(videoListJsonObj["totalCount"].toInteger());
+    }
+
+    void DataCenter::setCheckVideoList(const QJsonObject &videoListJsonObj)
+    {
+        // 保证CheckVideoList对象先构造了
+        getCheckVideoListPtr();
+        //审核页只缓存一页，每次响应整体替换
+        checkVideoList->clearVideoList();
+
+        QJsonArray videoListArray = videoListJsonObj["videoList"].toArray();
+        for(int i=0; i<videoListArray.size(); ++i)
+        {
+            QJsonObject videoInfoObj = videoListArray[i].toObject();
+            VideoInfo videoInfo;
+            videoInfo.loadVideoInfo(videoInfoObj);
+            checkVideoList->addVideo(videoInfo);
+        }
+        checkVideoList->setVideoTotalCount(videoListJsonObj["totalCount"].toInteger());
+    }
+
+    void DataCenter::setAdminList(const QJsonObject &adminJson, bool isAdminStatus)
+    {
+        getAdminList();
+
+        if(isAdminStatus)
+        {
+            //通过状态获取的管理员列表
+            adminList->totalCount = adminJson["totalCount"].toInt();
+
+            QJsonArray adminListArray = adminJson["userList"].toArray();
+            for(int i=0; i<adminListArray.size(); ++i)
+            {
+                AdminInfo adminInfo;
+                adminInfo.loadAdminInfo(adminListArray[i].toObject());
+                adminList->addAdminInfo(adminInfo);
+            }
+        }
+        else
+        {
+            //通过手机号获取的单个管理员信息
+            AdminInfo adminInfo;
+            adminInfo.loadAdminInfo(adminJson["userInfo"].toObject());
+            adminList->addAdminInfo(adminInfo);
+            adminList->totalCount = 1;
+        }
     }
 
     void DataCenter::setBarrageData(const QJsonArray &barrageArray)
@@ -281,6 +329,20 @@ DataCenter *DataCenter::getInstance()
         if(nullptr==userVideoList)
             userVideoList = new VideoList();
         return userVideoList;
+    }
+
+    VideoList *DataCenter::getCheckVideoListPtr()
+    {
+        if(nullptr==checkVideoList)
+            checkVideoList = new VideoList();
+        return checkVideoList;
+    }
+
+    AdminList *DataCenter::getAdminList()
+    {
+        if(nullptr==adminList)
+            adminList = new AdminList();
+        return adminList;
     }
 
     DataCenter::DataCenter(QObject *parent)
@@ -380,9 +442,14 @@ DataCenter *DataCenter::getInstance()
         httpClient.setAvatar(userId);
     }
 
-    void DataCenter::getUserVideoListAsync(const QString &userId, int pageIndex)
+    void DataCenter::getUserVideoListAsync(const QString &userId, int pageIndex,const QString&whichPage)
     {
-        httpClient.getUserVideoList(userId,pageIndex);
+        httpClient.getUserVideoList(userId,pageIndex,whichPage);
+    }
+
+    void DataCenter::getStatusVideoListAsync(int videoStatus, int pageIndex)
+    {
+        httpClient.getStatusVideoList(videoStatus,pageIndex);
     }
 
     void DataCenter::removeVideoAsync(const QString &videoId)
@@ -438,6 +505,51 @@ DataCenter *DataCenter::getInstance()
     void DataCenter::uploadVideoDescAsync(const VideoDesc &videoDesc)
     {
         httpClient.uploadVideoDesc(videoDesc);
+    }
+
+    void DataCenter::checkVideoAsync(const QString &videoId, bool result)
+    {
+        httpClient.checkVideo(videoId,result);
+    }
+
+    void DataCenter::putupVideoAsync(const QString &videoId)
+    {
+        httpClient.putupVideo(videoId);
+    }
+
+    void DataCenter::putdownVideoAsync(const QString &videoId)
+    {
+        httpClient.putdownVideo(videoId);
+    }
+
+    void DataCenter::getAdminByPhoneAsync(const QString &phoneNumber)
+    {
+        httpClient.getAdminByPhone(phoneNumber);
+    }
+
+    void DataCenter::getAdminListByStatusAsync(int pageIndex, UserStatus userStatus)
+    {
+        httpClient.getAdminListByStatus(pageIndex,userStatus);
+    }
+
+    void DataCenter::newAdminAsync(const AdminInfo &adminInfo)
+    {
+        httpClient.newAdmin(adminInfo);
+    }
+
+    void DataCenter::editAdminAsync(const AdminInfo &adminInfo)
+    {
+        httpClient.editAdmin(adminInfo);
+    }
+
+    void DataCenter::setAdminStatusAsync(const AdminInfo &adminInfo)
+    {
+        httpClient.setAdminStatus(adminInfo);
+    }
+
+    void DataCenter::delAdminAsync(const QString &adminId)
+    {
+        httpClient.delAdmin(adminId);
     }
 
 }

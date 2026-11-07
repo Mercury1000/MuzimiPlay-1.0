@@ -21,6 +21,9 @@ public:
     void setLoginSessionId(const QString &sessionId);
     void setVideoList(const QJsonObject &videoListJsonObj);
     void setUserVideoList(const QJsonObject &videoListJsonObj);
+    void setCheckVideoList(const QJsonObject &videoListJsonObj);
+    //获取 或 设置管理员列表
+    void setAdminList(const QJsonObject& adminJson, bool isAdminStatus = true);
     void setBarrageData(const QJsonArray &barrageArray);
     void setMyselfInfo(const QJsonObject& myselfObj);
     void setOtherUserInfo(const QJsonObject& userObj);
@@ -35,6 +38,8 @@ public:
     const KindAndTag* getKindAndTagPtr();
     VideoList* getVideoListPtr();
     VideoList* getUserVideoListPtr();
+    VideoList* getCheckVideoListPtr();
+    AdminList* getAdminList();
     const QString & getLoginSessionId() const;
     QMap<int64_t,QList<BarrageInfo>> &getBarrageData();
 
@@ -54,6 +59,10 @@ private:
     UserInfo* otherUserInfo = nullptr;
     //保存指定用户的视频列表 ： 我的、其他用户的
     VideoList* userVideoList = nullptr;
+    //审核视频列表
+    VideoList* checkVideoList = nullptr;
+    //管理员列表
+    AdminList* adminList = nullptr;
 
 public:
     //定义所有异步请求方法
@@ -75,7 +84,8 @@ public:
     void getMyselfInfoAsync();
     void getOtherUserInfoAsync(const QString& userId);
     void setAvatarAsync(const QString& fileId);
-    void getUserVideoListAsync(const QString& userId,int pageIndex);
+    void getUserVideoListAsync(const QString& userId,int pageIndex,const QString&whichPage);
+    void getStatusVideoListAsync(int videoStatus,int pageIndex);
     void removeVideoAsync(const QString& videoId);
     void newAttentionAsync(const QString& userId);
     void delAttentionAsync(const QString& userId);
@@ -87,6 +97,15 @@ public:
     void setPasswordAsync(const QString& password);
     void setNicknameAsync(const QString& nickname);
     void uploadVideoDescAsync(const VideoDesc& videoDesc);
+    void checkVideoAsync(const QString& videoId,bool result);
+    void putupVideoAsync(const QString& videoId);
+    void putdownVideoAsync(const QString& videoId);
+    void getAdminByPhoneAsync(const QString& phoneNumber);
+    void getAdminListByStatusAsync(int pageIndex,UserStatus userStatus);
+    void newAdminAsync(const model::AdminInfo& adminInfo);
+    void editAdminAsync(const model::AdminInfo& adminInfo);
+    void setAdminStatusAsync(const model::AdminInfo& adminInfo);
+    void delAdminAsync(const QString& adminId);
 
 signals:
     void HelloDone();
@@ -104,7 +123,8 @@ signals:
     void uploadPhotoDone(const QString& fileId,QWidget* who);
     void uploadVideoDone(const QString& fileId);
     void setAvatarDone();
-    void getUserVideoListDone(const QString& userId);
+    void getUserVideoListDone(const QString& userId,const QString&whichPage);
+    void getStatusVideoListDone();
     void removeVideoDone(const QString& videoId);
     void newAttentionDone();
     void delAttentionDone();
@@ -115,6 +135,15 @@ signals:
     void logoutDone();
     void setNicknameDone(const QString& nickname);
     void uploadVideoDescDone();
+    void checkVideoDone();
+    void putupVideoDone();
+    void putdownVideoDone();
+    void getAdminByPhoneDone();
+    void getAdminListByStatusDone();
+    void newAdminDone();
+    void editAdminDone();
+    void setAdminStatusDone();
+    void delAdminDone();
 };
 
 } //model end
