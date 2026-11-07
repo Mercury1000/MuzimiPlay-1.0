@@ -63,11 +63,11 @@ namespace network
         //取关用户
         void delAttention(const QString& userId);
         //获取验证码
-        void getAuthCode(const QString& phoneNum);
-        //短信登录
-        void loginWithMessage(const QString &phoneNum, const QString &authCode, const QString &authCodeId);
+        void getAuthCode(const QString& email);
+        //邮箱登录
+        void loginWithEmail(const QString &email, const QString &authCode, const QString &authCodeId);
         //密码登录
-        void loginWithPassword(const QString &phoneNum, const QString &password);
+        void loginWithPassword(const QString &userName, const QString &password);
         //session登录
         void loginWithSessionId(const QString &sessionId);
         //退出登录
@@ -84,8 +84,8 @@ namespace network
         void putupVideo(const QString& videoId);
         //下架视频
         void putdownVideo(const QString& videoId);
-        //获取管理员信息-通过手机号
-        void getAdminByPhone(const QString& phoneNumber);
+        //获取管理员信息-通过邮箱
+        void getAdminInfoByEmail(const QString& email);
         //获取管理员列表-通过状态
         void getAdminListByStatus(int pageIndex,model::UserStatus userStatus);
         //新增管理员

@@ -171,7 +171,7 @@ void BarrageInfo::loadBarrageInfo(QJsonObject &barrageJson)
 void UserInfo::loadUserInfo(const QJsonObject &jsonObj)
 {
     userId = jsonObj["userId"].toString();
-    phoneNum = jsonObj["phoneNum"].toString();
+    email = jsonObj["email"].toString();
     nickname = jsonObj["nickname"].toString();
 
     // 角色类型：超级管理员-1、普通管理员-2、普通用户-3，临时用户-4
@@ -228,7 +228,7 @@ bool UserInfo::isBanned() const
 void UserInfo::buildTempUserInfo()
 {
     userId = "";          // 用户ID
-    phoneNum = "";        // 用户手机号
+    email = "";           // 邮箱
     nickname = "";        // 用户昵称
     roleType.clear();
     identityType.clear();
@@ -250,7 +250,7 @@ void AdminInfo::loadAdminInfo(const QJsonObject &jsonObj)
     userId = jsonObj["userId"].toString();
     nickName = jsonObj["nickname"].toString();
     roleType = static_cast<RoleType>(jsonObj["roleType"].toInt());
-    phone = jsonObj["phoneNumber"].toString();
+    email = jsonObj["email"].toString();
     userStatus = static_cast<UserStatus>(jsonObj["userStatus"].toInt());
     remark = jsonObj["userMemo"].toString();
 }

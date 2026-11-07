@@ -89,9 +89,9 @@ public:
     void removeVideoAsync(const QString& videoId);
     void newAttentionAsync(const QString& userId);
     void delAttentionAsync(const QString& userId);
-    void getAuthCodeAsync(const QString& phoneNum);
-    void loginWithMessageAsync(const QString& phoneNum,const QString& authCode,const QString& authCodeId);
-    void loginWithPasswordAsync(const QString& phoneNum,const QString& password);
+    void getAuthCodeAsync(const QString& email);
+    void loginWithEmailAsync(const QString& email,const QString& authCode,const QString& authCodeId);
+    void loginWithPasswordAsync(const QString& userName,const QString& password);
     void loginWithSessionIdAsync();
     void logoutAsync();
     void setPasswordAsync(const QString& password);
@@ -100,7 +100,7 @@ public:
     void checkVideoAsync(const QString& videoId,bool result);
     void putupVideoAsync(const QString& videoId);
     void putdownVideoAsync(const QString& videoId);
-    void getAdminByPhoneAsync(const QString& phoneNumber);
+    void getAdminInfoByEmailAsync(const QString& email);
     void getAdminListByStatusAsync(int pageIndex,UserStatus userStatus);
     void newAdminAsync(const model::AdminInfo& adminInfo);
     void editAdminAsync(const model::AdminInfo& adminInfo);
@@ -129,7 +129,7 @@ signals:
     void newAttentionDone();
     void delAttentionDone();
     void getAuthCodeDone(const QString& codeId);
-    void loginWithMessageDone(bool isSuccess,const QString& reason);
+    void loginWithEmailDone(bool isSuccess,const QString& reason);
     void loginWithPasswordDone(bool isSuccess,const QString& reason);
     void loginWithSessionIdDone(bool isSuccess,const QString& reason,bool isTempUser);
     void logoutDone();
@@ -138,7 +138,7 @@ signals:
     void checkVideoDone();
     void putupVideoDone();
     void putdownVideoDone();
-    void getAdminByPhoneDone();
+    void getAdminInfoByEmailDone();
     void getAdminListByStatusDone();
     void newAdminDone();
     void editAdminDone();

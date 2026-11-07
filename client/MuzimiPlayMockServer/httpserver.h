@@ -138,8 +138,8 @@ public:
         httpServer.route("/HttpService/haltVideo",[=](const QHttpServerRequest& req){
             return haltVideo(req);
         });
-        httpServer.route("/HttpService/getAdminByPhone",[=](const QHttpServerRequest& req){
-            return getAdminByPhone(req);
+        httpServer.route("/HttpService/getAdminByEmail",[=](const QHttpServerRequest& req){
+            return getAdminByEmail(req);
         });
         httpServer.route("/HttpService/getAdminListByStatus",[=](const QHttpServerRequest& req){
             return getAdminListByStatus(req);
@@ -201,7 +201,7 @@ private:
     QHttpServerResponse checkVideo(const QHttpServerRequest& req);
     QHttpServerResponse saleVideo(const QHttpServerRequest& req);
     QHttpServerResponse haltVideo(const QHttpServerRequest& req);
-    QHttpServerResponse getAdminByPhone(const QHttpServerRequest& req);
+    QHttpServerResponse getAdminByEmail(const QHttpServerRequest& req);
     QHttpServerResponse getAdminListByStatus(const QHttpServerRequest& req);
     QHttpServerResponse newAdministrator(const QHttpServerRequest& req);
     QHttpServerResponse setAdministrator(const QHttpServerRequest& req);

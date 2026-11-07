@@ -648,7 +648,7 @@ QHttpServerResponse HttpServer::getUserInfo(const QHttpServerRequest &req)
     {
         // 当前用户个人信息
         userInfoObject["userId"] = "1000001"; // 用户id
-        userInfoObject["phoneNum"] = "15012345678"; // 手机号码
+        userInfoObject["email"] = "569334855@qq.com"; // 邮箱
         userInfoObject["nickname"] = "张三"; // 用户昵称
         // 角色类型：0-未知，1-超级管理员，2-普通管理员，3-普通用户，4-临时用户
         QJsonArray roleTypeArray;
@@ -674,7 +674,7 @@ QHttpServerResponse HttpServer::getUserInfo(const QHttpServerRequest &req)
     {
         // 其他用户个人信息
         userInfoObject["userId"] = "1000002"; // 用户id
-        userInfoObject["phoneNum"] = "15012345679"; // 手机号码
+        userInfoObject["email"] = "569334855@qq.com"; // 邮箱
         userInfoObject["nickname"] = "李四"; // 用户昵称
         // 角色类型：0-未知，1-超级管理员，2-普通管理员，3-普通用户，4-临时用户
         QJsonArray roleTypeArray;
@@ -914,7 +914,7 @@ QHttpServerResponse HttpServer::getCode(const QHttpServerRequest &req)
     QJsonDocument docReq = QJsonDocument::fromJson(req.body());
     const QJsonObject& jsonReq = docReq.object();
     LOG() << "[getCode] 收到 getCode 请求 , requestId = " << jsonReq["requestId"].toString()
-          << ",给phoneNumber" << jsonReq["phoneNumber"].toString() << "发送验证码123456";
+          << ",给邮箱" << jsonReq["email"].toString() << "发送验证码123456";
 
     QJsonObject resultJson;
     resultJson["codeId"] = "111111";
@@ -939,16 +939,21 @@ QHttpServerResponse HttpServer::vcodeLogin(const QHttpServerRequest &req)
     QJsonDocument docReq = QJsonDocument::fromJson(req.body());
     const QJsonObject& jsonReq = docReq.object();
     LOG() << "[vcodeLogin] 收到 vcodeLogin 请求 , requestId = " << jsonReq["requestId"].toString();
-    QString phoneNumber=jsonReq["phoneNumber"].toString();
+    QString email=jsonReq["email"].toString();
     QString verifyCode=jsonReq["verifyCode"].toString();
     QString codeId=jsonReq["codeId"].toString();
 
-    LOG() << "phoneNumber=" << jsonReq["phoneNumber"].toString()
+    LOG() << "email=" << jsonReq["email"].toString()
     << ", verifyCode=" << jsonReq["verifyCode"].toString()
     << ", codeId=" << jsonReq["codeId"].toString();
 
     int errorCode = 0;
     QString errorMsg;
+    if(email!="569334855@qq.com")
+    {
+        errorCode = 600;
+        errorMsg = "邮箱输入有误";
+    }
     if(verifyCode!="123456")
     {
         errorCode = 601;
@@ -980,16 +985,16 @@ QHttpServerResponse HttpServer::passwdLogin(const QHttpServerRequest &req)
     QJsonDocument docReq = QJsonDocument::fromJson(req.body());
     const QJsonObject& jsonReq = docReq.object();
     LOG() << "[passwdLogin] 收到 passwdLogin 请求 , requestId = " << jsonReq["requestId"].toString();
-    QString phoneNumber=jsonReq["phoneNumber"].toString();
+    QString userName=jsonReq["username"].toString();
     QString password=jsonReq["password"].toString();
 
 
-    LOG() << "phoneNumber=" << jsonReq["phoneNumber"].toString()
+    LOG() << "username=" << jsonReq["username"].toString()
           << ", password=" << jsonReq["password"].toString();
 
     int errorCode = 0;
     QString errorMsg;
-    if(phoneNumber!="18912345678")
+    if(userName!="569334855@qq.com")
     {
         errorCode = 603;
         errorMsg = "账号输入错误";
@@ -1233,15 +1238,15 @@ QHttpServerResponse HttpServer::haltVideo(const QHttpServerRequest &req)
     return httpResp;
 }
 
-QHttpServerResponse HttpServer::getAdminByPhone(const QHttpServerRequest &req)
+QHttpServerResponse HttpServer::getAdminByEmail(const QHttpServerRequest &req)
 {
     //解析请求数据
     QJsonDocument docReq = QJsonDocument::fromJson(req.body());
     const QJsonObject& jsonReq = docReq.object();
-    LOG() << "[getAdminByPhone] 收到 getAdminByPhone 请求 , requestId = " << jsonReq["requestId"].toString();
+    LOG() << "[getAdminByEmail] 收到 getAdminByEmail 请求 , requestId = " << jsonReq["requestId"].toString();
 
-    QString phoneNumber = jsonReq["phoneNumber"].toString();
-    LOG() << "管理员手机号: " << phoneNumber;
+    QString email = jsonReq["email"].toString();
+    LOG() << "管理员邮箱: " << email;
 
     //构造响应体
     QJsonObject jsonResp;
@@ -1253,7 +1258,7 @@ QHttpServerResponse HttpServer::getAdminByPhone(const QHttpServerRequest &req)
     userInfoJson["userId"] = "1234";
     userInfoJson["nickname"] = "平台管理员";
     userInfoJson["roleType"] = 2;    //平台管理员
-    userInfoJson["phoneNumber"] = phoneNumber;
+    userInfoJson["email"] = email;
     userInfoJson["userStatus"] = rand()%2 + 1;  //用户状态：1-启用 2-禁用
     userInfoJson["userMemo"] = "我是一个平台管理员";
 
@@ -1300,14 +1305,14 @@ QHttpServerResponse HttpServer::getAdminListByStatus(const QHttpServerRequest &r
     QStringList remarks = {"视频审核","运营人员2"};
     QStringList nickNames = {"管理员","李信"};
     int userId = 1234;
-    long long phoneNumber = 15012345678;
+    QString email = "569334855@qq.com";
     for(int i = 0; i < pageCount; ++i)
     {
         QJsonObject adminInfoJson;
         adminInfoJson["userId"] = QString::number(userId++);
         adminInfoJson["nickname"] = nickNames[rand()%2];
         adminInfoJson["roleType"] = 2;    //平台管理员
-        adminInfoJson["phoneNumber"] = QString::number(phoneNumber++);
+        adminInfoJson["email"] = email;
         if(0 == userStatus)
             adminInfoJson["userStatus"] = rand()%2 + 1;  //状态1-启用 2-禁用
         else
@@ -1345,7 +1350,7 @@ QHttpServerResponse HttpServer::newAdministrator(const QHttpServerRequest &req)
         LOG() <<"管理员角色： 普通管理员";
 
     LOG() << "userMemo = "<< adminJson["userMemo"].toString();
-    LOG() << "phoneNumber = "<< adminJson["phoneNumber"].toString();
+    LOG() << "email = "<< adminJson["email"].toString();
 
     int adminStatus = adminJson["userStatus"].toInt();
     if(1 == adminStatus)

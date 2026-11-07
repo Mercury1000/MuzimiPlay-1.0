@@ -165,11 +165,10 @@ static QIcon keepColorWhenDisabled(QIcon icon, const QSize& size)
     return icon;
 }
 
-static QString hidePhoneNumber(const QString& phoneNum)
+//隐藏邮箱中间部分：569334855@qq.com -> 569******@qq.com
+static QString hideEmail(const QString& email)
 {
-    if(phoneNum.length()<11)
-        return phoneNum;
-
-    return phoneNum.left(3) + "****" + phoneNum.right(4);
+    int pos = email.indexOf('@');
+    return email.left(3) + QString(pos - 3, '*') + email.mid(pos);
 }
 #endif // UTIL_H

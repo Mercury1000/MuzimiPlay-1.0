@@ -129,7 +129,7 @@ class UserInfo
 {
 public:
     QString userId;            // 用户ID
-    QString phoneNum;          // 用户手机号
+    QString email;             // 邮箱
     QString nickname;          // 用户昵称
     QList<int> roleType;       // 角色类型
     QList<int> identityType;   // 身份类型：C端用户 或 B端用户
@@ -176,7 +176,7 @@ public:
 class AdminInfo {
 public:
     QString userId;              // 用户Id
-    QString phone;               // 手机号
+    QString email;               // 邮箱
     model::RoleType roleType;    // 用户角色
     QString nickName;            // 用户昵称
     UserStatus userStatus;      // 用户状态
