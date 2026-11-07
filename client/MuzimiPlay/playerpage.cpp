@@ -57,6 +57,15 @@ PlayerPage::PlayerPage(const model::VideoInfo &videoInfo,QWidget *parent)
     connect(shortcut,&QShortcut::activated,this,[this]{ui->playBtn->animateClick();});
 
     initBulletScreenArea();
+
+    if(model::VideoStatus::waitForChecking==videoInfo.videoStatus
+        || model::VideoStatus::discard==videoInfo.videoStatus
+        || model::VideoStatus::reject==videoInfo.videoStatus)
+    {
+        onBulletScreenBtnToggled(false);
+        ui->bulletScreenBtn->setEnabled(false);
+        ui->likeImageBtn->setEnabled(false);
+    }
     loadingSpinner = new LoadingSpinner(this);
     //帧迟迟不就绪才显示转圈，正常 seek 一闪而过就不用转
     spinnerDelay = new QTimer(this);
@@ -231,9 +240,17 @@ void PlayerPage::onQuitBtnClicked()
         auto dataCenter = model::DataCenter::getInstance();
         dataCenter->setLikeNumberAsync(videoInfo.videoId);
 
-        //更新视频列表的点赞信息
+        //更新缓存视频列表的点赞信息
         auto videoListPtr = dataCenter->getVideoListPtr();
         videoListPtr->updataLikeNum(videoInfo.videoId,likeCount);
+
+        auto userVideoList = dataCenter->getUserVideoListPtr();
+        if(!userVideoList->videoInfos.isEmpty())
+            userVideoList->updataLikeNum(videoInfo.videoId,likeCount);
+
+        auto checkVideoList = dataCenter->getCheckVideoListPtr();
+        if(!checkVideoList->videoInfos.isEmpty())
+            checkVideoList->updataLikeNum(videoInfo.videoId,likeCount);
 
         //通知videoBox进行更新
         emit updateVideoBoxLikeNum(likeCount);
@@ -712,6 +729,11 @@ void PlayerPage::updateVideoInfoUI()
 
 void PlayerPage::updatePlayNum()
 {
+    if(model::VideoStatus::waitForChecking==videoInfo.videoStatus
+    || model::VideoStatus::discard==videoInfo.videoStatus
+    || model::VideoStatus::reject==videoInfo.videoStatus)
+        return;
+
     //更新界面数据
     videoInfo.playCount++;
     ui->playNum->setText(intToString(videoInfo.playCount));
@@ -720,10 +742,17 @@ void PlayerPage::updatePlayNum()
     auto dataCenter = model::DataCenter::getInstance();
     dataCenter->setPlayNumberAsync(videoInfo.videoId);
 
-    //注意更新dataCenter视频列表中的播放数:首页、我的页面
+    //注意更新缓存视频列表中的播放数
     auto videoList = dataCenter->getVideoListPtr();
     videoList->increasePlayNum(videoInfo.videoId);
 
+    auto useVideoList = dataCenter->getUserVideoListPtr();
+    if(!useVideoList->videoInfos.isEmpty())
+        useVideoList->increasePlayNum(videoInfo.videoId);
+
+    auto checkVideoList = dataCenter->getCheckVideoListPtr();
+    if(!checkVideoList->videoInfos.isEmpty())
+        checkVideoList->increasePlayNum(videoInfo.videoId);
     //通知videoBox更新播放数
     emit updateVideoBoxPlayNum();
 }
