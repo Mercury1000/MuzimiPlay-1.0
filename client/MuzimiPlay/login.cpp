@@ -14,14 +14,14 @@ Login::Login(QWidget *parent)
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowModal,true);
 
-    //默认显示短信登录
-    ui->messageWidget->show();
+    //默认显示邮箱登录
+    ui->emailWidget->show();
     ui->passwordWidget->hide();
 
-    //手机号限制
-    QRegularExpression regExp("^1\\d{10}$");
+    //邮箱限制
+    QRegularExpression regExp(R"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$)");
     QValidator* validator = new QRegularExpressionValidator(regExp,this);
-    ui->phoneNum->setValidator(validator);
+    ui->emailNum->setValidator(validator);
 
     ui->authcodeBtn->setEnabled(false);
 
@@ -32,16 +32,16 @@ Login::Login(QWidget *parent)
 
     connect(ui->min,&QPushButton::clicked,this,&QWidget::showMinimized);
     connect(ui->quit,&QPushButton::clicked,this,&QWidget::close);
-    connect(ui->messageBtn,&QPushButton::clicked,this,&Login::onMessageBtnClicked);
+    connect(ui->emailBtn,&QPushButton::clicked,this,&Login::onEmailBtnClicked);
     connect(ui->passwordBtn,&QPushButton::clicked,this,&Login::onPasswordBtnClicked);
     connect(ui->authcodeBtn,&QPushButton::clicked,this,&Login::onAuthcodeBtnClicked);
     connect(ui->loginOrRegister,&QPushButton::clicked,this,&Login::onLoginAndRegisterBtnClicked);
     connect(ui->registerNow,&QPushButton::clicked,this,&Login::onRegisterBtnClicked);
     connect(ui->loginNow,&QPushButton::clicked,this,&Login::onLoginBtnClicked);
-    connect(ui->phoneNum,&QLineEdit::textChanged,this,&Login::onPhoneNumTextChanged);
+    connect(ui->emailNum,&QLineEdit::textChanged,this,&Login::onEmailNumTextChanged);
     auto dataCenter = model::DataCenter::getInstance();
     connect(dataCenter,&model::DataCenter::getAuthCodeDone,this,&Login::onAuthCodeDone);
-    connect(dataCenter,&model::DataCenter::loginWithMessageDone,this,&Login::onLoginWithMessageDone);
+    connect(dataCenter,&model::DataCenter::loginWithEmailDone,this,&Login::onLoginWithEmailDone);
     connect(dataCenter,&model::DataCenter::loginWithPasswordDone,this,&Login::onLoginWithPasswordDone);
 }
 
@@ -58,7 +58,7 @@ void Login::reset()
 
 void Login::onPasswordBtnClicked()
 {
-    ui->messageWidget->hide();
+    ui->emailWidget->hide();
     ui->passwordWidget->show();
 
     ui->passwordBtn->setStyleSheet("font-size : 22px;"
@@ -67,18 +67,18 @@ void Login::onPasswordBtnClicked()
                                    "font-weight:bold;"
                                    "border-bottom: 6px solid #4A7549;");
 
-    ui->messageBtn->setStyleSheet("font-size : 22px;"
+    ui->emailBtn->setStyleSheet("font-size : 22px;"
                                   "color : #222222;"
                                   "border : none;"
                                   "border-bottom: 2px solid #CFE3C9;");
 }
 
-void Login::onMessageBtnClicked()
+void Login::onEmailBtnClicked()
 {
-    ui->messageWidget->show();
+    ui->emailWidget->show();
     ui->passwordWidget->hide();
 
-    ui->messageBtn->setStyleSheet("font-size : 22px;"
+    ui->emailBtn->setStyleSheet("font-size : 22px;"
                                   "color : #4A7549;"
                                   "border : none;"
                                   "font-weight:bold;"
@@ -90,10 +90,9 @@ void Login::onMessageBtnClicked()
                                    "border-bottom: 2px solid #CFE3C9;");
 }
 
-void Login::onPhoneNumTextChanged()
+void Login::onEmailNumTextChanged()
 {
-    int count = ui->phoneNum->text().length();
-    if(count==11)
+    if(ui->emailNum->hasAcceptableInput())
     {
         ui->authcodeBtn->setEnabled(true);
         ui->authcodeBtn->setStyleSheet("color:#4A7549;"
@@ -112,13 +111,15 @@ void Login::onPhoneNumTextChanged()
 
 void Login::onAuthcodeBtnClicked()
 {
-    //获取手机号
-    QString phoneNum = ui->phoneNum->text();
-    if(phoneNum.isEmpty())
-        Toast::showMessage("手机号不能为空!");
+    //获取邮箱
+    QString email = ui->emailNum->text();
+    if(email.isEmpty())
+        Toast::showMessage("邮箱不能为空!");
+    else if(!ui->emailNum->hasAcceptableInput())
+        Toast::showMessage("邮箱格式错误!");
     else{
         auto dataCenter = model::DataCenter::getInstance();
-        dataCenter->getAuthCodeAsync(phoneNum);
+        dataCenter->getAuthCodeAsync(email);
         ui->authcodeBtn->setEnabled(false);
         QTimer* timer = new QTimer(this);
         int count = 30;
@@ -139,11 +140,16 @@ void Login::onAuthcodeBtnClicked()
 
 void Login::onLoginAndRegisterBtnClicked()
 {
-    QString phoneNum = ui->phoneNum->text();
+    QString email = ui->emailNum->text();
     QString authcode = ui->authcode->text();
-    if(phoneNum.isEmpty())
+    if(email.isEmpty())
     {
-        Toast::showMessage("手机号不能为空!");
+        Toast::showMessage("邮箱不能为空!");
+        return;
+    }
+    if(!ui->emailNum->hasAcceptableInput())
+    {
+        Toast::showMessage("邮箱格式错误!");
         return;
     }
     if(authcode.isEmpty())
@@ -151,8 +157,13 @@ void Login::onLoginAndRegisterBtnClicked()
         Toast::showMessage("验证码不能为空!");
         return;
     }
+    if(!ui->authcode->hasAcceptableInput())
+    {
+        Toast::showMessage("验证码格式错误!");
+        return;
+    }
     auto dataCenter = model::DataCenter::getInstance();
-    dataCenter->loginWithMessageAsync(phoneNum,authcode,authCodeId);
+    dataCenter->loginWithEmailAsync(email,authcode,authCodeId);
 }
 
 void Login::onAuthCodeDone(const QString &authCodeId)
@@ -161,7 +172,7 @@ void Login::onAuthCodeDone(const QString &authCodeId)
     LOG()<< "收到验证码，验证码id为："<< authCodeId;
 }
 
-void Login::onLoginWithMessageDone(bool isSuccess, const QString &reason)
+void Login::onLoginWithEmailDone(bool isSuccess, const QString &reason)
 {
     if(isSuccess){
         emit loginSuccess();
@@ -182,7 +193,7 @@ void Login::onRegisterBtnClicked()
                                 "color : #222222;"
                                 "border-radius : 36px;"
                                 "border: 1px solid #DDDDDD;}");
-    onMessageBtnClicked();
+    onEmailBtnClicked();
 }
 
 void Login::onLoginBtnClicked()

@@ -19,10 +19,10 @@ EditUserDialog::EditUserDialog(QWidget *parent,const QString& text,model::AdminI
     MuzimiPlayer* muzimiPlayer = MuzimiPlayer::getInstance();
     move(muzimiPlayer->mapToGlobal(QPoint(5,5)));
 
-    //手机号正则
-    QRegularExpression regExp("^1\\d{10}$");
+    //邮箱正则
+    QRegularExpression regExp(R"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$)");
     QValidator* validator =new QRegularExpressionValidator(regExp,this);
-    ui->phoneEdit->setValidator(validator);
+    ui->emailEdit->setValidator(validator);
 
     //只能选择平台管理员
     ui->roleComboBox->addItem("平台管理员");
@@ -46,7 +46,7 @@ EditUserDialog::EditUserDialog(QWidget *parent,const QString& text,model::AdminI
 
     //id不空说明是编辑，把管理员信息同步到编辑框
     if(!adminInfo.userId.isEmpty()){
-        ui->phoneEdit->setText(adminInfo.phone);
+        ui->emailEdit->setText(adminInfo.email);
         ui->nameEdit->setText(adminInfo.nickName);
         if(model::Enabled == adminInfo.userStatus){
             ui->startRadioBtn->setChecked(true);
@@ -67,7 +67,13 @@ EditUserDialog::~EditUserDialog()
 
 void EditUserDialog::onSubmitBtnClicked()
 {
-    adminInfo.phone = ui->phoneEdit->text();
+    //校验邮箱是否正确
+    if(!ui->emailEdit->hasAcceptableInput()){
+        Toast::showMessage("管理员邮箱格式错误!");
+        return;
+    }
+
+    adminInfo.email = ui->emailEdit->text();
     //只能选择平台管理员
     adminInfo.roleType = model::Admin;
     adminInfo.nickName = ui->nameEdit->text();
@@ -96,9 +102,9 @@ bool EditUserDialog::getCommitResult() const
     return isCommit;
 }
 
-void EditUserDialog::setPhoneEditReadOnly(bool isReadOnly)
+void EditUserDialog::setEmailEditReadOnly(bool isReadOnly)
 {
-    ui->phoneEdit->setReadOnly(isReadOnly);
+    ui->emailEdit->setReadOnly(isReadOnly);
 }
 
 void EditUserDialog::onCancelBtnClicked()

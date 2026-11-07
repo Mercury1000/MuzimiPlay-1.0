@@ -19,18 +19,18 @@ RoleTable::RoleTable(QWidget *parent)
     ui->userStatus->addItem("禁用");
     ui->userStatus->setCurrentIndex(0);
 
-    //手机号正则
-    QRegularExpression regExp("^1\\d{10}$");
+    //邮箱正则
+    QRegularExpression regExp(R"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$)");
     QValidator* validator = new QRegularExpressionValidator(regExp,this);
-    ui->phone->setValidator(validator);
+    ui->email->setValidator(validator);
 
     initStyle();
     connect(ui->resetBtn,&QPushButton::clicked,this,&RoleTable::onResetBtnClicked);
     connect(ui->queryBtn,&QPushButton::clicked,this,&RoleTable::onQueryBtnClicked);
     connect(ui->insertBtn,&QPushButton::clicked,this,&RoleTable::onInsertBtnClicked);
-    //按手机号获取管理员信息完成
+    //按邮箱获取管理员信息完成
     auto dataCenter = model::DataCenter::getInstance();
-    connect(dataCenter,&model::DataCenter::getAdminByPhoneDone,this,&RoleTable::updateAdminListUI);
+    connect(dataCenter,&model::DataCenter::getAdminInfoByEmailDone,this,&RoleTable::updateAdminListUI);
     //按状态获取管理员列表完成
     connect(dataCenter,&model::DataCenter::getAdminListByStatusDone,this,&RoleTable::updateAdminListUI);
     //新增管理员成功
@@ -69,14 +69,14 @@ void RoleTable::getAdminList(int page)
     auto adminList = dataCenter->getAdminList();
     adminList->adminList.clear();
 
-    //优先按手机号查询
-    QString phoneNumber = ui->phone->text();
-    if(!phoneNumber.isEmpty()){
-        if(phoneNumber.length() != 11){
-            Toast::showMessage("输入手机号有误，请重新输入");
+    //优先按邮箱查询
+    QString email = ui->email->text();
+    if(!email.isEmpty()){
+        if(!ui->email->hasAcceptableInput()){
+            Toast::showMessage("邮箱输入格式有误，请重新输入");
             return;
         }
-        dataCenter->getAdminByPhoneAsync(phoneNumber);
+        dataCenter->getAdminInfoByEmailAsync(email);
     }else{
         //通过状态获取管理员信息
         model::UserStatus userStatus = static_cast<model::UserStatus>(ui->userStatus->currentIndex());
@@ -146,7 +146,7 @@ void RoleTable::onResetBtnClicked()
     ui->resetBtn->setStyleSheet(styleSheet["选中"]);
     ui->queryBtn->setStyleSheet(styleSheet["未选中"]);
     ui->userStatus->setCurrentIndex(0);
-    ui->phone->clear();
+    ui->email->clear();
 
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();

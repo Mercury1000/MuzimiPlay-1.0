@@ -75,7 +75,7 @@ void RoleTableItem::updateUI(int seqNum)
         ui->statusButton->setEnabled(false);
     }
 
-    ui->phoneLabel->setText(adminInfo.phone);      //手机号
+    ui->emailLabel->setText(adminInfo.email);      //邮箱
     ui->nameLabel->setText(adminInfo.nickName);    //用户昵称
     //状态按钮显示的是"可以执行的操作"
     if(model::Enabled == adminInfo.userStatus){
@@ -96,7 +96,7 @@ void RoleTableItem::onEditBtnClicked()
     }else if("平台管理员" == userRole){
         adminInfo.roleType = model::Admin;
     }
-    adminInfo.phone = ui->phoneLabel->text();
+    adminInfo.email = ui->emailLabel->text();
     adminInfo.nickName = ui->nameLabel->text();
     //状态按钮显示的是可执行的操作
     if("启用" == ui->statusButton->text()){
@@ -107,8 +107,8 @@ void RoleTableItem::onEditBtnClicked()
     adminInfo.remark = ui->commentLabel->text();
 
     EditUserDialog* dialog = new EditUserDialog(this,"编辑后台用户",adminInfo);
-    //手机号不允许编辑
-    dialog->setPhoneEditReadOnly(true);
+    //邮箱不允许编辑
+    dialog->setEmailEditReadOnly(true);
     dialog->exec();
     if(dialog->getCommitResult()){
         auto dataCenter = model::DataCenter::getInstance();

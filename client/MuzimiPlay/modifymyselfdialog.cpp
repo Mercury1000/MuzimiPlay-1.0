@@ -12,10 +12,10 @@ ModifyMyselfDialog::ModifyMyselfDialog(QWidget *parent)
     setWindowFlag(Qt::FramelessWindowHint);
     ui->passwordWidget->hide();
 
-    //加载用户电话号码和昵称
+    //加载用户邮箱和昵称
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
-    ui->phoneNumberLabel->setText(hidePhoneNumber(myselfInfo->phoneNum));
+    ui->emailNumberLabel->setText(hideEmail(myselfInfo->email));
     ui->nicknameEdit->setText(myselfInfo->nickname);
 
     connect(ui->submitBtn,&QPushButton::clicked,this,&ModifyMyselfDialog::onSubmitBtnClicked);
