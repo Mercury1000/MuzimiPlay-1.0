@@ -298,7 +298,7 @@
              <string>密码登录</string>
             </property>
            </widget>
-           <widget class="QPushButton" name="messageBtn">
+           <widget class="QPushButton" name="emailBtn">
             <property name="geometry">
              <rect>
               <x>300</x>
@@ -308,7 +308,7 @@
              </rect>
             </property>
             <property name="styleSheet">
-             <string notr="true">#messageBtn{
+             <string notr="true">#emailBtn{
 	font-size : 22px;
 	color : #4A7549;
 	font-weight:bold;
@@ -317,7 +317,7 @@
 }</string>
             </property>
             <property name="text">
-             <string>短信登录</string>
+             <string>邮箱登录</string>
             </property>
            </widget>
            <widget class="QWidget" name="passwordWidget" native="true">
@@ -386,7 +386,7 @@ QLineEdit{
                </rect>
               </property>
               <property name="placeholderText">
-               <string>请输入手机号或用户昵称</string>
+               <string>请输入邮箱或昵称</string>
               </property>
              </widget>
             </widget>
@@ -476,7 +476,7 @@ QLineEdit{
              </property>
             </widget>
            </widget>
-           <widget class="QWidget" name="messageWidget" native="true">
+           <widget class="QWidget" name="emailWidget" native="true">
             <property name="geometry">
              <rect>
               <x>0</x>
@@ -519,20 +519,20 @@ QLabel{
              <property name="frameShadow">
               <enum>QFrame::Shadow::Raised</enum>
              </property>
-             <widget class="QLabel" name="phoneLabel">
+             <widget class="QLabel" name="emailLabel">
               <property name="geometry">
                <rect>
                 <x>40</x>
                 <y>24</y>
-                <width>40</width>
+                <width>54</width>
                 <height>24</height>
                </rect>
               </property>
               <property name="text">
-               <string>+86</string>
+               <string>邮箱</string>
               </property>
              </widget>
-             <widget class="QLineEdit" name="phoneNum">
+             <widget class="QLineEdit" name="emailNum">
               <property name="geometry">
                <rect>
                 <x>108</x>
@@ -542,7 +542,7 @@ QLabel{
                </rect>
               </property>
               <property name="placeholderText">
-               <string>请输入手机号</string>
+               <string>请输入邮箱</string>
               </property>
              </widget>
              <widget class="QPushButton" name="authcodeBtn">

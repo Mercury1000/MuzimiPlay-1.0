@@ -17,8 +17,8 @@ public:
     ~EditUserDialog();
     //确认是否提交
     bool getCommitResult() const;
-    //设置手机号编辑框是否只读
-    void setPhoneEditReadOnly(bool isReadOnly = true);
+    //设置邮箱编辑框是否只读
+    void setEmailEditReadOnly(bool isReadOnly = true);
 private slots:
     void onSubmitBtnClicked();
     void onCancelBtnClicked();

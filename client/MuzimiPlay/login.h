@@ -24,16 +24,16 @@ private slots:
     void onLoginBtnClicked();
     void onLoginWithPasswordDone(bool isSuccess,const QString& reason);
 
-    //短信注册、登录
-    void onMessageBtnClicked();
-    //手机号长度检验
-    void onPhoneNumTextChanged();
+    //邮箱注册、登录
+    void onEmailBtnClicked();
+    //邮箱格式检验
+    void onEmailNumTextChanged();
     //获取验证码
     void onAuthcodeBtnClicked();
-    //短信注册/登录
+    //邮箱注册/登录
     void onLoginAndRegisterBtnClicked();
     void onAuthCodeDone(const QString& authCodeId);
-    void onLoginWithMessageDone(bool isSuccess,const QString& reason);
+    void onLoginWithEmailDone(bool isSuccess,const QString& reason);
 
 signals:
     void loginSuccess();

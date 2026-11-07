@@ -632,12 +632,12 @@ void NetClient::delAttention(const QString &userId)
             });
 }
 
-void NetClient::getAuthCode(const QString &phoneNum)
+void NetClient::getAuthCode(const QString &email)
 {
     //构造请求体
     QJsonObject reqBody;
     reqBody["sessionId"] = dataCenter->getLoginSessionId();
-    reqBody["phoneNumber"] = phoneNum;
+    reqBody["email"] = email;
 
     auto httpReply = sendHttpRequest("/HttpService/getCode",reqBody);
     connect(httpReply,&QNetworkReply::finished,this,[=]()
@@ -659,12 +659,12 @@ void NetClient::getAuthCode(const QString &phoneNum)
             });
 }
 
-void NetClient::loginWithMessage(const QString &phoneNum, const QString &authCode, const QString &authCodeId)
+void NetClient::loginWithEmail(const QString &email, const QString &authCode, const QString &authCodeId)
 {
     //构造请求体
     QJsonObject reqBody;
     reqBody["sessionId"] = dataCenter->getLoginSessionId();
-    reqBody["phoneNumber"] = phoneNum;
+    reqBody["email"] = email;
     reqBody["verifyCode"] = authCode;
     reqBody["codeId"] = authCodeId;
 
@@ -677,21 +677,21 @@ void NetClient::loginWithMessage(const QString &phoneNum, const QString &authCod
                 if(!ok)
                 {
                     LOG() << "vcodeLogin 请求出错: " << errorMsg;
-                    emit dataCenter->loginWithMessageDone(false,errorMsg);
+                    emit dataCenter->loginWithEmailDone(false,errorMsg);
                     return;
                 }
                 //d.解析响应正文数据
                 LOG() << "vcodeLogin 成功，requestId :" << replyObj["requestId"].toString();
-                emit dataCenter->loginWithMessageDone(true,"");
+                emit dataCenter->loginWithEmailDone(true,"");
             });
 }
 
-void NetClient::loginWithPassword(const QString &phoneNum, const QString &password)
+void NetClient::loginWithPassword(const QString &userName, const QString &password)
 {
     //构造请求体
     QJsonObject reqBody;
     reqBody["sessionId"] = dataCenter->getLoginSessionId();
-    reqBody["phoneNumber"] = phoneNum;
+    reqBody["username"] = userName;
     reqBody["password"] = password;
 
     auto httpReply = sendHttpRequest("/HttpService/passwdLogin",reqBody);
@@ -927,14 +927,14 @@ void NetClient::putdownVideo(const QString &videoId)
             });
 }
 
-void NetClient::getAdminByPhone(const QString &phoneNumber)
+void NetClient::getAdminInfoByEmail(const QString &email)
 {
     //构造请求体
     QJsonObject reqBody;
     reqBody["sessionId"] = dataCenter->getLoginSessionId();
-    reqBody["phoneNumber"] = phoneNumber;
+    reqBody["email"] = email;
 
-    auto httpReply = sendHttpRequest("/HttpService/getAdminByPhone",reqBody);
+    auto httpReply = sendHttpRequest("/HttpService/getAdminByEmail",reqBody);
     connect(httpReply,&QNetworkReply::finished,this,[=]()
             {
                 bool ok =false;
@@ -942,15 +942,15 @@ void NetClient::getAdminByPhone(const QString &phoneNumber)
                 QJsonObject replyObj = handleHttpResponse(httpReply,ok,errorMsg);
                 if(!ok)
                 {
-                    LOG() << "getAdminByPhone 请求出错: " << errorMsg;
+                    LOG() << "getAdminByEmail 请求出错: " << errorMsg;
                     return;
                 }
                 //解析管理员信息
                 dataCenter->setAdminList(replyObj["result"].toObject(),false);
 
                 //发送信号通知界面更新
-                emit dataCenter->getAdminByPhoneDone();
-                LOG() << "getAdminByPhone 成功，requestId :" << replyObj["requestId"].toString();
+                emit dataCenter->getAdminInfoByEmailDone();
+                LOG() << "getAdminByEmail 成功，requestId :" << replyObj["requestId"].toString();
             });
 }
 
@@ -994,7 +994,7 @@ void NetClient::newAdmin(const model::AdminInfo &adminInfo)
     userInfoJson["roleType"] = adminInfo.roleType;
     userInfoJson["userStatus"] = adminInfo.userStatus;
     userInfoJson["userMemo"] = adminInfo.remark;
-    userInfoJson["phoneNumber"] = adminInfo.phone;
+    userInfoJson["email"] = adminInfo.email;
     reqBody["userInfo"] =userInfoJson;
 
     auto httpReply = sendHttpRequest("/HttpService/newAdministrator",reqBody);

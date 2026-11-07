@@ -231,7 +231,7 @@ DataCenter *DataCenter::getInstance()
         }
         else
         {
-            //通过手机号获取的单个管理员信息
+            //通过邮箱获取的单个管理员信息
             AdminInfo adminInfo;
             adminInfo.loadAdminInfo(adminJson["userInfo"].toObject());
             adminList->addAdminInfo(adminInfo);
@@ -467,19 +467,19 @@ DataCenter *DataCenter::getInstance()
         httpClient.delAttention(userId);
     }
 
-    void DataCenter::getAuthCodeAsync(const QString &phoneNum)
+    void DataCenter::getAuthCodeAsync(const QString &email)
     {
-        httpClient.getAuthCode(phoneNum);
+        httpClient.getAuthCode(email);
     }
 
-    void DataCenter::loginWithMessageAsync(const QString &phoneNum, const QString &authCode, const QString &authCodeId)
+    void DataCenter::loginWithEmailAsync(const QString &email, const QString &authCode, const QString &authCodeId)
     {
-        httpClient.loginWithMessage(phoneNum,authCode,authCodeId);
+        httpClient.loginWithEmail(email,authCode,authCodeId);
     }
 
-    void DataCenter::loginWithPasswordAsync(const QString &phoneNum, const QString &password)
+    void DataCenter::loginWithPasswordAsync(const QString &userName, const QString &password)
     {
-        httpClient.loginWithPassword(phoneNum,password);
+        httpClient.loginWithPassword(userName,password);
     }
 
     void DataCenter::loginWithSessionIdAsync()
@@ -522,9 +522,9 @@ DataCenter *DataCenter::getInstance()
         httpClient.putdownVideo(videoId);
     }
 
-    void DataCenter::getAdminByPhoneAsync(const QString &phoneNumber)
+    void DataCenter::getAdminInfoByEmailAsync(const QString &email)
     {
-        httpClient.getAdminByPhone(phoneNumber);
+        httpClient.getAdminInfoByEmail(email);
     }
 
     void DataCenter::getAdminListByStatusAsync(int pageIndex, UserStatus userStatus)
