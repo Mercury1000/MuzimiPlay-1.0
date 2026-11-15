@@ -1,0 +1,5 @@
+# 构建目录
+build/
+
+# 本地编译参数（环境相关）
+/compile_flags.txt
