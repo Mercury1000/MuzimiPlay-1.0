@@ -1,4 +1,5 @@
 #pragma once
+#include <exception>
 #include <string>
 
 namespace vp_error {
@@ -7,37 +8,36 @@ enum class VpError {
     INVALID_SESSION,
     UPLOAD_TO_FDFS_FAILED,
     DATABASE_OP_FAILED,
+    REDIS_OP_FAILED,
     FILE_NOT_FOUND,
-    DOWNLOAD_FROM_FDFS_FAILED
+    DOWNLOAD_FROM_FDFS_FAILED,
+    MQ_OP_FAILED,
+    USER_NOT_FOUND,
+    USER_STATISTIC_NOT_FOUND,
+    USER_IDENTIFY_ROLE_NOT_FOUND,
+    SESSION_INVALID,
+    SESSION_ALREADY_LOGIN,
+    SESSION_NOT_LOGIN,
+    SERVER_ERROR,
+    VERIFY_CODE_INVALID,
+    USER_NOT_ADMIN,
+    USER_PASSWORD_OR_USERNAME_ERROR,
+    PERMISSION_DENIED,
+    USER_ALREADY_FOLLOWED,
+    USER_NOT_FOLLOWED,
+    MAIL_CODE_ERROR,
+    USER_ALREADY_HAS_ADMIN_ROLE,
+    INVALID_FILE_DATA
 };
 
-inline std::string vp_error_to_string(VpError error) {
-    switch (error) {
-    case VpError::SUCCESS:
-        return "操作成功";
-    case VpError::INVALID_SESSION:
-        return "无效会话";
-    case VpError::UPLOAD_TO_FDFS_FAILED:
-        return "上传文件到FDFS失败";
-    case VpError::DATABASE_OP_FAILED:
-        return "数据库操作失败";
-    case VpError::FILE_NOT_FOUND:
-        return "文件不存在";
-    case VpError::DOWNLOAD_FROM_FDFS_FAILED:
-        return "从FDFS下载文件失败";
-    }
-    return "未知错误";
-}
+std::string vp_error_to_string(VpError error);
 
 class VpException : public std::exception {
     public:
-    VpException(VpError error) : _error(error), _msg(vp_error_to_string(error)) {}
-    inline const char *what() const noexcept override {
-        return _msg.c_str();
-    }
-    inline const int code() const noexcept {
-        return static_cast<int>(_error);
-    }
+    VpException(VpError error);
+    const char *what() const noexcept override;
+    const int code() const noexcept;
+    VpError error() const noexcept;
 
     private:
     VpError _error;

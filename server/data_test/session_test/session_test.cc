@@ -1,4 +1,5 @@
 #include <session.h>
+#include <common/error.h>
 
 int main() {
     ms_scaff::log::log_init();
@@ -6,23 +7,21 @@ int main() {
     const std::string url = "amqp://admin:123456@192.168.77.151:5672/";
     auto mq_client = ms_scaff::mq::MQFactory::create<ms_scaff::mq::MQClient>(url);
     // 2.实例化数据库操作对象
-    ms_scaff::odb::mysql_settings settings = {.host = "192.168.77.151", .passwd = "123456", .db = "vp_test", .connection_pool_size = 5};
+    ms_scaff::odb::mysql_settings settings = {.host = "192.168.77.151", .passwd = "123456", .db = "vptest", .connection_pool_size = 5};
 
     auto mql = ms_scaff::odb::DBFactory::mysql(settings);
     // 3. 实例化缓存操作对象
     ms_scaff::redis::redis_settings redis_settings = {.host = "192.168.77.151", .passwd = "123456", .connection_pool_size = 5};
     auto redis = ms_scaff::redis::RedisFactory::create(redis_settings);
     // 4. 实例化缓存同步操作对象
-    auto cache_sync = vp_data::CatheSyncFactory::create(mq_client, *redis);
+    auto cache_sync = vp_data::CacheSyncFactory::create(mq_client, *redis);
 
     try {
         // 5. 实例化SessionData对象进行功能测试
         {
             // odb::transaction mtx(mql->begin());
-            // auto &db = mtx.database();
             // auto rtx = redis->transaction(false, false);
-            // auto r = rtx.redis();
-            // vp_data::SessionData session_handler(db, r, cache_sync);
+            // vp_data::SessionData session_handler(mtx, rtx, cache_sync);
             // // 新增会话数据 (看看数据库中数据是否新增成功)
             // vp_data::Session session("session_id_2", "user_id_2");
             // session_handler.insert(session);
@@ -30,10 +29,8 @@ int main() {
         }
         {
             // odb::transaction mtx(mql->begin());
-            // auto &db = mtx.database();
             // auto rtx = redis->transaction(false, false);
-            // auto r = rtx.redis();
-            // vp_data::SessionData session_handler(db, r, cache_sync);
+            // vp_data::SessionData session_handler(mtx, rtx, cache_sync);
             // // 查询会话数据 (先看获取的数据是否正确,再看缓存中是否有数据)
             // auto session = session_handler.selectBySid("session_id_2");
             // if (session)
@@ -45,10 +42,8 @@ int main() {
         }
         {
             //   odb::transaction mtx(mql->begin());
-            //   auto &db = mtx.database();
             //   auto rtx = redis->transaction(false, false);
-            //   auto r = rtx.redis();
-            //   vp_data::SessionData session_handler(db, r, cache_sync);
+            //   vp_data::SessionData session_handler(mtx, rtx, cache_sync);
             //   auto session = session_handler.selectBySid("session_id_2");
             //   if (session) {
             //     session->set_user_id(odb::nullable<std::string>());
@@ -62,10 +57,8 @@ int main() {
         {
             // 删除会话数据 (通过会话ID删除)
             //   odb::transaction mtx(mql->begin());
-            //   auto &db = mtx.database();
             //   auto rtx = redis->transaction(false, false);
-            //   auto r = rtx.redis();
-            //   vp_data::SessionData session_handler(db, r, cache_sync);
+            //   vp_data::SessionData session_handler(mtx, rtx, cache_sync);
             //   session_handler.removeBySid("session_id_1");
             //   session_handler.removeBySid("session_id_2");
             //   mtx.commit();
@@ -73,17 +66,17 @@ int main() {
         {
             // 删除会话数据 (通过用户ID删除)
             odb::transaction mtx(mql->begin());
-            auto &db = mtx.database();
             auto rtx = redis->transaction(false, false);
-            auto r = rtx.redis();
-            vp_data::SessionData session_handler(db, r, cache_sync);
+            vp_data::SessionData session_handler(mtx, rtx, cache_sync);
             auto ss1 = session_handler.selectBySid("session_id_1");
             auto ss2 = session_handler.selectBySid("session_id_2");
             session_handler.removeByUid("user_id_2");
             mtx.commit();
         }
-    } catch (odb::exception &e) {
-        std::cout << "odb error: " << e.what() << std::endl;
+    } catch (const vp_error::VpException &e) {
+        std::cout << "vp error: " << e.what() << std::endl;
+    } catch (const std::exception &e) {
+        std::cout << "error: " << e.what() << std::endl;
     }
 
     std::cout << "回车退出程序" << std::endl;

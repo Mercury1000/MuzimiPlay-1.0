@@ -1,15 +1,15 @@
 #include <file.h>
+#include <common/error.h>
 
 int main() {
     // 1.创建数据库对象
-    ms_scaff::odb::mysql_settings settings = {.host = "192.168.77.151", .passwd = "123456", .db = "vp_test", .connection_pool_size = 5};
+    ms_scaff::odb::mysql_settings settings = {.host = "192.168.77.151", .passwd = "123456", .db = "vptest", .connection_pool_size = 5};
 
     auto handler = ms_scaff::odb::DBFactory::mysql(settings);
     try {
         odb::transaction tx(handler->begin());
-        auto &db = tx.database();
         // 2.实例化FileData对象
-        vp_data::FileData file_handler(db);
+        vp_data::FileData file_handler(tx);
         // 3.测试文件数据增删改查
         // vp_data::File file("file_id_001", "uploader_uid_001", "1024",
         // "/path/to/file", "video/mp4"); file_handler.insert(file); std::cout <<
@@ -34,8 +34,10 @@ int main() {
         // file_handler.update(*file);
         file_handler.remove("file_id_001");
         tx.commit();
-    } catch (odb::exception &e) {
-        std::cout << "odb error: " << e.what() << std::endl;
+    } catch (const vp_error::VpException &e) {
+        std::cout << "vp error: " << e.what() << std::endl;
+    } catch (const std::exception &e) {
+        std::cout << "error: " << e.what() << std::endl;
     }
 
     return 0;

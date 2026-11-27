@@ -1,19 +1,19 @@
-#include "cathe_sync.h"
+#include "cache_sync.h"
 #include <message.pb.h>
 #include <microservice_scaffold/log.h>
 
 namespace vp_data {
-CatheSync::CatheSync(ms_scaff::mq::MQClient::ptr &mq_client, sw::redis::Redis &redis) : _redis(redis) {
+CacheSync::CacheSync(ms_scaff::mq::MQClient::ptr &mq_client, sw::redis::Redis &redis) : _redis(redis) {
     ms_scaff::mq::declare_settings settings = {
-        .exchange_type = ms_scaff::mq::DELAYED, .exchange = "delete_cathe_exchange", .queue = "delete_cathe_queue", .binding_key = "delete_cathe_key", .delayed_ttl = 3000};
+        .exchange_type = ms_scaff::mq::DELAYED, .exchange = "delete_cache_exchange", .queue = "delete_cache_queue", .binding_key = "delete_cache_key", .delayed_ttl = 3000};
     _publisher = std::make_shared<ms_scaff::mq::Publisher>(mq_client, settings);
     _subscriber = std::make_shared<ms_scaff::mq::Subscriber>(mq_client, settings);
-    _subscriber->consume(std::bind(&CatheSync::onMessage, this, std::placeholders::_1, std::placeholders::_2));
+    _subscriber->consume(std::bind(&CacheSync::onMessage, this, std::placeholders::_1, std::placeholders::_2));
 }
 
-void CatheSync::syncCathe(const std::vector<std::string> &keys) {
+bool CacheSync::syncCache(const std::vector<std::string> &keys) {
     if (keys.empty()) {
-        return;
+        return false;
     }
     api_message::DeleteCacheMsg msg;
     auto rtx = _redis.transaction(false, false);
@@ -23,10 +23,10 @@ void CatheSync::syncCathe(const std::vector<std::string> &keys) {
         redis.del(key);
         msg.add_key(key);
     }
-    _publisher->publish(msg.SerializeAsString());
+    return _publisher->publish(msg.SerializeAsString());
 }
 
-void CatheSync::onMessage(const char *data, size_t len) {
+void CacheSync::onMessage(const char *data, size_t len) {
     // 1.解析消息
     api_message::DeleteCacheMsg msg;
     if (!msg.ParseFromArray(data, len)) {
