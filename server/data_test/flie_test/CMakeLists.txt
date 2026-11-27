@@ -1,9 +1,10 @@
 # 1. 声明cmake所需版本
 cmake_minimum_required(VERSION 3.1.3)
 # 2. 设置工程项目名称（内部会生成一系列的内置变量）
-project(file_test VERSION 1.0)
+project(test VERSION 1.0)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17")
 set(data_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../data)
+set(common_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../common)
 set(proto_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../proto)
 set(odb_files ${data_dir}/data.h)
 file(GLOB_RECURSE proto_files ${proto_dir}/*.proto)
@@ -46,12 +47,12 @@ add_custom_target(generate_code DEPENDS ${odb_outs} ${proto_outs})
 
 # 添加生成目标(可执行程序)
 file(GLOB_RECURSE data_files ${data_dir}/*.cc)
-set(main_file ${CMAKE_CURRENT_SOURCE_DIR}/file_test.cc)
-add_executable(${PROJECT_NAME} ${data_files} ${main_file} ${odb_srcs} ${proto_srcs})
+file(GLOB src_file ${CMAKE_CURRENT_SOURCE_DIR}/*.cc)
+add_executable(${PROJECT_NAME} ${data_files} ${src_file} ${common_dir}/error.cc ${odb_srcs} ${proto_srcs})
 add_dependencies(${PROJECT_NAME} generate_code)
 
 # 5. 头文件路径设置
-include_directories(${CMAKE_CURRENT_BINARY_DIR} ${data_dir})
+include_directories(${CMAKE_CURRENT_BINARY_DIR} ${data_dir} ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 # 6. 依赖检查（依赖库的查找以及链接选项的添加）
 find_package(microservice_scaffold REQUIRED)
 # 7. 设置链接库

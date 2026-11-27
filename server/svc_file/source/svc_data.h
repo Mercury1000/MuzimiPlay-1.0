@@ -1,5 +1,5 @@
 #pragma once
-#include "cathe_sync.h"
+#include "cache_sync.h"
 #include <file.h>
 #include <optional>
 #include <session.h>
@@ -18,6 +18,6 @@ class SvcData {
     private:
     std::shared_ptr<odb::database> _mql;
     std::shared_ptr<sw::redis::Redis> _redis;
-    vp_data::CatheSync::ptr _cathe_sync;
+    vp_data::CacheSync::ptr _cache_sync;
 };
 } // namespace svc_file

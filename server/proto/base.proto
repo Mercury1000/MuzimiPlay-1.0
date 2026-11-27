@@ -14,7 +14,7 @@ message UserInfo {
     optional int64 followedCount = 8;
     optional int64 followerCount = 9;
     optional int32 userStatus = 10;
-    optional int32 isFollowing = 11;
+    optional bool isFollowing = 11;
     optional string userMemo = 12;
     optional string userCTime = 13;
     optional string avatarFileId = 14;

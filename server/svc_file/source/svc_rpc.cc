@@ -26,6 +26,9 @@ void FileServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
             throw vp_error::VpException(vp_error::VpError::INVALID_SESSION);
         }
         // 3. 将文件数据上传到Fdfs文件服务器，并获取Fdfs文件id作为存储路径Path
+        if (file_data.empty()) {
+            throw vp_error::VpException(vp_error::VpError::INVALID_FILE_DATA);
+        }
         size_t file_size = file_data.size();
         auto p_file_path = ms_scaff::fdfs::FDFSClient::upload_from_buff(file_data);
         if (!p_file_path) {
@@ -112,6 +115,9 @@ void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
             throw vp_error::VpException(vp_error::VpError::INVALID_SESSION);
         }
         // 3. 将文件数据上传到Fdfs文件服务器，并获取Fdfs文件id作为存储路径Path
+        if (file_data.empty()) {
+            throw vp_error::VpException(vp_error::VpError::INVALID_FILE_DATA);
+        }
         size_t file_size = file_data.size();
         auto p_file_path = ms_scaff::fdfs::FDFSClient::upload_from_buff(file_data);
         if (!p_file_path) {
