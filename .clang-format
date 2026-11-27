@@ -1,0 +1,12 @@
+---
+Language: Cpp
+# 4 空格缩进（与编辑器设置一致），关闭自动折行
+BasedOnStyle: LLVM
+IndentWidth: 4
+AccessModifierOffset: 0
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+AllowShortFunctionsOnASingleLine: Empty
+SortIncludes: Never
+...

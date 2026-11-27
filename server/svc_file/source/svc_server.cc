@@ -42,8 +42,20 @@ FileServerBuilder &FileServerBuilder::withFdfsSettings(const ms_scaff::fdfs::fdf
     _fdfs_settings = fdfs_settings;
     return *this;
 }
-FileServerBuilder &FileServerBuilder::withDeclareSettings(const ms_scaff::mq::declare_settings &declare_settings) {
-    _declare_settings = declare_settings;
+FileServerBuilder &FileServerBuilder::withDeclareSettings(const std::string &delete_queue_info_jsonStr) {
+    auto delete_queue_info = ms_scaff::util::JSON::deserialize(delete_queue_info_jsonStr);
+    if (!delete_queue_info || !delete_queue_info->isObject()) {
+        ERR("delete_queue_info 格式错误");
+        abort();
+    }
+    const Json::Value &queue_info = *delete_queue_info;
+    _declare_settings = {
+        .exchange_type = queue_info["type"].asString(),
+        .exchange = queue_info["exchange"].asString(),
+        .queue = queue_info["queue"].asString(),
+        .binding_key = queue_info["binding_key"].asString(),
+        .delayed_ttl = queue_info["delayed_ttl"].asInt(),
+    };
     return *this;
 }
 

@@ -3,7 +3,7 @@
 #include <microservice_scaffold/redis.h>
 #include <microservice_scaffold/mq.h>
 #include <microservice_scaffold/log.h>
-#include "cathe_sync.h"
+#include "cache_sync.h"
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -11,9 +11,7 @@ namespace vp_data {
 class SessionData {
     public:
     using ptr = std::shared_ptr<SessionData>;
-    // db是由database操作句柄创建的事务对象构造的db对象
-    // redis是由redis操作句柄创建的事务对象构造的redis对象
-    SessionData(odb::database &db, sw::redis::Redis &redis, CatheSync::ptr cathe_sync);
+    SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync);
     // 1. 向数据库新增会话
     void insert(Session &session);
     // 2. 更新数据库会话，并删除会话缓存，发布更新消息
@@ -46,16 +44,18 @@ class SessionData {
     // 9. 发布会话延迟删除消息
     void publishDeleteMessage(const std::vector<std::string> &session_ids);
     // 10. 通过会话获取缓存Key
-    std::string getCatheKey(const std::string &session_id);
+    std::string getCacheKey(const std::string &session_id) const;
 
     private:
-    static const std::string _cathe_prefix;
-    static const int _cathe_expire;
+    static const std::string _cache_prefix;
+    static const int _cache_expire;
     static const std::string _field_session_id;
     static const std::string _field_user_id;
 
+    odb::transaction &_mtx;
+    sw::redis::Transaction &_rtx;
     odb::database &_db;
-    sw::redis::Redis &_redis;
-    CatheSync::ptr _cathe_sync;
+    sw::redis::Redis _redis;
+    CacheSync::ptr _cache_sync;
 };
 } // namespace vp_data

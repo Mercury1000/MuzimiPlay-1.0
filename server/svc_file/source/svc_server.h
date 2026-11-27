@@ -45,7 +45,7 @@ class FileServerBuilder {
     FileServerBuilder &withMysqlSettings(const ms_scaff::odb::mysql_settings &mysql_settings);
     FileServerBuilder &withRedisSettings(const ms_scaff::redis::redis_settings &redis_settings);
     FileServerBuilder &withFdfsSettings(const ms_scaff::fdfs::fdfs_settings &fdfs_settings);
-    FileServerBuilder &withDeclareSettings(const ms_scaff::mq::declare_settings &declare_settings);
+    FileServerBuilder &withDeclareSettings(const std::string &declare_queue_info_jsonStr);
     FileServer::ptr build();
 
     private:

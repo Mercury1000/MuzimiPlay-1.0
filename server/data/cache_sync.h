@@ -9,11 +9,11 @@
 #include <microservice_scaffold/redis.h>
 
 namespace vp_data {
-class CatheSync {
+class CacheSync {
     public:
-    using ptr = std::shared_ptr<CatheSync>;
-    CatheSync(ms_scaff::mq::MQClient::ptr &mq_client, sw::redis::Redis &redis);
-    void syncCathe(const std::vector<std::string> &keys);
+    using ptr = std::shared_ptr<CacheSync>;
+    CacheSync(ms_scaff::mq::MQClient::ptr &mq_client, sw::redis::Redis &redis);
+    bool syncCache(const std::vector<std::string> &keys);
 
     private:
     void onMessage(const char *data, size_t len); // 收到消息的回调函数
@@ -23,10 +23,11 @@ class CatheSync {
     ms_scaff::mq::Subscriber::ptr _subscriber;
 };
 
-class CatheSyncFactory {
+class CacheSyncFactory {
     public:
-    template <typename... Args> static CatheSync::ptr create(Args &&...args) {
-        return std::make_shared<CatheSync>(std::forward<Args>(args)...);
+    template <typename... Args>
+    static CacheSync::ptr create(Args &&...args) {
+        return std::make_shared<CacheSync>(std::forward<Args>(args)...);
     }
 };
 } // namespace vp_data
