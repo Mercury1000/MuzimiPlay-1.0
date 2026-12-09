@@ -3,7 +3,7 @@
 namespace vp_data {
 const std::string PermissionRoleData::_cache_prefix = "permission_role_";
 
-PermissionRoleData::PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync)
+PermissionRoleData::PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {
 }
 void PermissionRoleData::insert(const std::string &url, RoleType role) {
@@ -28,10 +28,7 @@ void PermissionRoleData::remove(const std::string &url, RoleType role) {
         // 删除缓存
         removeFromCache(url);
         // 同步缓存
-        bool ret = _cache_sync->syncCache({getCacheKey(url)});
-        if (!ret) {
-            throw vp_error::VpException(vp_error::VpError::MQ_OP_FAILED);
-        }
+        _cache_sync->sync(getCacheKey(url));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -42,10 +39,7 @@ void PermissionRoleData::remove(const std::string &url) {
         // 删除缓存
         removeFromCache(url);
         // 同步缓存
-        bool ret = _cache_sync->syncCache({getCacheKey(url)});
-        if (!ret) {
-            throw vp_error::VpException(vp_error::VpError::MQ_OP_FAILED);
-        }
+        _cache_sync->sync(getCacheKey(url));
     } catch (const vp_error::VpException &e) {
         throw e;
     }

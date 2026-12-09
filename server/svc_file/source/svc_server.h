@@ -44,8 +44,9 @@ class FileServerBuilder {
     FileServerBuilder &withRegistrySettings(const registry_settings &registry_settings);
     FileServerBuilder &withMysqlSettings(const ms_scaff::odb::mysql_settings &mysql_settings);
     FileServerBuilder &withRedisSettings(const ms_scaff::redis::redis_settings &redis_settings);
+    FileServerBuilder &withDeleteCacheDeclareSettings(const std::string &delete_cache_queue_info_jsonStr);
     FileServerBuilder &withFdfsSettings(const ms_scaff::fdfs::fdfs_settings &fdfs_settings);
-    FileServerBuilder &withDeclareSettings(const std::string &declare_queue_info_jsonStr);
+    FileServerBuilder &withDelFileDeclareSettings(const std::string &del_file_queue_info_jsonStr);
     FileServer::ptr build();
 
     private:
@@ -54,8 +55,9 @@ class FileServerBuilder {
     registry_settings _registry_settings;
     ms_scaff::odb::mysql_settings _mysql_settings;
     ms_scaff::redis::redis_settings _redis_settings;
+    ms_scaff::mq::declare_settings _delete_cache_declare_settings;
     ms_scaff::fdfs::fdfs_settings _fdfs_settings;
-    ms_scaff::mq::declare_settings _declare_settings;
+    ms_scaff::mq::declare_settings _del_file_declare_settings;
 };
 
 } // namespace svc_file

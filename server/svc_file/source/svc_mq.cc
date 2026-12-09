@@ -25,15 +25,21 @@ void FileRemoveMq::callback(const char *data, size_t len) {
     // 2.根据文件路径通过fdfs删除文件
     // 3.删除文件元信息
     for (int i = 0; i < msg.file_id_size(); i++) {
-        auto file = _svc_data->getFileMeta(msg.file_id(i));
-        if (!file) {
-            ERR("文件{}元信息不存在", msg.file_id(i));
-            continue;
+        try {
+            auto file = _svc_data->getFileMeta(msg.file_id(i));
+            if (!file) {
+                ERR("文件{}元信息不存在", msg.file_id(i));
+                continue;
+            }
+            auto path = file->path();
+            ms_scaff::fdfs::FDFSClient::remove(path);
+            _svc_data->removeFileMeta(msg.file_id(i));
+            INF("文件删除成功:{}-{}", msg.file_id(i), path);
+        } catch (const vp_error::VpException &e) {
+            ERR("删除文件{}失败: {}", msg.file_id(i), e.what());
+        } catch (const std::exception &e) {
+            ERR("删除文件{}失败: {}", msg.file_id(i), e.what());
         }
-        auto path = file->path();
-        ms_scaff::fdfs::FDFSClient::remove(path);
-        _svc_data->removeFileMeta(msg.file_id(i));
-        INF("文件删除成功:{}-{}", msg.file_id(i), path);
     }
 }
 

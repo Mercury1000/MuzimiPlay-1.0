@@ -5,7 +5,7 @@
 namespace vp_data {
 const std::string UserIdentifyRoleData::_cache_prefix = "user_identify_role_";
 const int UserIdentifyRoleData::_cache_expire = 3600;
-UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync)
+UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {
 }
 // 1. 新增用户身份角色关系
@@ -15,9 +15,7 @@ void UserIdentifyRoleData::insert(const std::string &uid, IdentifyType itype, Ro
         // 删除缓存
         removeFromCache(uid);
         // 同步缓存
-        if (!_cache_sync->syncCache({getCacheKey(uid)})) {
-            throw vp_error::VpException(vp_error::VpError::MQ_OP_FAILED);
-        }
+        _cache_sync->sync(getCacheKey(uid));
     } catch (const vp_error::VpException &e) {
         throw e;
     }

@@ -14,6 +14,7 @@ void FileServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
                                   ::api_message::UploadImageRsp *response,
                                   ::google::protobuf::Closure *done) {
     brpc::ClosureGuard guard(done);
+    vp_error::VpError code = vp_error::VpError::SUCCESS;
     // 1.解析请求： 请求ID 、会话ID 、文件数据、文件mime
     const std::string &request_id = request->requestid();
     const std::string &session_id = request->sessionid();
@@ -47,17 +48,20 @@ void FileServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
             throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
         }
         // 5. 返回成功响应: 文件ID
-        response->set_requestid(request_id);
-        response->set_errorcode(0);
-        response->set_errormsg("图像文件上传成功");
         auto *result = response->mutable_result();
         result->set_fileid(file_id);
     } catch (vp_error::VpException &e) {
-        response->set_errorcode(e.code());
-        response->set_errormsg(e.what());
-        response->set_requestid(request_id);
-        return;
+        ERR("图像文件上传处理失败：{}-{}", request_id, e.what());
+        code = e.error();
+    } catch (std::exception &e) {
+        ERR("图像文件上传处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
+    response->set_errorcode((int)code);
+    response->set_errormsg(vp_error_to_string(code));
+    response->set_requestid(request_id);
+    if (code == vp_error::VpError::SUCCESS)
+        DBG("图像文件上传处理成功：{}", request_id);
 }
 
 void FileServiceImpl::downloadPhoto(::google::protobuf::RpcController *controller,
@@ -65,6 +69,7 @@ void FileServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
                                     ::api_message::DownloadImageRsp *response,
                                     ::google::protobuf::Closure *done) {
     brpc::ClosureGuard guard(done);
+    vp_error::VpError code = vp_error::VpError::SUCCESS;
     // 1. 解析请求： 请求ID 、文件ID
     const std::string &request_id = request->requestid();
     const std::string &file_id = request->fileid();
@@ -82,20 +87,23 @@ void FileServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
             throw vp_error::VpException(vp_error::VpError::DOWNLOAD_FROM_FDFS_FAILED);
         }
         // 4. 返回成功响应: 文件数据
-        response->set_requestid(request_id);
-        response->set_errorcode(0);
-        response->set_errormsg("图像文件下载成功");
         auto *result = response->mutable_result();
         result->set_filedata(file_data);
         result->set_filemime(p_file_meta->mime());
         result->set_filesize(p_file_meta->size());
         result->set_uploader(p_file_meta->uploader_uid());
     } catch (vp_error::VpException &e) {
-        response->set_errorcode(e.code());
-        response->set_errormsg(e.what());
-        response->set_requestid(request_id);
-        return;
+        ERR("文件下载处理失败：{}-{}", request_id, e.what());
+        code = e.error();
+    } catch (std::exception &e) {
+        ERR("文件下载处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
+    response->set_errorcode((int)code);
+    response->set_errormsg(vp_error_to_string(code));
+    response->set_requestid(request_id);
+    if (code == vp_error::VpError::SUCCESS)
+        DBG("文件下载处理成功：{}", request_id);
 }
 
 void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
@@ -103,6 +111,7 @@ void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
                                   ::api_message::UploadVideoRsp *response,
                                   ::google::protobuf::Closure *done) {
     brpc::ClosureGuard guard(done);
+    vp_error::VpError code = vp_error::VpError::SUCCESS;
     // 1.解析请求： 请求ID 、会话ID 、文件数据、文件mime
     const std::string &request_id = request->requestid();
     const std::string &session_id = request->sessionid();
@@ -136,17 +145,20 @@ void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
             throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
         }
         // 5. 返回成功响应: 文件ID
-        response->set_requestid(request_id);
-        response->set_errorcode(0);
-        response->set_errormsg("视频文件上传成功");
         auto *result = response->mutable_result();
         result->set_fileid(file_id);
     } catch (vp_error::VpException &e) {
-        response->set_errorcode(e.code());
-        response->set_errormsg(e.what());
-        response->set_requestid(request_id);
-        return;
+        ERR("视频文件上传处理失败：{}-{}", request_id, e.what());
+        code = e.error();
+    } catch (std::exception &e) {
+        ERR("视频文件上传处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
+    response->set_errorcode((int)code);
+    response->set_errormsg(vp_error_to_string(code));
+    response->set_requestid(request_id);
+    if (code == vp_error::VpError::SUCCESS)
+        DBG("视频文件上传处理成功：{}", request_id);
 }
 
 void FileServiceImpl::downloadVideo(::google::protobuf::RpcController *controller,
@@ -154,6 +166,7 @@ void FileServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
                                     ::api_message::DownloadVideoRsp *response,
                                     ::google::protobuf::Closure *done) {
     brpc::ClosureGuard guard(done);
+    vp_error::VpError code = vp_error::VpError::SUCCESS;
     // 1. 解析请求： 请求ID 、文件ID
     const std::string &request_id = request->requestid();
     const std::string &file_id = request->fileid();
@@ -171,20 +184,23 @@ void FileServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
             throw vp_error::VpException(vp_error::VpError::DOWNLOAD_FROM_FDFS_FAILED);
         }
         // 4. 返回成功响应: 文件数据
-        response->set_requestid(request_id);
-        response->set_errorcode(0);
-        response->set_errormsg("图像文件下载成功");
         auto *result = response->mutable_result();
         result->set_filedata(file_data);
         result->set_filemime(p_file_meta->mime());
         result->set_filesize(p_file_meta->size());
         result->set_uploader(p_file_meta->uploader_uid());
     } catch (vp_error::VpException &e) {
-        response->set_errorcode(e.code());
-        response->set_errormsg(e.what());
-        response->set_requestid(request_id);
-        return;
+        ERR("文件下载处理失败：{}-{}", request_id, e.what());
+        code = e.error();
+    } catch (std::exception &e) {
+        ERR("文件下载处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
+    response->set_errorcode((int)code);
+    response->set_errormsg(vp_error_to_string(code));
+    response->set_requestid(request_id);
+    if (code == vp_error::VpError::SUCCESS)
+        DBG("文件下载处理成功：{}", request_id);
 }
 
 } // namespace svc_file

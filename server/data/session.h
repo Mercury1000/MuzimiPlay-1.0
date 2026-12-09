@@ -3,7 +3,7 @@
 #include <microservice_scaffold/redis.h>
 #include <microservice_scaffold/mq.h>
 #include <microservice_scaffold/log.h>
-#include "cache_sync.h"
+#include <common/sync.h>
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -11,7 +11,7 @@ namespace vp_data {
 class SessionData {
     public:
     using ptr = std::shared_ptr<SessionData>;
-    SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync);
+    SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
     // 1. 向数据库新增会话
     void insert(Session &session);
     // 2. 更新数据库会话，并删除会话缓存，发布更新消息
@@ -41,9 +41,7 @@ class SessionData {
     Session::ptr selectFromRedis(const std::string &session_id);
     // 8. 通过会话ID删除缓存会话
     void removeFromRedis(const std::string &session_id);
-    // 9. 发布会话延迟删除消息
-    void publishDeleteMessage(const std::vector<std::string> &session_ids);
-    // 10. 通过会话获取缓存Key
+    // 9. 通过会话获取缓存Key
     std::string getCacheKey(const std::string &session_id) const;
 
     private:
@@ -56,6 +54,6 @@ class SessionData {
     sw::redis::Transaction &_rtx;
     odb::database &_db;
     sw::redis::Redis _redis;
-    CacheSync::ptr _cache_sync;
+    vp_sync::CacheSync::ptr _cache_sync;
 };
 } // namespace vp_data
