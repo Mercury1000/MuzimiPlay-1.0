@@ -1,0 +1,174 @@
+#include "video_count.h"
+
+namespace vp_data {
+const std::string VideoCountData::_cache_prefix = "video_count_";
+const std::string VideoCountData::_key_play_count = "playCount";
+const std::string VideoCountData::_key_like_count = "likeCount";
+
+VideoCountData::VideoCountData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
+    : _mtx(mtx), _rtx(rtx), _db(mtx.database()), _redis(rtx.redis()), _cache_sync(cache_sync) {
+}
+
+VideoCount::ptr VideoCountData::getCount(const std::string &vid) {
+    try {
+        VideoCount::ptr count = getCountFromCache(vid);
+        if (count)
+            return count;
+
+        count = getCountFromDb(vid);
+        insertCountToCache(vid, count);
+        return count;
+    } catch (const vp_error::VpException &e) {
+        throw e;
+    }
+}
+void VideoCountData::updateVideoPlayCount(const std::string &vid, int count) {
+    try {
+        updateVideoPlayCountToCache(vid, count);
+    } catch (const vp_error::VpException &e) {
+        throw e;
+    }
+}
+void VideoCountData::updateVideoLikeCount(const std::string &vid, int count) {
+    try {
+        updateVideoLikeCountToCache(vid, count);
+    } catch (const vp_error::VpException &e) {
+        throw e;
+    }
+}
+
+VideoCount::ptr VideoCountData::getCountFromDb(const std::string &vid) {
+    try {
+        VideoCount::ptr videoCount = std::make_shared<VideoCount>();
+        typedef odb::query<VideoPlayCount> playQuery;
+        auto play_res(_db.query_one<VideoPlayCount>(playQuery::video_id == vid));
+        if (play_res)
+            videoCount->play_count = play_res->count;
+
+        typedef odb::query<VideoLikeCount> likeQuery;
+        auto like_res(_db.query_one<VideoLikeCount>(likeQuery::video_id == vid));
+        if (like_res)
+            videoCount->like_count = like_res->count;
+
+        return videoCount;
+    } catch (const odb::exception &e) {
+        ERR("从数据库获取视频统计信息失败: {}", e.what());
+        throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+    }
+}
+VideoCount::ptr VideoCountData::getCountFromCache(const std::string &vid) {
+    try {
+        std::string cache_key = getCacheKey(vid);
+        std::unordered_map<std::string, std::string> data;
+        _redis.hgetall(cache_key, std::inserter(data, data.end()));
+        if (data.empty())
+            return nullptr;
+
+        size_t play_count = std::stoi(data[_key_play_count]);
+        size_t like_count = std::stoi(data[_key_like_count]);
+
+        VideoCount::ptr videoCount = std::make_shared<VideoCount>();
+        videoCount->play_count = play_count;
+        videoCount->like_count = like_count;
+        return videoCount;
+    } catch (const sw::redis::Error &e) {
+        ERR("从缓存获取视频统计信息失败: {}", e.what());
+        throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
+    }
+}
+void VideoCountData::insertCountToCache(const std::string &vid, VideoCount::ptr &count) {
+    try {
+        std::string cache_key = getCacheKey(vid);
+        std::unordered_map<std::string, std::string> data;
+        data[_key_play_count] = std::to_string(count->play_count);
+        data[_key_like_count] = std::to_string(count->like_count);
+        _redis.hmset(cache_key, data.begin(), data.end());
+    } catch (const sw::redis::Error &e) {
+        ERR("新增视频统计信息到缓存失败: {}", e.what());
+    }
+}
+void VideoCountData::removeCountFromCache(const std::string &vid) {
+    try {
+        _redis.del(getCacheKey(vid));
+    } catch (const sw::redis::Error &e) {
+        ERR("从缓存删除视频统计信息失败: {}", e.what());
+    }
+}
+
+void VideoCountData::updateVideoPlayCountToCache(const std::string &vid, int count) {
+    auto cache_key = getCacheKey(vid);
+    while (true) {
+        try {
+            _redis.watch(cache_key);
+            if (!_redis.exists(cache_key)) {
+                // 如果缓存不存在，从数据库加载数据到缓存，然后再执行事务
+                auto video_count = getCountFromDb(vid);
+                if (video_count == nullptr) {
+                    ERR("从数据库获取视频统计信息失败: {}", vid);
+                    throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+                }
+                video_count->play_count += count;
+                std::unordered_map<std::string, std::string> data;
+                data[_key_play_count] = std::to_string(video_count->play_count);
+                data[_key_like_count] = std::to_string(video_count->like_count);
+                _rtx.hmset(cache_key, data.begin(), data.end()).exec();
+                // 添加缓存数据后，需要发布延迟同步消息，通知更新数据库数据
+                _cache_sync->sync(vid);
+            } else {
+                // 如果缓存存在，直接执行事务
+                _rtx.hincrby(cache_key, _key_play_count, count).exec();
+            }
+
+            break; // 事务执行成功,跳出循环
+        } catch (const sw::redis::WatchError &e) {
+            // 事务执行失败，原因有很多，当前最可能的原因：key值发生了改变
+            ERR("向缓存事务执行更新视频播放次数时，key值监控异常：{}", e.what());
+            // 继续循环,重新执行事务
+            continue;
+        } catch (const sw::redis::Error &e) {
+            ERR("更新视频播放次数到缓存失败：{}:{}", vid, e.what());
+            throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
+        }
+    }
+}
+void VideoCountData::updateVideoLikeCountToCache(const std::string &vid, int count) {
+    auto cache_key = getCacheKey(vid);
+    while (true) {
+        try {
+            _redis.watch(cache_key);
+            if (!_redis.exists(cache_key)) {
+                // 如果缓存不存在，从数据库加载数据到缓存，然后再执行事务
+                auto video_count = getCountFromDb(vid);
+                if (video_count == nullptr) {
+                    ERR("从数据库获取视频统计信息失败: {}", vid);
+                    throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+                }
+                video_count->like_count += count;
+                std::unordered_map<std::string, std::string> data;
+                data[_key_play_count] = std::to_string(video_count->play_count);
+                data[_key_like_count] = std::to_string(video_count->like_count);
+                _rtx.hmset(cache_key, data.begin(), data.end()).exec();
+                // 添加缓存数据后，需要发布延迟同步消息，通知更新数据库数据
+                _cache_sync->sync(vid);
+            } else {
+                // 如果缓存存在，直接执行事务
+                _rtx.hincrby(cache_key, _key_like_count, count).exec();
+            }
+            break; // 事务执行成功,跳出循环
+        } catch (const sw::redis::WatchError &e) {
+            // 事务执行失败，原因有很多，当前最可能的原因：key值发生了改变
+            ERR("向缓存事务执行更新视频点赞信息时，key值监控异常：{}", e.what());
+            // 继续循环,重新执行事务
+            continue;
+        } catch (const sw::redis::Error &e) {
+            ERR("更新视频点赞信息到缓存失败：{}:{}", vid, e.what());
+            throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
+        }
+    }
+}
+
+std::string VideoCountData::getCacheKey(const std::string &vid) {
+    return _cache_prefix + vid;
+}
+
+} // namespace vp_data

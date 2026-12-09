@@ -6,6 +6,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17")
 set(data_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../data)
 set(common_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../common)
 set(proto_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../proto)
+set(svc_user_dir ${CMAKE_CURRENT_SOURCE_DIR}/../../svc_user)
 set(odb_files ${data_dir}/data.h)
 file(GLOB_RECURSE proto_files ${proto_dir}/*.proto)
 
@@ -48,7 +49,7 @@ add_custom_target(generate_code DEPENDS ${odb_outs} ${proto_outs})
 # 添加生成目标(可执行程序)
 file(GLOB_RECURSE data_files ${data_dir}/*.cc)
 file(GLOB src_file ${CMAKE_CURRENT_SOURCE_DIR}/*.cc)
-add_executable(${PROJECT_NAME} ${data_files} ${src_file} ${common_dir}/error.cc ${odb_srcs} ${proto_srcs})
+add_executable(${PROJECT_NAME} ${data_files} ${src_file} ${common_dir}/error.cc ${svc_user_dir}/source/svc_sync.cc ${odb_srcs} ${proto_srcs})
 add_dependencies(${PROJECT_NAME} generate_code)
 
 # 5. 头文件路径设置

@@ -7,7 +7,7 @@ const std::string SessionData::_cache_prefix = "_vp_session_";
 const int SessionData::_cache_expire = 3600;
 const std::string SessionData::_field_session_id = "sessionId";
 const std::string SessionData::_field_user_id = "userId";
-SessionData::SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync)
+SessionData::SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {}
 
 void SessionData::insert(Session &session) {
@@ -28,7 +28,7 @@ void SessionData::update(Session &session) {
         }
         ss->set_user_id(session.user_id());
         updateToDb(*ss);
-        _cache_sync->syncCache({getCacheKey(session.session_id())});
+        _cache_sync->sync(getCacheKey(session.session_id()));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -37,7 +37,7 @@ void SessionData::update(Session &session) {
 void SessionData::removeBySid(const std::string &session_id) {
     try {
         removeBySidFromDb(session_id);
-        _cache_sync->syncCache({getCacheKey(session_id)});
+        _cache_sync->sync(getCacheKey(session_id));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -50,17 +50,15 @@ void SessionData::removeByUid(const std::string &user_id) {
         if (list.empty())
             return;
 
-        // 2.删除所有会话缓存
-        std::vector<std::string> session_ids;
+        // 2.删除数据库会话
+        removeByUidFromDb(user_id);
+
+        // 3.删除所有会话缓存
         for (const auto &session : list) {
             DBG("删除用户 {} 原有会话：{}", user_id, session->session_id());
-            removeFromRedis(session->session_id());
-            session_ids.push_back(session->session_id());
+            _cache_sync->sync(getCacheKey(session->session_id()));
         }
-        // 3.发布删除消息
-        publishDeleteMessage(session_ids);
-        // 4.删除数据库会话
-        removeByUidFromDb(user_id);
+
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -193,16 +191,4 @@ Session::ptr SessionData::selectFromRedis(const std::string &session_id) {
     }
 }
 
-void SessionData::publishDeleteMessage(const std::vector<std::string> &session_ids) {
-    // 1.构造消息
-    api_message::DeleteCacheMsg msg;
-    std::vector<std::string> keys;
-    for (const auto &session_id : session_ids) {
-        std::string key = getCacheKey(session_id);
-        msg.add_key(key);
-        keys.push_back(key);
-    }
-    // 2.发布消息
-    _cache_sync->syncCache(keys);
-}
 } // namespace vp_data

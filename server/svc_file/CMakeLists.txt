@@ -8,11 +8,13 @@ set(data_dir ${CMAKE_CURRENT_SOURCE_DIR}/../data)
 set(proto_dir ${CMAKE_CURRENT_SOURCE_DIR}/../proto)
 set(comm_dir ${CMAKE_CURRENT_SOURCE_DIR}/../common)
 # 3. 添加生成目标（可执行程序）
-file(GLOB_RECURSE src_files ${CMAKE_CURRENT_SOURCE_DIR}/source/*.cc)
+file(GLOB_RECURSE src_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/source/*.cc)
 add_executable(${PROJECT_NAME} ${src_files})
 
-file(GLOB_RECURSE client_files ${CMAKE_CURRENT_SOURCE_DIR}/client/*.cc)
+file(GLOB_RECURSE client_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/client/*.cc)
 add_executable(file_client ${client_files})
+add_dependencies(file_client generate_code)
+add_dependencies(${PROJECT_NAME} generate_code)
 target_link_libraries(file_client PRIVATE microservice_scaffold::microservice_scaffold videoplayer)
 
 # 5. 头文件路径设置

@@ -6,10 +6,11 @@ namespace svc_user {
 
 SvcData::SvcData(const ms_scaff::odb::mysql_settings &ms,
                  const ms_scaff::redis::redis_settings &rs,
-                 ms_scaff::mq::MQClient::ptr &mq_client)
+                 ms_scaff::mq::MQClient::ptr &mq_client,
+                 const ms_scaff::mq::declare_settings &settings)
     : _mql(ms_scaff::odb::DBFactory::mysql(ms)),
       _redis(ms_scaff::redis::RedisFactory::create(rs)),
-      _cache_sync(vp_data::CacheSyncFactory::create(mq_client, *_redis)) {}
+      _cache_sync(std::make_shared<CacheDelete>(mq_client, *_redis, settings)) {}
 
 // 临时登录：生成会话id，向数据库新增临时会话信息
 std::string SvcData::tempLogin() {

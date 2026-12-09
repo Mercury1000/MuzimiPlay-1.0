@@ -23,6 +23,9 @@ void UserServiceImpl::tempLogin(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("临时登录处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("临时登录处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -47,6 +50,9 @@ void UserServiceImpl::sessionLogin(::google::protobuf::RpcController *controller
     } catch (vp_error::VpException &e) {
         ERR("会话登录处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("会话登录处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -80,6 +86,9 @@ void UserServiceImpl::getCode(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("获取验证码处理失败：{}-{}-{}", email, request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("获取验证码处理失败：{}-{}-{}", email, request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -107,6 +116,9 @@ void UserServiceImpl::vcodeLogin(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("验证码登录处理失败：{}-{}-{}", email, request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("验证码登录处理失败：{}-{}-{}", email, request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -131,6 +143,9 @@ void UserServiceImpl::passwdLogin(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("密码登录处理失败：{}-{}-{}", username, request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("密码登录处理失败：{}-{}-{}", username, request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -155,6 +170,9 @@ void UserServiceImpl::logout(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("退出登录处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("退出登录处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -188,6 +206,9 @@ void UserServiceImpl::setAvatar(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("设置头像处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("设置头像处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -210,6 +231,9 @@ void UserServiceImpl::setNickname(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("设置昵称处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("设置昵称处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -232,6 +256,9 @@ void UserServiceImpl::setPassword(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("设置密码处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("设置密码处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -255,6 +282,9 @@ void UserServiceImpl::setStatus(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("设置用户状态处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("设置用户状态处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -301,6 +331,9 @@ void UserServiceImpl::getUserInfo(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("获取用户信息处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("获取用户信息处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -323,6 +356,9 @@ void UserServiceImpl::newAttention(::google::protobuf::RpcController *controller
     } catch (vp_error::VpException &e) {
         ERR("关注处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("关注处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -345,6 +381,9 @@ void UserServiceImpl::delAttention(::google::protobuf::RpcController *controller
     } catch (vp_error::VpException &e) {
         ERR("取消关注处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("取消关注处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -367,6 +406,9 @@ void UserServiceImpl::newAdministrator(::google::protobuf::RpcController *contro
     } catch (vp_error::VpException &e) {
         ERR("添加管理员处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("添加管理员处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -389,6 +431,9 @@ void UserServiceImpl::delAdministrator(::google::protobuf::RpcController *contro
     } catch (vp_error::VpException &e) {
         ERR("删除管理员处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("删除管理员处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -411,6 +456,9 @@ void UserServiceImpl::setAdministrator(::google::protobuf::RpcController *contro
     } catch (vp_error::VpException &e) {
         ERR("编辑管理员处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("编辑管理员处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -444,6 +492,9 @@ void UserServiceImpl::getAdminByEmail(::google::protobuf::RpcController *control
     } catch (vp_error::VpException &e) {
         ERR("通过邮箱获取管理员处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("通过邮箱获取管理员处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));
@@ -482,6 +533,9 @@ void UserServiceImpl::getAdminListByStatus(::google::protobuf::RpcController *co
     } catch (vp_error::VpException &e) {
         ERR("通过状态获取管理员列表处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("通过状态获取管理员列表处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));

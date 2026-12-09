@@ -14,7 +14,7 @@ const std::string UserData::_key_avatar = "avatarFileId";
 const std::string UserData::_key_status = "userStatus";
 const std::string UserData::_key_remark = "userMemo";
 const std::string UserData::_key_reg_time = "userCTime";
-UserData::UserData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync)
+UserData::UserData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {}
 
 // 新增用户信息（用户ID，邮箱）
@@ -76,16 +76,16 @@ User::ptr UserData::getUser(const std::string &uid) {
     }
 }
 // 根据用户ID获取用户信息列表（注：用于视频列表获取的时候）
-std::vector<User::ptr> UserData::getListById(
+std::unordered_map<std::string, User::ptr> UserData::getListById(
     const std::unordered_set<std::string> &uids) {
     try {
-        std::vector<User::ptr> user_list;
+        std::unordered_map<std::string, User::ptr> user_map;
         for (const auto &uid : uids) {
             auto user = getUser(uid);
             if (user)
-                user_list.push_back(user);
+                user_map[uid] = user;
         }
-        return user_list;
+        return user_map;
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -117,7 +117,7 @@ std::optional<std::string> UserData::updateAvatar(
         user->set_avatar(avatar_fid);
         updateToDb(user);
         // 3. 缓存同步
-        _cache_sync->syncCache({getCacheKey(uid)});
+        _cache_sync->sync(getCacheKey(uid));
         // 4. 返回原来的头像文件ID
         return old_avatar;
     } catch (const vp_error::VpException &e) {
@@ -135,7 +135,7 @@ void UserData::updateStatus(const std::string &uid, const UserStatus status) {
         user->set_status(status);
         updateToDb(user);
         // 3. 缓存同步
-        _cache_sync->syncCache({getCacheKey(uid)});
+        _cache_sync->sync(getCacheKey(uid));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -151,7 +151,7 @@ void UserData::updateNickname(const std::string &uid, const std::string &nicknam
         user->set_nickname(nickname);
         updateToDb(user);
         // 3. 缓存同步
-        _cache_sync->syncCache({getCacheKey(uid)});
+        _cache_sync->sync(getCacheKey(uid));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -197,7 +197,7 @@ void UserData::updateAdmin(const std::string &uid,
         user->set_status(status);
         updateToDb(user);
         // 5. 缓存同步
-        _cache_sync->syncCache({getCacheKey(uid)});
+        _cache_sync->sync(getCacheKey(uid));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -297,7 +297,7 @@ StatusIdentifyUserList::ptr UserData::getIdentifyUserListFromDb(
     StatusIdentifyUserList::ptr list = std::make_shared<StatusIdentifyUserList>();
     try {
         // 分页获取指定身份、状态的用户列表
-        std::string limit = PAGE(page, size);
+        std::string limit = ASC_LIMIT_PAGE(page, size);
         typedef odb::query<StatusIdentifyUser> Query;
         typedef odb::result<StatusIdentifyUser> Result;
         Query cond;
