@@ -307,7 +307,8 @@ void Follow::set_followed_uid(const std::string &followed_uid) {
 /* Follow end -------------------------*/
 
 /* Video start -------------------------*/
-Video::Video() {}
+Video::Video()
+    : _play_count(0), _duration(0), _size(0), _status(VideoStatus::TRANSCODING), _upload_time(boost::posix_time::microsec_clock::local_time()) {}
 Video::Video(const std::string &video_id, const std::string &title,
              const std::string &summary,
              const std::string &cover_fid,
@@ -315,7 +316,7 @@ Video::Video(const std::string &video_id, const std::string &title,
              const std::string &uploader_uid,
              size_t duration, size_t size)
     : _video_id(video_id), _cover_fid(cover_fid), _video_fid(video_fid), _uploader_uid(uploader_uid),
-      _title(title), _summary(summary), _duration(duration), _size(size) {}
+      _title(title), _summary(summary), _duration(duration), _size(size), _status(VideoStatus::TRANSCODING), _upload_time(boost::posix_time::microsec_clock::local_time()) {}
 size_t Video::id() const {
     return _id;
 }
@@ -420,35 +421,35 @@ void VideoLike::set_video_id(const std::string &video_id) {
 }
 /* VideoLike end -------------------------*/
 
-/* VideoCatgoryTag start -------------------------*/
-VideoCatgoryTag::VideoCatgoryTag() {}
-VideoCatgoryTag::VideoCatgoryTag(const std::string &video_id, unsigned int catgory_id, unsigned int tag_id)
-    : _video_id(video_id), _catgory_id(catgory_id), _tag_id(tag_id) {}
-size_t VideoCatgoryTag::id() const {
+/* VideoCategoryTag start -------------------------*/
+VideoCategoryTag::VideoCategoryTag() {}
+VideoCategoryTag::VideoCategoryTag(const std::string &video_id, unsigned int category_id, unsigned int tag_id)
+    : _video_id(video_id), _category_id(category_id), _tag_id(tag_id) {}
+size_t VideoCategoryTag::id() const {
     return _id;
 }
-const std::string &VideoCatgoryTag::video_id() const {
+const std::string &VideoCategoryTag::video_id() const {
     return _video_id;
 }
-unsigned int VideoCatgoryTag::catgory_id() const {
-    return _catgory_id;
+unsigned int VideoCategoryTag::category_id() const {
+    return _category_id;
 }
-unsigned int VideoCatgoryTag::tag_id() const {
+unsigned int VideoCategoryTag::tag_id() const {
     return _tag_id;
 }
-void VideoCatgoryTag::set_id(size_t id) {
+void VideoCategoryTag::set_id(size_t id) {
     _id = id;
 }
-void VideoCatgoryTag::set_video_id(const std::string &video_id) {
+void VideoCategoryTag::set_video_id(const std::string &video_id) {
     _video_id = video_id;
 }
-void VideoCatgoryTag::set_catgory_id(unsigned int catgory_id) {
-    _catgory_id = catgory_id;
+void VideoCategoryTag::set_category_id(unsigned int category_id) {
+    _category_id = category_id;
 }
-void VideoCatgoryTag::set_tag_id(unsigned int tag_id) {
+void VideoCategoryTag::set_tag_id(unsigned int tag_id) {
     _tag_id = tag_id;
 }
-/* VideoCatgoryTag end -------------------------*/
+/* VideoCategoryTag end -------------------------*/
 
 /* Barrage start -------------------------*/
 Barrage::Barrage() {}

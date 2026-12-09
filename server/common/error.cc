@@ -51,6 +51,14 @@ std::string vp_error_to_string(VpError error) {
         return "用户不是管理员";
     case VpError::INVALID_FILE_DATA:
         return "无效的文件数据";
+    case VpError::DATA_ERROR:
+        return "数据异常";
+    case VpError::INVALID_CACHE_KEY:
+        return "无效的缓存键";
+    case VpError::ELASTIC_OP_FAILED:
+        return "ElasticSearch操作失败";
+    case VpError::VIDEO_NOT_FOUND:
+        return "视频不存在";
     }
     return "未知错误";
 }

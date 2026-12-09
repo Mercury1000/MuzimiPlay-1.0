@@ -27,7 +27,11 @@ enum class VpError {
     USER_NOT_FOLLOWED,
     MAIL_CODE_ERROR,
     USER_ALREADY_HAS_ADMIN_ROLE,
-    INVALID_FILE_DATA
+    INVALID_FILE_DATA,
+    DATA_ERROR,
+    INVALID_CACHE_KEY,
+    ELASTIC_OP_FAILED,
+    VIDEO_NOT_FOUND
 };
 
 std::string vp_error_to_string(VpError error);

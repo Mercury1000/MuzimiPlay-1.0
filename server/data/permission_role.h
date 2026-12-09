@@ -3,7 +3,7 @@
 #include <microservice_scaffold/redis.h>
 #include <microservice_scaffold/mq.h>
 #include <microservice_scaffold/log.h>
-#include "cache_sync.h"
+#include <common/sync.h>
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -11,7 +11,7 @@ namespace vp_data {
 class PermissionRoleData {
     public:
     using ptr = std::shared_ptr<PermissionRoleData>;
-    PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync);
+    PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
     // 1.新增权限角色关系
     void insert(const std::string &url, std::vector<RoleType> roles);
     void insert(const std::string &url, RoleType role);
@@ -38,6 +38,6 @@ class PermissionRoleData {
     sw::redis::Transaction &_rtx;
     odb::database &_db;
     sw::redis::Redis _redis;
-    CacheSync::ptr _cache_sync;
+    vp_sync::CacheSync::ptr _cache_sync;
 };
 } // namespace vp_data

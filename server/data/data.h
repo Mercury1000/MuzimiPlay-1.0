@@ -467,7 +467,10 @@ struct UserDetail {
     bool isFollowed;
 };
 
-#define PAGE(page, size) "ORDER BY order_field LIMIT " + std::to_string(size) + " OFFSET " + std::to_string(((page) > 0 ? (page) - 1 : 0) * (size))
+#define ASC_LIMIT_PAGE(page, size) \
+    "ORDER BY order_field ASC LIMIT " + std::to_string(size) + " OFFSET " + std::to_string(((page) > 0 ? (page) - 1 : 0) * (size))
+#define DESC_LIMIT_PAGE(page, size) \
+    "ORDER BY order_field DESC LIMIT " + std::to_string(size) + " OFFSET " + std::to_string(((page) > 0 ? (page) - 1 : 0) * (size))
 #pragma db view object(User)                                                \
     object(UserIdentifyRole : User::_user_id == UserIdentifyRole::_user_id) \
         query((?))
@@ -503,19 +506,19 @@ struct VerifyCode {
 };
 
 // 视频分类标签关系类设计
-#pragma db object table("tbl_video_catgory_tag_meta")
-class VideoCatgoryTag {
+#pragma db object table("tbl_video_category_tag_meta")
+class VideoCategoryTag {
     public:
-    using ptr = std::shared_ptr<VideoCatgoryTag>;
-    VideoCatgoryTag();
-    VideoCatgoryTag(const std::string &video_id, unsigned int catgory_id, unsigned int tag_id);
+    using ptr = std::shared_ptr<VideoCategoryTag>;
+    VideoCategoryTag();
+    VideoCategoryTag(const std::string &video_id, unsigned int category_id, unsigned int tag_id);
     size_t id() const;
     const std::string &video_id() const;
-    unsigned int catgory_id() const;
+    unsigned int category_id() const;
     unsigned int tag_id() const;
     void set_id(size_t id);
     void set_video_id(const std::string &video_id);
-    void set_catgory_id(unsigned int catgory_id);
+    void set_category_id(unsigned int category_id);
     void set_tag_id(unsigned int tag_id);
 
     private:
@@ -525,7 +528,7 @@ class VideoCatgoryTag {
 #pragma db index type("VARCHAR(64)")
     std::string _video_id;
 #pragma db index type("INT")
-    unsigned int _catgory_id;
+    unsigned int _category_id;
 #pragma db index type("INT")
     unsigned int _tag_id;
 };
@@ -579,4 +582,118 @@ struct BarragePtr {
     using ptr = std::shared_ptr<BarragePtr>;
     std::shared_ptr<Barrage> barrage;
 };
+
+// 视频点赞总量统计结构: Query::VideoLike::video_id='xxxx'
+#pragma db view object(VideoLike) \
+    query((?))
+struct VideoLikeCount {
+    using ptr = std::shared_ptr<VideoLikeCount>;
+#pragma db column("count(*)")
+    size_t count;
+};
+// 视频播放总量统计结构： Query::Video::video_id='xxxx'
+#pragma db view object(Video) \
+    query((?))
+struct VideoPlayCount {
+    using ptr = std::shared_ptr<VideoPlayCount>;
+#pragma db column(Video::_play_count)
+    size_t count;
+};
+
+struct VideoCount {
+    using ptr = std::shared_ptr<VideoCount>;
+    size_t like_count = 0;
+    size_t play_count = 0;
+};
+
+// 主页视频ID列表： 根据时间进行排序，分页获取视频ID列表 : 视频状态必须是审核通过状态
+//      query: Query::Video::status==xxxx order by order_field limit size offset page*size   DESC_LIMIT_PAGE(page, size)
+#pragma db view object(Video) \
+    query((?))
+struct VideoMainIdList {
+    using ptr = std::shared_ptr<VideoMainIdList>;
+#pragma db column(Video::_video_id)
+    std::string video_id;
+#pragma db column(Video::_upload_time + " AS order_field")
+    boost::posix_time::ptime order_field;
+};
+
+// 获取用户视频ID列表：根据播放量进行排序，分页获取视频ID列表
+//     query: Query::Video::uploader_uid==xxxx order by order_field limit size offset page*size
+#pragma db view object(Video) \
+    query((?))
+struct VideoUserPlayIdList {
+    using ptr = std::shared_ptr<VideoUserPlayIdList>;
+#pragma db column(Video::_video_id)
+    std::string video_id;
+#pragma db column(Video::_play_count + " AS order_field")
+    size_t order_field;
+};
+// 获取用户指定状态的视频总量
+#pragma db view object(Video) \
+    query((?))
+struct VideoUserPlayIdListCount {
+    using ptr = std::shared_ptr<VideoUserPlayIdListCount>;
+#pragma db column("count(*)")
+    size_t count;
+};
+
+struct VideoUserStatusIdList {
+    using ptr = std::shared_ptr<VideoUserStatusIdList>;
+    std::vector<std::string> videos;
+    size_t total = 0;
+};
+
+// 获取分类视频ID列表：根据播放量进行排序，分页获取视频ID列表
+//     query: Query::VideoCategoryTag::category_id==xxxx order by order_field limit size offset page*size
+#pragma db view object(VideoCategoryTag)                            \
+    object(Video : Video::_video_id == VideoCategoryTag::_video_id) \
+        query((?))
+struct VideoCategoryPlayIdList {
+    using ptr = std::shared_ptr<VideoCategoryPlayIdList>;
+#pragma db column("DISTINCT " + Video::_video_id)
+    std::string video_id;
+#pragma db column(Video::_play_count + " AS order_field")
+    size_t order_field;
+};
+// 获取标签视频ID列表：根据播放量进行排序，分页获取视频ID列表
+//     query: Query::VideoCategoryTag::tag_id==xxxx order by order_field limit size offset page*size
+#pragma db view object(VideoCategoryTag)                            \
+    object(Video : Video::_video_id == VideoCategoryTag::_video_id) \
+        query((?))
+struct VideoTagPlayIdList {
+    using ptr = std::shared_ptr<VideoTagPlayIdList>;
+#pragma db column("DISTINCT " + Video::_video_id)
+    std::string video_id;
+#pragma db column(Video::_play_count + " AS order_field")
+    size_t order_field;
+};
+
+// 获取指定状态的视频信息列表：根据上传时间进行排序，分页获取视频ID列表
+//     query: Query::status==xxxx order by order_field limit size offset page*size
+#pragma db view object(Video) \
+    query((?))
+struct VideoStatusIdList {
+    using ptr = std::shared_ptr<VideoStatusIdList>;
+    std::shared_ptr<Video> video;
+#pragma db column(Video::_upload_time + " AS order_field")
+    boost::posix_time::ptime order_field;
+};
+// 获取指定状态视频的总量
+//     query: Query::status==xxxx
+#pragma db view object(Video) \
+    query((?))
+struct VideoStatusCount {
+    using ptr = std::shared_ptr<VideoStatusCount>;
+#pragma db column("count(*)")
+    size_t count = 0;
+};
+
+// 指定状态视频信息列表的整合结构
+struct StatusVideoList {
+    using ptr = std::shared_ptr<StatusVideoList>;
+    std::vector<Video::ptr> videos;
+    size_t total = 0;
+};
+
 } // end namespace vp_data

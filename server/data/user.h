@@ -3,7 +3,7 @@
 #include <microservice_scaffold/mq.h>
 #include <microservice_scaffold/redis.h>
 #include <microservice_scaffold/log.h>
-#include "cache_sync.h"
+#include <common/sync.h>
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -12,7 +12,7 @@ namespace vp_data {
 class UserData {
     public:
     using ptr = std::shared_ptr<UserData>;
-    UserData(odb::transaction &mtx, sw::redis::Transaction &rtx, CacheSync::ptr cache_sync);
+    UserData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
     // 新增用户信息（用户ID，邮箱）
     void insert(const std::string &uid, const std::string email);
     // 邮箱是否已注册指定身份
@@ -23,7 +23,7 @@ class UserData {
     // 通过用户ID获取用户信息
     User::ptr getUser(const std::string &uid);
     // 根据用户ID获取用户信息列表（注：用于视频列表获取的时候）
-    std::vector<User::ptr> getListById(
+    std::unordered_map<std::string, User::ptr> getListById(
         const std::unordered_set<std::string> &uids);
     // 获取指定状态及身份的用户信息列表及总量
     StatusIdentifyUserList::ptr getIdentifyUserList(
@@ -95,7 +95,7 @@ class UserData {
     sw::redis::Transaction &_rtx;
     odb::database &_db;
     sw::redis::Redis _redis;
-    CacheSync::ptr _cache_sync;
+    vp_sync::CacheSync::ptr _cache_sync;
 };
 
 } // namespace vp_data

@@ -1,12 +1,13 @@
 #include "svc_data.h"
-#include "cache_sync.h"
 #include <common/error.h>
 #include <microservice_scaffold/odb.h>
 
 namespace svc_file {
 
-SvcData::SvcData(const ms_scaff::odb::mysql_settings &ms, const ms_scaff::redis::redis_settings &rs, ms_scaff::mq::MQClient::ptr &mq_client)
-    : _mql(ms_scaff::odb::DBFactory::mysql(ms)), _redis(ms_scaff::redis::RedisFactory::create(rs)), _cache_sync(vp_data::CacheSyncFactory::create(mq_client, *_redis)) {}
+SvcData::SvcData(const ms_scaff::odb::mysql_settings &ms, const ms_scaff::redis::redis_settings &rs, ms_scaff::mq::MQClient::ptr &mq_client, const ms_scaff::mq::declare_settings &settings)
+    : _mql(ms_scaff::odb::DBFactory::mysql(ms)),
+      _redis(ms_scaff::redis::RedisFactory::create(rs)),
+      _cache_sync(std::make_shared<CacheDelete>(mq_client, *_redis, settings)) {}
 
 SvcData::~SvcData() = default;
 
@@ -21,10 +22,10 @@ std::optional<std::string> SvcData::getSessionUser(const std::string &session_id
         }
     } catch (const vp_error::VpException &e) {
         ERR("获取会话用户失败: {}", e.what());
-        return std::nullopt;
+        throw;
     } catch (const std::exception &e) {
         ERR("获取会话用户失败: {}", e.what());
-        return std::nullopt;
+        throw vp_error::VpException(vp_error::VpError::SERVER_ERROR);
     }
     return std::nullopt;
 }
@@ -38,10 +39,10 @@ bool SvcData::newFileMeta(vp_data::File &file) {
         return true;
     } catch (const vp_error::VpException &e) {
         ERR("新增文件元信息失败: {}", e.what());
-        return false;
+        throw;
     } catch (const std::exception &e) {
         ERR("新增文件元信息失败: {}", e.what());
-        return false;
+        throw vp_error::VpException(vp_error::VpError::SERVER_ERROR);
     }
 }
 
@@ -54,10 +55,10 @@ bool SvcData::removeFileMeta(const std::string &file_id) {
         return true;
     } catch (const vp_error::VpException &e) {
         ERR("删除文件元信息失败: {}", e.what());
-        return false;
+        throw;
     } catch (const std::exception &e) {
         ERR("删除文件元信息失败: {}", e.what());
-        return false;
+        throw vp_error::VpException(vp_error::VpError::SERVER_ERROR);
     }
 }
 
@@ -68,10 +69,10 @@ vp_data::File::ptr SvcData::getFileMeta(const std::string &file_id) {
         return file_tbl.selectById(file_id);
     } catch (const vp_error::VpException &e) {
         ERR("获取文件元信息失败: {}", e.what());
-        return nullptr;
+        throw;
     } catch (const std::exception &e) {
         ERR("获取文件元信息失败: {}", e.what());
-        return nullptr;
+        throw vp_error::VpException(vp_error::VpError::SERVER_ERROR);
     }
 }
 

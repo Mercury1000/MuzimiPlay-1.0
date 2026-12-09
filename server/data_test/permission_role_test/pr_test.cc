@@ -1,4 +1,5 @@
 #include <permission_role.h>
+#include <svc_user/source/svc_sync.h>
 
 int main() {
     ms_scaff::log::log_init();
@@ -13,7 +14,8 @@ int main() {
     ms_scaff::redis::redis_settings redis_settings = {.host = "192.168.77.151", .passwd = "123456", .connection_pool_size = 5};
     auto redis = ms_scaff::redis::RedisFactory::create(redis_settings);
     // 4. 实例化缓存同步操作对象
-    auto cache_sync = vp_data::CacheSyncFactory::create(mq_client, *redis);
+    ms_scaff::mq::declare_settings dsettings = {.exchange_type = ms_scaff::mq::DELAYED, .exchange = "delete_cache_exchange", .queue = "delete_cache_queue", .binding_key = "delete_cache_key", .delayed_ttl = 3000};
+    auto cache_sync = std::make_shared<svc_user::CacheDelete>(mq_client, *redis, dsettings);
     // 5. 测试功能
     {
         // // 5.1 新增权限角色关系

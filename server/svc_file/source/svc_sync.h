@@ -5,29 +5,27 @@
     3.内部实现消息订阅，接收消息后删除缓存
 */
 #pragma once
+#include <common/sync.h>
+#include <common/error.h>
 #include <microservice_scaffold/mq.h>
+#include <microservice_scaffold/log.h>
 #include <microservice_scaffold/redis.h>
+#include <message.pb.h>
 
-namespace vp_data {
-class CacheSync {
+namespace svc_file {
+
+class CacheDelete : public vp_sync::CacheSync {
     public:
-    using ptr = std::shared_ptr<CacheSync>;
-    CacheSync(ms_scaff::mq::MQClient::ptr &mq_client, sw::redis::Redis &redis);
-    bool syncCache(const std::vector<std::string> &keys);
+    using ptr = std::shared_ptr<CacheDelete>;
+    CacheDelete(ms_scaff::mq::MQClient::ptr &mq_client, sw::redis::Redis &redis, const ms_scaff::mq::declare_settings &settings);
+    void sync(const std::string &key) override;
 
     private:
-    void onMessage(const char *data, size_t len); // 收到消息的回调函数
+    void callback(const char *data, size_t len); // 收到消息的回调函数
     private:
     sw::redis::Redis &_redis;
     ms_scaff::mq::Publisher::ptr _publisher;
     ms_scaff::mq::Subscriber::ptr _subscriber;
 };
 
-class CacheSyncFactory {
-    public:
-    template <typename... Args>
-    static CacheSync::ptr create(Args &&...args) {
-        return std::make_shared<CacheSync>(std::forward<Args>(args)...);
-    }
-};
-} // namespace vp_data
+} // namespace svc_file

@@ -213,5 +213,8 @@ int main(int argc, char **argv) {
     //     publisher->publish(delete_request.SerializeAsString());
     // }
 
+    // 退出前停止服务发现监控，取消watcher
+    watcher.stop();
+
     return 0;
 }

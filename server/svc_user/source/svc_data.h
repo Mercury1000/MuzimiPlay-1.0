@@ -10,6 +10,7 @@
 #include <user.pb.h>
 #include <message.pb.h>
 #include <optional>
+#include "svc_sync.h"
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -19,7 +20,8 @@ class SvcData {
     using ptr = std::shared_ptr<SvcData>;
     SvcData(const ms_scaff::odb::mysql_settings &ms,
             const ms_scaff::redis::redis_settings &rs,
-            ms_scaff::mq::MQClient::ptr &mq_client);
+            ms_scaff::mq::MQClient::ptr &mq_client,
+            const ms_scaff::mq::declare_settings &settings);
 
     // 临时登录：生成会话id，向数据库新增临时会话信息
     std::string tempLogin();
@@ -62,6 +64,6 @@ class SvcData {
     const size_t _code_len = 4;
     std::shared_ptr<odb::database> _mql;
     std::shared_ptr<sw::redis::Redis> _redis;
-    vp_data::CacheSync::ptr _cache_sync;
+    CacheDelete::ptr _cache_sync;
 };
 } // namespace svc_user

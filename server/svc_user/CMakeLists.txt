@@ -7,8 +7,9 @@ set(data_dir ${CMAKE_CURRENT_SOURCE_DIR}/../data)
 set(common_dir ${CMAKE_CURRENT_SOURCE_DIR}/../common)
 
 # 添加生成目标(可执行程序)
-file(GLOB_RECURSE src_files ${CMAKE_CURRENT_SOURCE_DIR}/source/*.cc)
+file(GLOB_RECURSE src_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/source/*.cc)
 add_executable(${PROJECT_NAME}  ${src_files})
+add_dependencies(${PROJECT_NAME} generate_code)
 
 # 5. 头文件路径设置
 include_directories(${CMAKE_CURRENT_BINARY_DIR} ${data_dir})
