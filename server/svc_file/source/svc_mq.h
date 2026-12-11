@@ -15,6 +15,8 @@ class FileRemoveMq {
     private:
     // 处理文件删除消息队列消息的回调函数：根据消息内容删除文件元信息并删除文件
     void callback(const char *data, size_t len);
+    // 删除子文件
+    void remove_subfile(const std::string &path);
 
     private:
     // 业务层数据操作对象：获取/新增/删除文件元信息

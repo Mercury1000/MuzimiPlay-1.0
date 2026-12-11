@@ -52,7 +52,8 @@ Video::ptr VideoData::get(const std::string &video_id) {
             return video;
 
         video = getVideoFromDb(video_id);
-        insertToCache(video);
+        if (video)
+            insertToCache(video);
         return video;
     } catch (const vp_error::VpException &e) {
         throw e;
@@ -177,6 +178,30 @@ Video::ptr VideoData::getVideoFromCache(const std::string &video_id) {
 }
 std::string VideoData::getCacheKey(const std::string &video_id) {
     return _cache_prefix + video_id;
+}
+
+VideoDBData::VideoDBData(odb::transaction &mtx) : _db(mtx.database()) {}
+Video::ptr VideoDBData::get(const std::string &video_id) {
+    try {
+        typedef odb::query<Video> Query;
+        Video::ptr result(_db.query_one<Video>(Query::video_id == video_id));
+        if (!result) {
+            throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);
+        }
+        return result;
+    } catch (const odb::exception &e) {
+        ERR("数据库查询视频信息失败: {}", e.what());
+        throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+    }
+}
+
+void VideoDBData::set(Video::ptr &video) {
+    try {
+        _db.update(*video);
+    } catch (const odb::exception &e) {
+        ERR("数据库更新视频信息失败: {}", e.what());
+        throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+    }
 }
 
 } // namespace vp_data

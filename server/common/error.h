@@ -31,7 +31,8 @@ enum class VpError {
     DATA_ERROR,
     INVALID_CACHE_KEY,
     ELASTIC_OP_FAILED,
-    VIDEO_NOT_FOUND
+    VIDEO_NOT_FOUND,
+    TRANSCODE_FAILED
 };
 
 std::string vp_error_to_string(VpError error);
