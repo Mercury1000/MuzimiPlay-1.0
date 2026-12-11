@@ -59,6 +59,8 @@ std::string vp_error_to_string(VpError error) {
         return "ElasticSearch操作失败";
     case VpError::VIDEO_NOT_FOUND:
         return "视频不存在";
+    case VpError::TRANSCODE_FAILED:
+        return "视频转码失败";
     }
     return "未知错误";
 }

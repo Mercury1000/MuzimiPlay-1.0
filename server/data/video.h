@@ -50,4 +50,15 @@ class VideoData {
     sw::redis::Redis _redis;
     vp_sync::CacheSync::ptr _cache_sync;
 };
+
+class VideoDBData {
+    public:
+    VideoDBData(odb::transaction &mtx);
+    Video::ptr get(const std::string &video_id);
+    void set(Video::ptr &video);
+
+    private:
+    odb::database &_db;
+};
+
 } // namespace vp_data

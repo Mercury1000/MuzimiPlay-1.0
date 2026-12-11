@@ -70,8 +70,7 @@ void VideoSearchData::remove(const std::string &vid) {
     ms_scaff::elastic::Deleter deleter(_index_name, vid);
     bool ret = _es_client->remove(deleter);
     if (!ret) {
-        ERR("从ES删除视频信息失败！");
-        throw vp_error::VpException(vp_error::VpError::ELASTIC_OP_FAILED);
+        WRN("从ES删除视频信息失败！");
     }
 }
 
