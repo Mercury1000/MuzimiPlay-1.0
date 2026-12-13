@@ -11,6 +11,7 @@ namespace vp_data {
 class PermissionRoleData {
     public:
     using ptr = std::shared_ptr<PermissionRoleData>;
+    PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx);
     PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
     // 1.新增权限角色关系
     void insert(const std::string &url, std::vector<RoleType> roles);

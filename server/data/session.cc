@@ -7,6 +7,10 @@ const std::string SessionData::_cache_prefix = "_vp_session_";
 const int SessionData::_cache_expire = 3600;
 const std::string SessionData::_field_session_id = "sessionId";
 const std::string SessionData::_field_user_id = "userId";
+
+SessionData::SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx)
+    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
+
 SessionData::SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {}
 

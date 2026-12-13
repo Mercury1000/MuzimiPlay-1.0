@@ -6,12 +6,12 @@ DEFINE_int32(level, 1, "日志输出等级: 1-debug;2-info;3-warn;4-error; 6-off
 DEFINE_string(format, "[%H:%M:%S][%-7l]: %v", "日志输出格式");
 DEFINE_string(path, "stdout", "日志输出目标");
 
-DEFINE_int32(listen_port, 9002, "服务监听端口");
+DEFINE_int32(listen_port, 9003, "服务监听端口");
 DEFINE_string(mq_url, "amqp://admin:123456@192.168.77.151:5672/", "消息队列地址");
 
 DEFINE_string(reg_center_addr, "http://192.168.77.151:2379", "服务注册中心地址");
 DEFINE_string(svc_name, "video", "服务名称");
-DEFINE_string(svc_addr, "192.168.77.151:9002", "服务注册地址");
+DEFINE_string(svc_addr, "192.168.77.151:9003", "服务注册地址");
 
 DEFINE_string(mysql_host, "192.168.77.151", "mysql服务器地址");
 DEFINE_string(mysql_user, "root", "mysql用户名");

@@ -4,6 +4,25 @@ namespace vp_data {
 const std::string VideoCountData::_cache_prefix = "video_count_";
 const std::string VideoCountData::_key_play_count = "playCount";
 const std::string VideoCountData::_key_like_count = "likeCount";
+static const int CACHE_EXPIRE_SECONDS = 600;
+
+// 计数字段是无符号类型，增量为负数时需要做保护，避免下溢成超大值
+static size_t add_count(size_t origin, int delta) {
+    long long value = static_cast<long long>(origin) + delta;
+    if (value < 0) value = 0;
+    return static_cast<size_t>(value);
+}
+
+// 从缓存中安全地读取计数字段，字段缺失或者内容非法时返回0
+static size_t get_count(const std::unordered_map<std::string, std::string> &data, const std::string &field) {
+    auto it = data.find(field);
+    if (it == data.end() || it->second.empty()) return 0;
+    try {
+        return static_cast<size_t>(std::stoull(it->second));
+    } catch (const std::exception &) {
+        return 0;
+    }
+}
 
 VideoCountData::VideoCountData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(mtx.database()), _redis(rtx.redis()), _cache_sync(cache_sync) {
@@ -64,8 +83,8 @@ VideoCount::ptr VideoCountData::getCountFromCache(const std::string &vid) {
         if (data.empty())
             return nullptr;
 
-        size_t play_count = std::stoi(data[_key_play_count]);
-        size_t like_count = std::stoi(data[_key_like_count]);
+        size_t play_count = get_count(data, _key_play_count);
+        size_t like_count = get_count(data, _key_like_count);
 
         VideoCount::ptr videoCount = std::make_shared<VideoCount>();
         videoCount->play_count = play_count;
@@ -83,6 +102,7 @@ void VideoCountData::insertCountToCache(const std::string &vid, VideoCount::ptr 
         data[_key_play_count] = std::to_string(count->play_count);
         data[_key_like_count] = std::to_string(count->like_count);
         _redis.hmset(cache_key, data.begin(), data.end());
+        _redis.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
     } catch (const sw::redis::Error &e) {
         ERR("新增视频统计信息到缓存失败: {}", e.what());
     }
@@ -107,18 +127,17 @@ void VideoCountData::updateVideoPlayCountToCache(const std::string &vid, int cou
                     ERR("从数据库获取视频统计信息失败: {}", vid);
                     throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
                 }
-                video_count->play_count += count;
+                video_count->play_count = add_count(video_count->play_count, count);
                 std::unordered_map<std::string, std::string> data;
                 data[_key_play_count] = std::to_string(video_count->play_count);
                 data[_key_like_count] = std::to_string(video_count->like_count);
                 _rtx.hmset(cache_key, data.begin(), data.end()).exec();
-                // 添加缓存数据后，需要发布延迟同步消息，通知更新数据库数据
-                _cache_sync->sync(vid);
             } else {
-                // 如果缓存存在，直接执行事务
-                _rtx.hincrby(cache_key, _key_play_count, count).exec();
+                // 如果缓存存在，直接更新计数字段
+                updateCountToCache(cache_key, _key_play_count, count);
+                _cache_sync->sync(vid);
             }
-
+            _cache_sync->sync(vid);
             break; // 事务执行成功,跳出循环
         } catch (const sw::redis::WatchError &e) {
             // 事务执行失败，原因有很多，当前最可能的原因：key值发生了改变
@@ -143,17 +162,16 @@ void VideoCountData::updateVideoLikeCountToCache(const std::string &vid, int cou
                     ERR("从数据库获取视频统计信息失败: {}", vid);
                     throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
                 }
-                video_count->like_count += count;
+                video_count->like_count = add_count(video_count->like_count, count);
                 std::unordered_map<std::string, std::string> data;
                 data[_key_play_count] = std::to_string(video_count->play_count);
                 data[_key_like_count] = std::to_string(video_count->like_count);
                 _rtx.hmset(cache_key, data.begin(), data.end()).exec();
-                // 添加缓存数据后，需要发布延迟同步消息，通知更新数据库数据
-                _cache_sync->sync(vid);
             } else {
-                // 如果缓存存在，直接执行事务
-                _rtx.hincrby(cache_key, _key_like_count, count).exec();
+                // 如果缓存存在，直接更新计数字段
+                updateCountToCache(cache_key, _key_like_count, count);
             }
+            _cache_sync->sync(vid);
             break; // 事务执行成功,跳出循环
         } catch (const sw::redis::WatchError &e) {
             // 事务执行失败，原因有很多，当前最可能的原因：key值发生了改变
@@ -167,8 +185,17 @@ void VideoCountData::updateVideoLikeCountToCache(const std::string &vid, int cou
     }
 }
 
+// 更新缓存中的计数字段，采用先读后写的方式，保证增量为负数时不会出现负值
+void VideoCountData::updateCountToCache(const std::string &cache_key, const std::string &field, int count) {
+    std::unordered_map<std::string, std::string> data;
+    _redis.hgetall(cache_key, std::inserter(data, data.end()));
+    size_t value = add_count(get_count(data, field), count);
+    std::unordered_map<std::string, std::string> update_data;
+    update_data[field] = std::to_string(value);
+    _rtx.hmset(cache_key, update_data.begin(), update_data.end()).exec();
+}
+
 std::string VideoCountData::getCacheKey(const std::string &vid) {
     return _cache_prefix + vid;
 }
-
 } // namespace vp_data

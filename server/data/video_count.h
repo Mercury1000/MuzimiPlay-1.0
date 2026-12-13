@@ -20,6 +20,7 @@ class VideoCountData {
     private:
     void updateVideoPlayCountToCache(const std::string &vid, int count);
     void updateVideoLikeCountToCache(const std::string &vid, int count);
+    void updateCountToCache(const std::string &cache_key, const std::string &field, int count);
     VideoCount::ptr getCountFromDb(const std::string &vid);
     VideoCount::ptr getCountFromCache(const std::string &vid);
     void insertCountToCache(const std::string &vid, VideoCount::ptr &count);

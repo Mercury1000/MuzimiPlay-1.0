@@ -32,7 +32,10 @@ enum class VpError {
     INVALID_CACHE_KEY,
     ELASTIC_OP_FAILED,
     VIDEO_NOT_FOUND,
-    TRANSCODE_FAILED
+    TRANSCODE_FAILED,
+    SERVICE_NOT_FOUND,
+    RPC_REQUEST_FAILED,
+    CLIENT_REQUEST_PARAM_INVALID
 };
 
 std::string vp_error_to_string(VpError error);

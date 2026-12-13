@@ -18,8 +18,11 @@ std::string UserStatisticData::getCacheKey(const std::string &uid) const {
 UserStatistic::ptr UserStatisticData::getStatistic(const std::string &uid) {
     try {
         auto user_statistic = getStatisticFromCache(uid);
-        if (!user_statistic)
-            user_statistic = getStatisticFromDb(uid);
+        if (user_statistic) return user_statistic;
+
+        user_statistic = getStatisticFromDb(uid);
+        if (user_statistic) insertToCache(uid, user_statistic);
+
         return user_statistic;
     } catch (const vp_error::VpException &e) {
         throw e;
@@ -113,10 +116,10 @@ void UserStatisticData::insertToCache(const std::string &uid, const UserStatisti
     try {
         auto cache_key = getCacheKey(uid);
         std::unordered_map<std::string, std::string> cache_data;
-        cache_data["_play_ckey"] = std::to_string(us->video_play_count);
-        cache_data["_like_ckey"] = std::to_string(us->video_like_count);
-        cache_data["_followed_ckey"] = std::to_string(us->follow_count);
-        cache_data["_follower_ckey"] = std::to_string(us->follower_count);
+        cache_data[_play_ckey] = std::to_string(us->video_play_count);
+        cache_data[_like_ckey] = std::to_string(us->video_like_count);
+        cache_data[_followed_ckey] = std::to_string(us->follow_count);
+        cache_data[_follower_ckey] = std::to_string(us->follower_count);
         _redis.hmset(cache_key, cache_data.begin(), cache_data.end());
         _redis.expire(cache_key, _cache_expire);
     } catch (const odb::exception &e) {
@@ -130,9 +133,10 @@ void UserStatisticData::updateToCache(const std::string &uid, const std::string 
     while (true) {
         try {
             _redis.watch(cache_key);
-            if (!_redis.exists(cache_key))
-                break; // 如果不存在，可以从数据库加载数据到缓存，然后再执行事务，或者什么也不做
-
+            if (!_redis.exists(cache_key)) {
+                auto us = getStatisticFromDb(uid);
+                if (us) insertToCache(uid, us);
+            }
             _rtx.hincrby(cache_key, ckey, count);
             _rtx.exec();
             break; // 事务执行成功,跳出循环

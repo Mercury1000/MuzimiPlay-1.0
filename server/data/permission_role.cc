@@ -3,6 +3,8 @@
 namespace vp_data {
 const std::string PermissionRoleData::_cache_prefix = "permission_role_";
 
+PermissionRoleData::PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx)
+    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
 PermissionRoleData::PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {
 }

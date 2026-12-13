@@ -66,6 +66,7 @@ void FileRemoveMq::remove_subfile(const std::string &path) {
         ms_scaff::hls::M3U8Info m3u8_info(temp_path);
         if (!m3u8_info.parse()) {
             ERR("解析m3u8文件失败: {}", path);
+            std::remove(temp_path.c_str());
             return;
         }
         // 3. 遍历分片信息，删除ts文件

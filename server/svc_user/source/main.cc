@@ -6,12 +6,12 @@ DEFINE_int32(level, 1, "日志输出等级: 1-debug;2-info;3-warn;4-error; 6-off
 DEFINE_string(format, "[%H:%M:%S][%-7l]: %v", "日志输出格式");
 DEFINE_string(path, "stdout", "日志输出目标");
 
-DEFINE_int32(listen_port, 9001, "服务监听端口");
+DEFINE_int32(listen_port, 9002, "服务监听端口");
 DEFINE_string(mq_url, "amqp://admin:123456@192.168.77.151:5672/", "消息队列地址");
 
 DEFINE_string(reg_center_addr, "http://192.168.77.151:2379", "服务注册中心地址");
 DEFINE_string(svc_name, "user", "服务名称");
-DEFINE_string(svc_addr, "192.168.77.151:9001", "服务注册地址");
+DEFINE_string(svc_addr, "192.168.77.151:9002", "服务注册地址");
 
 DEFINE_string(mysql_host, "192.168.77.151", "mysql服务器地址");
 DEFINE_string(mysql_user, "root", "mysql用户名");
@@ -45,7 +45,7 @@ DEFINE_string(email_username, "18923910107@163.com", "邮箱用户名");
 DEFINE_string(email_passwd, "THujeFtCpJTE3dk2", "邮箱密码或授权码");
 DEFINE_string(email_url, "smtps://smtp.163.com:465", "邮箱服务器地址");
 DEFINE_string(email_from, "18923910107@163.com", "邮箱发送端地址");
-DEFINE_string(email_name, "VideoPlayer", "发件人显示名(建议使用ASCII字符)");
+DEFINE_string(email_name, "MuzimiPlay", "发件人显示名(建议使用ASCII字符)");
 
 void getAdminListTest(svc_user::SvcData &svc) {
     auto users = svc.getAdminList("session_id_2", vp_data::UserStatus::UNKNOWN, 0, 5);

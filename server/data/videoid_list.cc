@@ -9,6 +9,11 @@ const std::string VideoIDListData::_key_user_page_list_prefix = "user_page_list_
 const std::string VideoIDListData::_key_category_page_list_prefix = "category_page_list_";
 const std::string VideoIDListData::_key_tag_page_list_prefix = "tag_page_list_";
 
+// 分页偏移量，页码从1开始，与数据库分页(DESC_LIMIT_PAGE)保持一致
+static size_t page_offset(size_t page, size_t size) {
+    return (page > 0 ? page - 1 : 0) * size;
+}
+
 VideoIDListData::VideoIDListData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _db(mtx.database()), _redis(rtx.redis()), _cache_sync(cache_sync) {}
 
@@ -25,7 +30,7 @@ std::vector<std::string> VideoIDListData::getMainPageList(size_t page, size_t si
         auto list = getMainPageListFromDb(0, _list_cache_size);
         insertMainPageListToCache(list);
         // 此时list中包含了1000条数据，根据page和size获取当前页数据
-        for (int i = page * size; i < (page + 1) * size && i < list.size(); i++) {
+        for (size_t i = page_offset(page, size); i < page_offset(page, size) + size && i < list.size(); i++) {
             result.push_back(list[i].video_id);
         }
     } else {
@@ -43,13 +48,13 @@ std::vector<std::string> VideoIDListData::getUserPageList(const std::string &uid
     std::vector<std::string> result;
     // 先从缓存中获取数据
     result = getUserPageListFromCache(uid, page, size);
-
     // 从数据库中获取 , 缓存未命中则添加缓存
     if (result.empty()) {
         auto list = getUserPageListFromDb(uid);
         insertUserPageListToCache(uid, list);
-        for (auto &item : list) {
-            result.push_back(item.video_id);
+        // 缓存中保存的是用户的所有视频，这里按请求的页码和每页条数进行切片
+        for (size_t i = page_offset(page, size); i < page_offset(page, size) + size && i < list.size(); i++) {
+            result.push_back(list[i].video_id);
         }
     }
     return result;
@@ -69,7 +74,7 @@ std::vector<std::string> VideoIDListData::getCategoryPageList(size_t category_ty
         auto list = getCategoryPageListFromDb(category_type, 0, _list_cache_size);
         insertCategoryPageListToCache(category_type, list);
         // 此时list中包含了1000条数据，根据page和size获取当前页数据
-        for (int i = page * size; i < (page + 1) * size && i < list.size(); i++) {
+        for (size_t i = page_offset(page, size); i < page_offset(page, size) + size && i < list.size(); i++) {
             result.push_back(list[i].video_id);
         }
     } else {
@@ -96,7 +101,7 @@ std::vector<std::string> VideoIDListData::getTagPageList(size_t tag_type, size_t
         auto list = getTagPageListFromDb(tag_type, 0, _list_cache_size);
         insertTagPageListToCache(tag_type, list);
         // 此时list中包含了1000条数据，根据page和size获取当前页数据
-        for (int i = page * size; i < (page + 1) * size && i < list.size(); i++) {
+        for (size_t i = page_offset(page, size); i < page_offset(page, size) + size && i < list.size(); i++) {
             result.push_back(list[i].video_id);
         }
     } else {
@@ -209,7 +214,7 @@ std::vector<std::string> VideoIDListData::getMainPageListFromCache(size_t page, 
         std::string key = getMainPageListKey();
         std::vector<std::string> result;
         // 首页要"最新上传在前"，ZSET 默认升序，所以用 zrevrange 倒序按排名取
-        _redis.zrevrange(key, page * size, page * size + size - 1, std::back_inserter(result));
+        _redis.zrevrange(key, page_offset(page, size), page_offset(page, size) + size - 1, std::back_inserter(result));
         return result;
     } catch (const sw::redis::Error &e) {
         ERR("从缓存获取首页视频列表失败: {}", e.what());
@@ -221,7 +226,7 @@ std::vector<std::string> VideoIDListData::getUserPageListFromCache(const std::st
     try {
         std::string key = getUserPageListKey(uid);
         std::vector<std::string> result;
-        _redis.zrevrange(key, page * size, page * size + size - 1, std::back_inserter(result));
+        _redis.zrevrange(key, page_offset(page, size), page_offset(page, size) + size - 1, std::back_inserter(result));
         return result;
     } catch (const sw::redis::Error &e) {
         ERR("从缓存获取用户视频列表失败: {}", e.what());
@@ -232,7 +237,7 @@ std::vector<std::string> VideoIDListData::getCategoryPageListFromCache(size_t ca
     try {
         std::string key = getCategoryPageListKey(category_type);
         std::vector<std::string> result;
-        _redis.zrevrange(key, page * size, page * size + size - 1, std::back_inserter(result));
+        _redis.zrevrange(key, page_offset(page, size), page_offset(page, size) + size - 1, std::back_inserter(result));
         return result;
     } catch (const sw::redis::Error &e) {
         ERR("从缓存获取分类视频列表失败: {}", e.what());
@@ -243,7 +248,7 @@ std::vector<std::string> VideoIDListData::getTagPageListFromCache(size_t tag_typ
     try {
         std::string key = getTagPageListKey(tag_type);
         std::vector<std::string> result;
-        _redis.zrevrange(key, page * size, page * size + size - 1, std::back_inserter(result));
+        _redis.zrevrange(key, page_offset(page, size), page_offset(page, size) + size - 1, std::back_inserter(result));
         return result;
     } catch (const sw::redis::Error &e) {
         ERR("从缓存获取标签视频列表失败: {}", e.what());

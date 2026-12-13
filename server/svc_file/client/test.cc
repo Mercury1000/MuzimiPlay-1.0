@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
         // b.定义假请求
         api_message::UploadImageReq request;
         request.set_requestid("requestid-1");
-        request.set_sessionid("qHZF5igJEFZuWTSj0001");
+        request.set_sessionid("H5Vyh20HjBUHyc9t0001");
         auto *fileInfo = request.mutable_fileinfo();
         fileInfo->set_filemime("image/jpeg");
         std::string file_data;
@@ -144,7 +144,7 @@ int main(int argc, char **argv) {
         // b.定义假请求
         api_message::UploadVideoReq request;
         request.set_requestid("requestid-1");
-        request.set_sessionid("qHZF5igJEFZuWTSj0001");
+        request.set_sessionid("H5Vyh20HjBUHyc9t0001");
         auto *fileInfo = request.mutable_fileinfo();
         fileInfo->set_filemime("video/mp4");
         std::string file_data;

@@ -11,6 +11,8 @@ FileServer::FileServer(const ms_scaff::etcd::SvcProvider::ptr &svc_provider,
 
 void FileServer::start() {
     _server->RunUntilAskedToQuit();
+    // 退出前主动停止服务注册保活，避免退出过程中保活回调继续重新注册
+    _svc_provider->unregistry();
 }
 /*FileServer ------------------------------------*/
 

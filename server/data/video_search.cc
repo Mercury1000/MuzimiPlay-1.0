@@ -104,19 +104,25 @@ std::vector<std::string> VideoSearchData::search(const std::string &key, size_t 
 
     auto res = _es_client->search(searcher);
     if (!res) {
-        ERR("从ES搜索视频信息失败！");
+        ERR("es检索视频信息失败！");
         throw vp_error::VpException(vp_error::VpError::ELASTIC_OP_FAILED);
     }
-    std::vector<std::string> video_ids;
     Json::Value JsonValue = *res;
-    if (JsonValue.isNull() || !JsonValue.isArray()) {
+    if (JsonValue.isNull()) {
+        INF("关键字 `{}` 检索结果为空", key);
+        return {};
+    }
+    std::vector<std::string> video_ids;
+    if (!JsonValue.isArray()) {
         ERR("检索结果错误：{}", *ms_scaff::util::JSON::serialize(JsonValue));
         throw vp_error::VpException(vp_error::VpError::ELASTIC_OP_FAILED);
     }
 
     int sz = JsonValue.size();
     for (int i = 0; i < sz; i++) {
-        video_ids.push_back(JsonValue[i][_key_video_id].asString());
+        std::string video_id = JsonValue[i][_key_video_id].asString();
+        if (video_id.empty()) continue;
+        video_ids.push_back(video_id);
     }
     return video_ids;
 }

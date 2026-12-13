@@ -387,7 +387,7 @@ void SvcData::offlineVideo(const std::string &ssid, const std::string &video_id)
         }
         // 3. 通过视频ID,获取视频元信息
         vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
-        auto video = vd.get(video_id);
+        auto video = vd.getFromDb(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
             throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);
@@ -425,7 +425,9 @@ std::vector<api_message::VideoInfo> SvcData::getVideoInfoList(const std::vector<
     std::unordered_set<std::string> user_ids;
     if (dst_uid.empty()) {
         for (auto &vid : video_ids) {
-            user_ids.insert(video_list[vid]->uploader_uid());
+            auto it = video_list.find(vid);
+            if (it == video_list.end()) continue;
+            user_ids.insert(it->second->uploader_uid());
         }
     } else {
         user_ids.insert(dst_uid);

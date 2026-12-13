@@ -5,6 +5,10 @@
 namespace vp_data {
 const std::string UserIdentifyRoleData::_cache_prefix = "user_identify_role_";
 const int UserIdentifyRoleData::_cache_expire = 3600;
+
+UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx)
+    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
+
 UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
     : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {
 }

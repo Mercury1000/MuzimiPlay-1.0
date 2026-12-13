@@ -5,6 +5,8 @@ namespace svc_video {
 VideoServer::VideoServer(std::shared_ptr<brpc::Server> &server, const ms_scaff::etcd::SvcProvider::ptr &registry) : _server(server), _registry(registry) {}
 void VideoServer::start() {
     _server->RunUntilAskedToQuit();
+    // 退出前主动停止服务注册保活，避免退出过程中保活回调继续重新注册
+    _registry->unregistry();
 }
 
 VideoServer::ptr VideoServerBuilder::build() {

@@ -61,6 +61,10 @@ std::string vp_error_to_string(VpError error) {
         return "视频不存在";
     case VpError::TRANSCODE_FAILED:
         return "视频转码失败";
+    case VpError::SERVICE_NOT_FOUND:
+        return "服务未找到";
+    case VpError::RPC_REQUEST_FAILED:
+        return "RPC请求失败";
     }
     return "未知错误";
 }

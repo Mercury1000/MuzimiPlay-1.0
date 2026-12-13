@@ -12,6 +12,7 @@ namespace vp_data {
 class UserIdentifyRoleData {
     public:
     using ptr = std::shared_ptr<UserIdentifyRoleData>;
+    UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx);
     UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
     // 1. 新增用户身份角色关系
     void insert(const std::string &uid, IdentifyType itype, RoleType rtype);

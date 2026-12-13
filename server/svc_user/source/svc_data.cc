@@ -101,11 +101,10 @@ void SvcData::loginOrRegister(const std::string &ssid, const std::string &cid, c
                 ERR("未找到会话信息:{}", ssid);
                 throw vp_error::VpException(vp_error::VpError::SESSION_INVALID);
             }
-            if (!ss->user_id()) {
+            if (ss->user_id()) {
                 WRN("会话已登录:{}-{}", ssid, ss->user_id().get());
                 throw vp_error::VpException(vp_error::VpError::SESSION_ALREADY_LOGIN);
             }
-
             // 通过email获取用户信息，更新会话信息
             auto user = ud.getUserByEmail(email);
             if (user == nullptr) {
@@ -367,6 +366,11 @@ void SvcData::newFollow(const std::string &session_id, const std::string &uid) {
         }
 
         fd.insert(cur_uid, uid);
+        // 更新缓存中当前用户关注数量，以及目标用户粉丝数量
+        vp_data::UserStatisticData usd(mtx, rtx);
+        usd.updateFollowedCount(cur_uid, 1);
+        usd.updateFollowerCount(uid, 1);
+
         mtx.commit();
     } catch (const vp_error::VpException &e) {
         throw;
@@ -399,6 +403,10 @@ void SvcData::delFollow(const std::string &session_id, const std::string &uid) {
         }
 
         fd.remove(cur_uid, uid);
+        // 更新缓存中当前用户关注数量，以及目标用户粉丝数量
+        vp_data::UserStatisticData usd(mtx, rtx);
+        usd.updateFollowedCount(cur_uid, -1);
+        usd.updateFollowerCount(uid, -1);
         mtx.commit();
     } catch (const vp_error::VpException &e) {
         throw;

@@ -11,6 +11,7 @@ namespace vp_data {
 class SessionData {
     public:
     using ptr = std::shared_ptr<SessionData>;
+    SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx);
     SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
     // 1. 向数据库新增会话
     void insert(Session &session);
