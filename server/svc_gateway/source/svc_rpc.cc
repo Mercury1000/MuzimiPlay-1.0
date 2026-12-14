@@ -1,4 +1,5 @@
 #include "svc_rpc.h"
+#include <google/protobuf/util/json_util.h>
 
 namespace svc_gateway {
 HttpServiceImpl::HttpServiceImpl(const std::string &user_svc_name,
@@ -849,7 +850,9 @@ void HttpServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
         if (request_id) rsp.set_requestid(*request_id);
         http_ctrl->http_response().set_status_code(500);
         http_ctrl->http_response().set_content_type("application/json");
-        http_ctrl->response_attachment().append(rsp.SerializeAsString());
+        std::string json;
+        google::protobuf::util::MessageToJsonString(rsp, &json);
+        http_ctrl->response_attachment().append(json);
     };
     try {
         // 1. 解析http请求,提取会话id进行鉴权
@@ -889,7 +892,9 @@ void HttpServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
             // 如果子服务响应成功，将rpc响应转换为http响应返回客户端
             http_ctrl->http_response().set_status_code(200);
             http_ctrl->http_response().set_content_type("application/json");
-            http_ctrl->response_attachment().append(rpc_rsp->SerializeAsString());
+            std::string json;
+            google::protobuf::util::MessageToJsonString(*rpc_rsp, &json);
+            http_ctrl->response_attachment().append(json);
         });
         // 发起rpc请求
         api_message::FileService_Stub stub(channel.get());
@@ -918,7 +923,9 @@ void HttpServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
         if (request_id) rsp.set_requestid(*request_id);
         http_ctrl->http_response().set_status_code(500);
         http_ctrl->http_response().set_content_type("application/json");
-        http_ctrl->response_attachment().append(rsp.SerializeAsString());
+        std::string json;
+        google::protobuf::util::MessageToJsonString(rsp, &json);
+        http_ctrl->response_attachment().append(json);
     };
     try {
         // 1. 解析http请求,提取会话id进行鉴权
@@ -986,7 +993,9 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         if (request_id) rsp.set_requestid(*request_id);
         http_ctrl->http_response().set_status_code(500);
         http_ctrl->http_response().set_content_type("application/json");
-        http_ctrl->response_attachment().append(rsp.SerializeAsString());
+        std::string json;
+        google::protobuf::util::MessageToJsonString(rsp, &json);
+        http_ctrl->response_attachment().append(json);
     };
     try {
         // 1. 解析http请求,提取会话id进行鉴权
@@ -998,39 +1007,55 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         const std::string mime = http_ctrl->http_request().content_type();
         auto &body = http_ctrl->request_attachment();
         // 3. 组织rpc请求对象
-        api_message::UploadVideoReq *rpc_req = new api_message::UploadVideoReq();
-        api_message::UploadVideoRsp *rpc_rsp = new api_message::UploadVideoRsp();
-        if (request_id) rpc_req->set_requestid(*request_id);
-        rpc_req->set_sessionid(*session_id);
-        auto file_info = rpc_req->mutable_fileinfo();
+        api_message::UploadVideoReq rpc_req;
+        api_message::UploadVideoRsp rpc_rsp;
+        if (request_id) rpc_req.set_requestid(*request_id);
+        rpc_req.set_sessionid(*session_id);
+        auto file_info = rpc_req.mutable_fileinfo();
         file_info->set_filemime(mime);
         file_info->set_filedata(body.to_string());
         // 4. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
-        ms_scaff::rpc::ChannelPtr channel = _svc_channels->getNode(_file_svc_name);
-        if (channel == nullptr) {
+        // 改用HTTP协议进行大数据传输 -- 这里不能再直接获取通信信道,而是获取一个服务节点地址,然后创建HTTP信道发起HTTP请求
+        auto node_addr = _svc_channels->getNodeAddr(_file_svc_name);
+        if (!node_addr) {
             ERR("未找到服务节点：{}", _file_svc_name);
             throw vp_error::VpException(vp_error::VpError::SERVICE_NOT_FOUND);
         }
+        // 5. 创建HTTP信道
+        brpc::ChannelOptions options;
+        options.protocol = brpc::PROTOCOL_HTTP;
+        brpc::Channel channel;
+        channel.Init(node_addr->c_str(), &options);
+        // 6. 填充HTTP请求数据
+        brpc::Controller cntl;
+        cntl.http_request().set_method(brpc::HTTP_METHOD_POST);
+        cntl.http_request().uri().set_path("/FileService/uploadVideo");
+        cntl.http_request().set_content_type("application/json");
+        cntl.request_attachment().append(rpc_req.SerializeAsString());
+        // 7. 发起HTTP请求
+        channel.CallMethod(nullptr, &cntl, nullptr, nullptr, nullptr);
+        if (cntl.Failed()) {
+            ERR("上传视频失败");
+            throw vp_error::VpException(vp_error::VpError::RPC_REQUEST_FAILED);
+        }
+        // 判断响应状态码
+        if (cntl.http_response().status_code() != 200) {
+            ERR("上传视频失败");
+            throw vp_error::VpException(vp_error::VpError::RPC_REQUEST_FAILED);
+        }
+        // 对响应正文进行反序列化
+        bool ret = rpc_rsp.ParseFromString(cntl.response_attachment().to_string());
+        if (!ret) {
+            ERR("上传视频失败");
+            throw vp_error::VpException(vp_error::VpError::RPC_REQUEST_FAILED);
+        }
 
-        brpc::Controller *ctrl = new brpc::Controller();
-        auto closure = ms_scaff::rpc::ClosureFactory::create([=]() {
-            brpc::ClosureGuard guard(done);
-            std::unique_ptr<brpc::Controller> ctrl_guard(ctrl);
-            std::unique_ptr<api_message::UploadVideoReq> req_guard(rpc_req);
-            std::unique_ptr<api_message::UploadVideoRsp> rsp_guard(rpc_rsp);
-            if (ctrl->Failed() || rpc_rsp->errorcode() != 0) {
-                ERR("上传视频失败");
-                http_ctrl->http_response().set_status_code(500);
-                return;
-            }
-            // 如果子服务响应成功，将rpc响应转换为http响应返回客户端
-            http_ctrl->http_response().set_status_code(200);
-            http_ctrl->http_response().set_content_type("application/json");
-            http_ctrl->response_attachment().append(rpc_rsp->SerializeAsString());
-        });
-        // 发起rpc请求
-        api_message::FileService_Stub stub(channel.get());
-        stub.uploadVideo(ctrl, rpc_req, rpc_rsp, closure);
+        http_ctrl->http_response().set_status_code(200);
+        http_ctrl->http_response().set_content_type("application/json");
+        std::string json;
+        google::protobuf::util::MessageToJsonString(rpc_rsp, &json);
+        http_ctrl->response_attachment().append(json);
+
     } catch (vp_error::VpException &e) {
         brpc::ClosureGuard guard(done);
         ERR("上传视频失败：{}", e.what());
@@ -1055,7 +1080,9 @@ void HttpServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
         if (request_id) rsp.set_requestid(*request_id);
         http_ctrl->http_response().set_status_code(500);
         http_ctrl->http_response().set_content_type("application/json");
-        http_ctrl->response_attachment().append(rsp.SerializeAsString());
+        std::string json;
+        google::protobuf::util::MessageToJsonString(rsp, &json);
+        http_ctrl->response_attachment().append(json);
     };
     try {
         // 1. 解析http请求,提取会话id进行鉴权

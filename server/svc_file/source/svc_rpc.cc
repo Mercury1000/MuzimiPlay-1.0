@@ -107,23 +107,34 @@ void FileServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
 }
 
 void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
-                                  const ::api_message::UploadVideoReq *request,
-                                  ::api_message::UploadVideoRsp *response,
+                                  const ::api_message::HttpUploadVideoReq *request,
+                                  ::api_message::HttpUploadVideoRsp *response,
                                   ::google::protobuf::Closure *done) {
     brpc::ClosureGuard guard(done);
     vp_error::VpError code = vp_error::VpError::SUCCESS;
-    // 1.解析请求： 请求ID 、会话ID 、文件数据、文件mime
-    const std::string &request_id = request->requestid();
-    const std::string &session_id = request->sessionid();
-    auto fileInfo = request->fileinfo();
-    const std::string &file_mime = fileInfo.filemime();
-    const std::string &file_data = fileInfo.filedata();
-    try { // 2. 通过会话ID获取用户ID
+    auto http_ctrl = static_cast<brpc::Controller *>(controller);
+    try {
+        // 1. 对请求正文进行反序列化，把http请求转成rpc请求
+        api_message::UploadVideoReq rpc_req;
+        api_message::UploadVideoRsp rpc_rsp;
+        bool ret = rpc_req.ParseFromString(http_ctrl->request_attachment().to_string());
+        if (!ret) {
+            ERR("反序列化请求正文失败");
+            throw vp_error::VpException(vp_error::VpError::CLIENT_REQUEST_PARAM_INVALID);
+        }
+        // 2. 从rpc请求中提取请求ID、会话ID、文件元信息
+        const std::string &request_id = rpc_req.requestid();
+        const std::string &session_id = rpc_req.sessionid();
+        auto fileInfo = rpc_req.fileinfo();
+        const std::string &file_mime = fileInfo.filemime();
+        const std::string &file_data = fileInfo.filedata();
+
+        // 3. 通过会话ID获取用户ID
         auto p_user_id = _svc_data->getSessionUser(session_id);
         if (!p_user_id) {
             throw vp_error::VpException(vp_error::VpError::INVALID_SESSION);
         }
-        // 3. 将文件数据上传到Fdfs文件服务器，并获取Fdfs文件id作为存储路径Path
+        // 4. 将文件数据上传到Fdfs文件服务器，并获取Fdfs文件id作为存储路径Path
         if (file_data.empty()) {
             throw vp_error::VpException(vp_error::VpError::INVALID_FILE_DATA);
         }
@@ -132,7 +143,7 @@ void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         if (!p_file_path) {
             throw vp_error::VpException(vp_error::VpError::UPLOAD_TO_FDFS_FAILED);
         }
-        // 4. 生成文件ID并将文件元信息保存到数据库
+        // 5. 生成文件ID并将文件元信息保存到数据库
         vp_data::File file_meta;
         std::string file_id = ms_scaff::util::RANDOM::code(uuid_size);
         file_meta.set_file_id(file_id);
@@ -140,25 +151,30 @@ void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         file_meta.set_size(file_size);
         file_meta.set_path(*p_file_path);
         file_meta.set_uploader_uid(*p_user_id);
-        bool ret = _svc_data->newFileMeta(file_meta);
+        ret = _svc_data->newFileMeta(file_meta);
         if (!ret) {
             throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
         }
-        // 5. 返回成功响应: 文件ID
-        auto *result = response->mutable_result();
+        // 6. 返回成功响应: 文件ID
+        rpc_rsp.set_errorcode((int)code);
+        rpc_rsp.set_errormsg(vp_error_to_string(code));
+        rpc_rsp.set_requestid(request_id);
+        auto *result = rpc_rsp.mutable_result();
         result->set_fileid(file_id);
+        // 7. 组织http响应，正文为rpc响应
+        http_ctrl->http_response().set_status_code(200);
+        http_ctrl->http_response().set_content_type("application/protobuf");
+        http_ctrl->response_attachment().append(rpc_rsp.SerializeAsString());
+
     } catch (vp_error::VpException &e) {
-        ERR("视频文件上传处理失败：{}-{}", request_id, e.what());
-        code = e.error();
+        ERR("视频文件上传处理失败:{}", e.what());
+        http_ctrl->http_response().set_status_code(500);
     } catch (std::exception &e) {
-        ERR("视频文件上传处理失败：{}-{}", request_id, e.what());
-        code = vp_error::VpError::SERVER_ERROR;
+        ERR("视频文件上传处理失败:{}", e.what());
+        http_ctrl->http_response().set_status_code(500);
     }
-    response->set_errorcode((int)code);
-    response->set_errormsg(vp_error_to_string(code));
-    response->set_requestid(request_id);
     if (code == vp_error::VpError::SUCCESS)
-        DBG("视频文件上传处理成功：{}", request_id);
+        DBG("视频文件上传处理成功");
 }
 
 void FileServiceImpl::downloadVideo(::google::protobuf::RpcController *controller,

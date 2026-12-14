@@ -54,7 +54,7 @@ bool SvcData::SessionLogin(const std::string &session_id) {
 // 获取验证码：生成验证码和验证码id，向缓存新增验证码信息,返回验证码id和验证码
 void SvcData::getVerifyCode(const std::string &session_id, std::string &codeId, std::string &code) {
     codeId = ms_scaff::util::RANDOM::code();
-    code = ms_scaff::util::RANDOM::code(_code_len);
+    code = ms_scaff::util::RANDOM::code(_code_len, ms_scaff::util::UUID_TYPE::NUM);
     try {
         auto rtx = _redis->transaction(false, false);
         vp_data::VerifyCodeData vcd(rtx);
@@ -193,6 +193,10 @@ void SvcData::setNickname(const std::string &session_id, const std::string &nick
 // 修改密码：获取会话信息，更新密码
 void SvcData::setPassword(const std::string &session_id, const std::string &password) {
     try {
+        if (password.empty()) {
+            WRN("密码为空:{}", session_id);
+            throw vp_error::VpException(vp_error::VpError::CLIENT_REQUEST_PARAM_INVALID);
+        }
         odb::transaction mtx(_mql->begin());
         auto rtx = _redis->transaction(false, false);
         vp_data::SessionData sd(mtx, rtx, _cache_sync);
