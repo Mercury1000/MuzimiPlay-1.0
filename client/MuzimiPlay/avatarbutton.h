@@ -3,7 +3,20 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QMouseEvent>
-class AvatarButton : public QPushButton
+
+class MyPushButton : public QPushButton
+{
+    Q_OBJECT
+public:
+    explicit MyPushButton(QWidget* parent = nullptr);
+    void setClickedStatus(bool enable);
+protected:
+    void mousePressEvent(QMouseEvent* event) override;
+private:
+    bool clickedStatus = true;
+};
+
+class AvatarButton : public MyPushButton
 {
     Q_OBJECT
 public:
@@ -13,7 +26,7 @@ public:
     void changeMode(bool flag);
 private:
     QLabel* mask;
-    bool isShow;
+    bool isShow = false;
 };
 
 #endif // AVATARBUTTON_H

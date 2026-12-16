@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QShowEvent>
 #include "paginator.h"
+#include "model/data.h"
 namespace Ui {
 class CheckTable;
 }
@@ -18,6 +19,7 @@ public:
 private:
     void getVideoList(int page);
     void resetPaginator(int pageCount);
+    void restoreLastSuccessfulPage();
     void showEvent(QShowEvent* event);
 
 private slots:
@@ -28,6 +30,9 @@ private:
     Ui::CheckTable *ui;
     Paginator* paginator;
     int page = 1;
+    int lastSuccessfulPage = 1;
+    //点击查询按钮时的视频状态，分页器翻页时沿用它
+    model::VideoStatus videoStatus = model::noStatus;
 };
 
 #endif // CHECKTABLE_H

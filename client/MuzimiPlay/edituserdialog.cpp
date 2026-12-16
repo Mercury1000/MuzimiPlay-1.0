@@ -23,6 +23,7 @@ EditUserDialog::EditUserDialog(QWidget *parent,const QString& text,model::AdminI
     QRegularExpression regExp(R"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$)");
     QValidator* validator =new QRegularExpressionValidator(regExp,this);
     ui->emailEdit->setValidator(validator);
+    ui->nameEdit->setMaxLength(16);
 
     //只能选择平台管理员
     ui->roleComboBox->addItem("平台管理员");

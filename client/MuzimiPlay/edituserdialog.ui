@@ -237,13 +237,19 @@ QComboBox::down-arrow {
 QComboBox QAbstractItemView {
 	/* 去掉鼠标悬停在每个 item 上的虚线框 */
 	outline: 0px;
+	background-color: #FFFFFF;
 }
 
 QComboBox QAbstractItemView::item {
 	color: #222222;
 	padding-left:16px;
 	background-color: #FFFFFF;
-	height: 30px;
+	min-height: 30px;
+}
+
+QComboBox QAbstractItemView::item:hover {
+	background-color: #BCF0B4;
+	color: #3B6939;
 }
 
 QComboBox QAbstractItemView::item:selected {

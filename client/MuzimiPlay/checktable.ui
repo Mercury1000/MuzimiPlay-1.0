@@ -248,13 +248,19 @@
 #videoStatus QAbstractItemView {
 	/* 去掉鼠标悬停在每个 item 上的虚线框 */
 	outline: 0px;
+	background-color: #FFFFFF;
 }
 
 #videoStatus QAbstractItemView::item {
 	color: #222222;
 	padding-left:16px;
-	background-color: #fff;
-	height: 30px;
+	background-color: #FFFFFF;
+	min-height: 30px;
+}
+
+#videoStatus QAbstractItemView::item:hover {
+	background-color: #BCF0B4;
+	color: #3B6939;
 }
 
 #videoStatus QAbstractItemView::item:selected {
@@ -439,7 +445,7 @@
              <number>0</number>
             </property>
             <property name="leftMargin">
-             <number>0</number>
+             <number>1</number>
             </property>
             <property name="topMargin">
              <number>0</number>
@@ -454,13 +460,13 @@
              <widget class="QLabel" name="userIdLabel">
               <property name="minimumSize">
                <size>
-                <width>150</width>
+                <width>180</width>
                 <height>0</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>150</width>
+                <width>180</width>
                 <height>16777215</height>
                </size>
               </property>

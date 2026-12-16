@@ -23,16 +23,27 @@ CheckTable::CheckTable(QWidget *parent)
     paginator->show();
 
     //给用户编辑框添加限制
-    QRegularExpression regExp("^[0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}$");
+    QRegularExpression regExp("^[0-9a-zA-Z]{20}$");
     QValidator * validator = new QRegularExpressionValidator(regExp,this);
     //把正则校验器设置到编辑框
     ui->userIdEdit->setValidator(validator);
+    ui->userIdEdit->setMaxLength(20);
 
     auto dataCenter = model::DataCenter::getInstance();
     connect(ui->resetBtn,&QPushButton::clicked,this,&CheckTable::onResetBtnClicked);
     connect(ui->queryBtn,&QPushButton::clicked,this,&CheckTable::onQueryBtnClicked);
     connect(dataCenter,&model::DataCenter::getUserVideoListDone,this,&CheckTable::updateCheckTable);
     connect(dataCenter,&model::DataCenter::getStatusVideoListDone,this,[=](){updateCheckTable("","checkPage");});
+    connect(dataCenter,&model::DataCenter::getStatusVideoListFailed,this,[=](){
+        restoreLastSuccessfulPage();
+        Toast::showMessage("获取审核视频列表失败");
+    });
+    connect(dataCenter,&model::DataCenter::getUserVideoListFailed,this,[=](const QString& whichPage){
+        if("checkPage" != whichPage)
+            return;
+        restoreLastSuccessfulPage();
+        Toast::showMessage("获取审核视频列表失败");
+    });
 }
 
 CheckTable::~CheckTable()
@@ -57,6 +68,7 @@ void CheckTable::updateCheckTable(const QString &userId, const QString &whichPag
     auto checkVideoList = dataCenter->getCheckVideoListPtr();
     if(nullptr == checkVideoList)
         return;
+    lastSuccessfulPage = page;
 
     //获取第一页视频，需要重新计算分页器页数
     int totalCount = checkVideoList->getVideoTotalCount();
@@ -85,13 +97,23 @@ void CheckTable::getVideoList(int page)
     //如果用户id不为空，优先按照id获取视频列表;为空则按视频状态获取视频列表
     QString userId = ui->userIdEdit->text();
     if(!userId.isEmpty()){
-        //获取指定用户视频列表
-        dataCenter->getUserVideoListAsync(userId,page,"checkPage");
+        if(!ui->userIdEdit->hasAcceptableInput()){
+            Toast::showMessage("上传视频用户id格式不对!!!");
+            return;
+        }
+        //获取指定用户所有状态的视频列表
+        dataCenter->getUserVideoListAsync(userId,page,model::noStatus,"checkPage");
     }else{
-        //获取状态视频列表
-        int videoStatus = ui->videoStatus->currentIndex();
+        //获取状态视频列表，状态取查询时记录的值
         dataCenter->getStatusVideoListAsync(videoStatus,page);
     }
+}
+
+void CheckTable::restoreLastSuccessfulPage()
+{
+    page = lastSuccessfulPage;
+    if(paginator)
+        paginator->setCurrentPageSilently(page);
 }
 
 void CheckTable::resetPaginator(int pageCount)
@@ -129,6 +151,7 @@ void CheckTable::onResetBtnClicked()
                                 "color:#222222;");
     ui->videoStatus->setCurrentIndex(0);
     ui->userIdEdit->clear();
+    videoStatus = static_cast<model::VideoStatus>(ui->videoStatus->currentIndex());
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
     if(myselfInfo&&myselfInfo->isBanned()){
@@ -157,6 +180,8 @@ void CheckTable::onQueryBtnClicked()
     if(myselfInfo&&myselfInfo->isBanned()){
         Toast::showMessage("您的账号为禁用状态，无法进行此操作");
     }else{
+        //只在点击查询按钮时获取视频状态，分页器翻页时沿用该状态
+        videoStatus = static_cast<model::VideoStatus>(ui->videoStatus->currentIndex());
         getVideoList(1);
     }
 }

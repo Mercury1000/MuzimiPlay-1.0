@@ -1,7 +1,11 @@
 #include "mpvplayer.h"
 #include "util.h"
+#include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QProcess>
+#include <QStandardPaths>
+#include <QUuid>
 
 static void wakeup(void* ctx)
 {
@@ -45,11 +49,12 @@ MpvPlayer::MpvPlayer(QWidget *videoRenderWindow, QObject *parent)
     //keep-open 下播完不发 END_FILE，靠这个属性判断播到片尾
     mpv_observe_property(mpv,0,"eof-reached",MPV_FORMAT_FLAG);
 
-    //设置回调函数并绑定信号槽函数
-    mpv_set_wakeup_callback(mpv,wakeup,this);
     //必须排队：唤醒回调可能在 mpv_initialize() 内部重入调用，直连会让 onMpvEvents 在 init 期间
     //空手而归（事件队列还没就绪），唯一一次唤醒就此吞掉，此后队列再满也不会再唤醒
     connect(this,&MpvPlayer::mpvEvents,this,&MpvPlayer::onMpvEvents,Qt::QueuedConnection);
+    //设置回调函数并绑定信号槽函数
+    mpv_set_wakeup_callback(mpv,wakeup,this);
+
 
     //初始化mpv
     if(mpv_initialize(mpv) < 0)
@@ -76,6 +81,8 @@ MpvPlayer::~MpvPlayer()
 
 void MpvPlayer::startPlay(const QString &videoPath)
 {
+    if(!mpv)
+        return;
     const QByteArray fileName = videoPath.toUtf8();
     //服务器的 m3u8 走 downloadVideo?fileId=... 这种没有 .m3u8 后缀的 URL，
     //ffmpeg 会以"非标准扩展名/非标准 MIME"为由拒绝识别 HLS，mpv 于是退化成
@@ -88,6 +95,8 @@ void MpvPlayer::startPlay(const QString &videoPath)
 
 void MpvPlayer::loadVideo(const QString &videoPath)
 {
+    if(!mpv)
+        return;
     //本地文件有正常扩展名，交给 mpv 自己探测格式（不能沿用 startPlay 的强制 HLS）；
     //加载后立即暂停，等 duration 这类元数据就绪即可
     const QByteArray fileName = videoPath.toUtf8();
@@ -98,23 +107,31 @@ void MpvPlayer::loadVideo(const QString &videoPath)
 
 void MpvPlayer::play()
 {
+    if(!mpv)
+        return;
     int pause = 0;
     mpv_set_property_async(mpv,0,"pause",MPV_FORMAT_FLAG,&pause);
 }
 
 void MpvPlayer::pause()
 {
+    if(!mpv)
+        return;
     int pause = 1;
     mpv_set_property_async(mpv,0,"pause",MPV_FORMAT_FLAG,&pause);
 }
 
 void MpvPlayer::setPlaySpeed(double speed)
 {
+    if(!mpv)
+        return;
     mpv_set_property_async(mpv,0,"speed",MPV_FORMAT_DOUBLE,&speed);
 }
 
 void MpvPlayer::setMute(bool isMuted)
 {
+    if(!mpv)
+        return;
     int mute = isMuted;
     mpv_set_property_async(mpv,0,"mute",MPV_FORMAT_FLAG,&mute);
 }
@@ -122,32 +139,55 @@ void MpvPlayer::setMute(bool isMuted)
 
 void MpvPlayer::setVolume(int64_t volume)
 {
+    if(!mpv)
+        return;
     mpv_set_property_async(mpv,0,"volume",MPV_FORMAT_INT64,&volume);
 }
 
 void MpvPlayer::setCurrentTimePos(double seconds)
 {
+    if(!mpv)
+        return;
     mpv_set_property_async(mpv,0,"time-pos",MPV_FORMAT_DOUBLE,&seconds);
 }
 
 QString MpvPlayer::getVideoFirstFrame(const QString &videoPath)
 {
-    QString outputPath = QDir::currentPath() + "/firstFrame.png";
-    QString ffmpegPath = QDir::currentPath() + "/ffmpeg/ffmpeg.exe";
-    LOG() << QDir::currentPath();
+    QString ffmpegPath = QCoreApplication::applicationDirPath() + "/ffmpeg/ffmpeg.exe";
+    if(!QFile::exists(ffmpegPath))
+        ffmpegPath = QDir::currentPath() + "/ffmpeg/ffmpeg.exe";
+    if(!QFile::exists(ffmpegPath))
+    {
+        LOG() << "找不到ffmpeg:" << ffmpegPath;
+        return "";
+    }
+    QString outputPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation)
+                         + "/firstFrame_" + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".png";
     //构造截图命令
     QStringList cmd;
-    cmd <<"-ss"<<"00:00:00"
+    cmd <<"-y"
+        <<"-ss"<<"00:00:00"
         <<"-i" <<videoPath
         <<"-vframes"<<"1"
         <<outputPath;
     //创建进程，让进程调用ffmpeg完成截图
     QProcess ffmpegProcess;
     ffmpegProcess.start(ffmpegPath,cmd);
-    //-1表示一直等待进程结束
-    if(!ffmpegProcess.waitForFinished(-1))
+    if(!ffmpegProcess.waitForFinished(30000))
     {
-        LOG() << "ffmpeg执行失败";
+        if(ffmpegProcess.state() != QProcess::NotRunning)
+        {
+            ffmpegProcess.kill();
+            ffmpegProcess.waitForFinished(5000);
+        }
+        QFile::remove(outputPath);
+        LOG() << "ffmpeg执行失败或超时";
+        return "";
+    }
+    if(ffmpegProcess.exitStatus() != QProcess::NormalExit || ffmpegProcess.exitCode() != 0)
+    {
+        QFile::remove(outputPath);
+        LOG() << "ffmpeg截图失败，退出码:" << ffmpegProcess.exitCode();
         return "";
     }
     return outputPath;

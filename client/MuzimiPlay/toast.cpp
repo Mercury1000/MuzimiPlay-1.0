@@ -4,6 +4,7 @@
 #include <QTimer>
 #include <QApplication>
 #include <QScreen>
+#include <QPointer>
 
 Toast::Toast(const QString &text)
 {
@@ -23,13 +24,14 @@ Toast::Toast(const QString &text, QWidget *widget)
     initUI(text);
     //定义定时器：2s后窗口自动关闭
     QTimer* timer = new QTimer(this);
+    QPointer<QWidget> widgetGuard = widget;
     connect(timer,&QTimer::timeout,this,[=]{
         timer->stop();
         this->close();
         this->deleteLater();
 
-        if(widget){
-            widget->show();
+        if(widgetGuard){
+            widgetGuard->show();
         }
     });
     timer->start(2000);

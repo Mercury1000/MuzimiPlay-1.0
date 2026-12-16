@@ -57,6 +57,7 @@ qt_add_executable(MuzimiPlay
     images/PlayPage/cancelLike.png
     images/homePage/turnBack.png
     confirmdialog.h confirmdialog.cpp
+    MuzimiPlay.rc
 )
 include_directories(${PROJECT_SOURCE_DIR})
 
@@ -74,6 +75,13 @@ install(TARGETS MuzimiPlay
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+
+#把服务器配置文件复制到exe所在目录，程序运行时从该目录读取
+add_custom_command(TARGET MuzimiPlay POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/config.ini
+        $<TARGET_FILE_DIR:MuzimiPlay>/config.ini
 )
 
 qt_generate_deploy_app_script(

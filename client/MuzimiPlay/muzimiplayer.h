@@ -7,6 +7,7 @@
 #include <QImage>
 
 class PlayerPage;
+class QLabel;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -31,6 +32,8 @@ public:
     static MuzimiPlayer* getInstance();
     void showSystemPageBtn(bool isShow);
     void switchToUserInfoPage(const QString& userid);
+    //离线进入主界面：在页面区域中央显示网络不通提示
+    void showOfflineHint();
     //播放页头像跳转：播放页切非模态、主窗口置顶并复用我的页面加载该用户资料
     void enterUserInfoFromPlayer(PlayerPage* player, const QString& userId);
 protected:
@@ -62,5 +65,6 @@ private:
     static MuzimiPlayer* instance;
     //当前处于非模态导航中的播放页；播放页销毁时自动置空
     QPointer<PlayerPage> activePlayerPage;
+    QLabel* offlineHint = nullptr;
 };
 #endif // WIDGET_H

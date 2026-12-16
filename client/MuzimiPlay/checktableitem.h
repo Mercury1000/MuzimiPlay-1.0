@@ -17,6 +17,16 @@ public:
     explicit CheckTableItem(const model::VideoInfo& videoInfo,QWidget *parent = nullptr);
     ~CheckTableItem();
     void initStyleSheet();
+private:
+    enum class Operation
+    {
+        None,
+        Check,
+        PutUp,
+        PutDown
+    };
+    void updateVideoStatusUI();
+    void rollbackOperation();
 private slots:
     void onVideoBtnClicked();
     //操作按钮点击
@@ -26,8 +36,10 @@ private slots:
 private:
     Ui::CheckTableItem *ui;
     model::VideoInfo videoInfo;
+    model::VideoInfo previousVideoInfo;
     QHash<QString,QString> styleSheet;
     QPointer<PlayerPage> playerPage = nullptr;
+    Operation pendingOperation = Operation::None;
 };
 
 #endif // CHECKTABLEITEM_H

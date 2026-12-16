@@ -21,7 +21,21 @@ RoleTableItem::RoleTableItem(QWidget *parent, const model::AdminInfo &adminInfo,
     //编辑管理员成功，刷新当前条目
     auto dataCenter = model::DataCenter::getInstance();
     connect(dataCenter,&model::DataCenter::editAdminDone,this,[=]{
+        dataCenter->getAdminList()->updateNickname(this->adminInfo.userId, this->adminInfo.nickName);
         updateUI(0);
+    });
+    connect(dataCenter,&model::DataCenter::setAdminStatusDone,this,[=]{
+        statusChangePending = false;
+    });
+    connect(dataCenter,&model::DataCenter::setAdminStatusFailed,this,[=]{
+        if(!statusChangePending)
+            return;
+        statusChangePending = false;
+        this->adminInfo.userStatus = previousUserStatus;
+        ui->statusButton->setText(model::Enabled == this->adminInfo.userStatus ? "禁用" : "启用");
+        ui->statusButton->setStyleSheet(styleSheet[ui->statusButton->text()]);
+        dataCenter->getAdminList()->setAdminStatus(this->adminInfo.userId, this->adminInfo.userStatus);
+        Toast::showMessage("管理员状态设置失败");
     });
 }
 
@@ -119,6 +133,9 @@ void RoleTableItem::onEditBtnClicked()
 
 void RoleTableItem::onStatusBtnClicked()
 {
+    if(statusChangePending)
+        return;
+
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
     if(myselfInfo&&myselfInfo->userId == adminInfo.userId)
@@ -128,6 +145,7 @@ void RoleTableItem::onStatusBtnClicked()
     }
 
     QString status = ui->statusButton->text();
+    previousUserStatus = adminInfo.userStatus;
     if("启用" == status){
         adminInfo.userStatus = model::UserStatus::Enabled;
         ui->statusButton->setText("禁用");
@@ -137,6 +155,7 @@ void RoleTableItem::onStatusBtnClicked()
     }
     ui->statusButton->setStyleSheet(styleSheet[ui->statusButton->text()]);
     dataCenter->getAdminList()->setAdminStatus(adminInfo.userId, adminInfo.userStatus);
+    statusChangePending = true;
     dataCenter->setAdminStatusAsync(adminInfo);
 }
 

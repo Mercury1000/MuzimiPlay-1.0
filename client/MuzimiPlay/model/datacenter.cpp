@@ -1,9 +1,11 @@
 #include "datacenter.h"
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QStandardPaths>
 #include <QFile>
 #include <QDir>
+#include <QSettings>
 #include "util.h"
 
 namespace model
@@ -16,6 +18,9 @@ namespace model
         delete videoListPtr;
         delete myselfInfo;
         delete otherUserInfo;
+        delete userVideoList;
+        delete checkVideoList;
+        delete adminList;
     }
 
     void DataCenter::initDataFile()
@@ -58,7 +63,17 @@ namespace model
         QJsonObject jsonObj;
         // sessionId
         jsonObj["loginSessionId"] = loginSessionId;
+        //已设置过密码的用户ID
+        jsonObj["passwordSetUserId"] = passwordSetUserId;
         // 用户类型信息：用户类型 和 用户身份
+        //登录成功到资料拉取完成之间 myselfInfo 为空，此时退出不能直接解引用
+        if(myselfInfo == nullptr)
+        {
+            QJsonDocument jsonDoc(jsonObj);
+            file.write(jsonDoc.toJson());
+            file.close();
+            return;
+        }
         QJsonArray roleTypeArr;
         for(auto& roleType:myselfInfo->roleType)
         {
@@ -107,6 +122,7 @@ namespace model
 
         QJsonObject jsonObj = jsonDoc.object();
         loginSessionId = jsonObj["loginSessionId"].toString();
+        passwordSetUserId = jsonObj["passwordSetUserId"].toString();
         if(nullptr == myselfInfo)
             myselfInfo = new UserInfo();
 
@@ -124,6 +140,20 @@ namespace model
         {
             myselfInfo->identityType.append(identityTypeArr[i].toInt());
         }
+    }
+
+    QString DataCenter::loadServerUrl() const
+    {
+        //配置文件保存在exe所在目录
+        QString configPath = QCoreApplication::applicationDirPath() + "/config.ini";
+        QSettings settings(configPath, QSettings::IniFormat);
+
+        QString ip = settings.value("server/ip", "192.168.77.151").toString();
+        int port = settings.value("server/port", 9000).toInt();
+
+        QString serverUrl = QString("http://%1:%2").arg(ip).arg(port);
+        LOG() << "配置文件：" << configPath << " 服务器地址：" << serverUrl;
+        return serverUrl;
     }
 
     const QString &DataCenter::getServerUrl() const
@@ -244,26 +274,13 @@ DataCenter *DataCenter::getInstance()
         //清空之前视频的弹幕数据
         barrages.clear();
 
-        //重新添加当前视频的弹幕数据
-        QList<BarrageInfo> timeBarrages;
+        //按播放时间逐条追加：服务端不保证按时间排序，分组合并再 insert 会丢乱序弹幕
         for(int i=0; i<barrageArray.size(); ++i)
         {
             QJsonObject barrageInfoObj = barrageArray[i].toObject();
             BarrageInfo barrageInfo;
             barrageInfo.loadBarrageInfo(barrageInfoObj);
-
-            //timeBarrages放的是相同播放时间的弹幕
-            if(!timeBarrages.empty()&& timeBarrages[0].playTime!= barrageInfo.playTime)
-            {
-                barrages.insert(timeBarrages[0].playTime,timeBarrages);
-                timeBarrages.clear();
-            }
-            timeBarrages.append(barrageInfo);
-        }
-        //最后一个时间点的弹幕还没有保存
-        if(!timeBarrages.isEmpty())
-        {
-            barrages.insert(timeBarrages[0].playTime,timeBarrages);
+            barrages[barrageInfo.playTime].append(barrageInfo);
         }
     }
 
@@ -285,7 +302,8 @@ DataCenter *DataCenter::getInstance()
 
     void DataCenter::setAvatarId(const QString &fileId)
     {
-        myselfInfo->avatarFileId = fileId;
+        if(myselfInfo != nullptr)
+            myselfInfo->avatarFileId = fileId;
     }
 
     void DataCenter::buildTempUserInfo()
@@ -310,6 +328,20 @@ DataCenter *DataCenter::getInstance()
     UserInfo *DataCenter::getMyselfInfo()
     {
         return myselfInfo;
+    }
+
+    void DataCenter::markPasswordSet()
+    {
+        if(myselfInfo == nullptr)
+            return;
+        passwordSetUserId = myselfInfo->userId;
+        saveDataFile();
+    }
+
+    bool DataCenter::isPasswordSet() const
+    {
+        return myselfInfo != nullptr && !passwordSetUserId.isEmpty()
+               && passwordSetUserId == myselfInfo->userId;
     }
 
     UserInfo *DataCenter::getOtherUserInfo()
@@ -347,6 +379,7 @@ DataCenter *DataCenter::getInstance()
 
     DataCenter::DataCenter(QObject *parent)
         : QObject{parent}
+        , SERVER_URL(loadServerUrl())
         , httpClient(this)
     {
         loadDataFile();
@@ -442,9 +475,9 @@ DataCenter *DataCenter::getInstance()
         httpClient.setAvatar(userId);
     }
 
-    void DataCenter::getUserVideoListAsync(const QString &userId, int pageIndex,const QString&whichPage)
+    void DataCenter::getUserVideoListAsync(const QString &userId, int pageIndex,VideoStatus videoStatus,const QString&whichPage)
     {
-        httpClient.getUserVideoList(userId,pageIndex,whichPage);
+        httpClient.getUserVideoList(userId,pageIndex,videoStatus,whichPage);
     }
 
     void DataCenter::getStatusVideoListAsync(int videoStatus, int pageIndex)

@@ -32,6 +32,8 @@ public:
     void setNonModal();
     //返回播放页：恢复应用级模态
     void setApplicationModal();
+    //设置播放来源页面（如审核页 "systemPage"）：审核来源禁止点赞和发弹幕
+    void setPlayPage(const QString& whichPage);
 private:
     //全局只保留一个播放页：构造新页时把旧页关掉
     static QPointer<PlayerPage> activePage;
@@ -138,7 +140,10 @@ private:
 
     bool isUpdatePlayNum = false; //标记视频播放数是否更新
     bool isLike = false;
-    int64_t likeCount; //用来比对点赞数是否变化
+    int64_t likeCount = 0; //用来比对点赞数是否变化
+    bool likeClicked = false; //用户已手动点赞：迟到的 judgeLike 响应不得再覆盖状态
+    //播放来源页面（空为普通播放，"systemPage" 为管理员审核）
+    QString whichPage;
 
     Login* login = nullptr;
 };

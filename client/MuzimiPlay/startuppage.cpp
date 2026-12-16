@@ -3,7 +3,6 @@
 #include <QFrame>
 #include <QVBoxLayout>
 #include "model/datacenter.h"
-#include "toast.h"
 
 StartupPage::StartupPage(QDialog *parent)
     : QDialog(parent)
@@ -38,7 +37,7 @@ StartupPage::StartupPage(QDialog *parent)
         dataCenter->buildTempUserInfo();
         loadUserInfoSuccess = true;
     });
-    connect(dataCenter,&model::DataCenter::loginWithSessionIdDone,this,[=](bool ok,const QString& errMsg,bool isGuest)
+    connect(dataCenter,&model::DataCenter::loginWithSessionIdDone,this,[=](bool ok,const QString&,bool isGuest,int errorCode)
     {
         if(ok){
             loginSuccess =true;
@@ -48,9 +47,16 @@ StartupPage::StartupPage(QDialog *parent)
             }else{
                 dataCenter->getMyselfInfoAsync();
             }
+        }else if(errorCode == network::SESSION_INVALID){
+            //会话无效：清掉本地保存的sessionId，改用临时用户登录
+            dataCenter->setLoginSessionId("");
+            dataCenter->saveDataFile();
+            dataCenter->loginTempUserAsync();
         }else{
-            loginSuccess =false;
-            Toast::showMessage("session登录失败："+errMsg);
+            //网络不通或服务端其它错误：保留sessionId，直接进入主界面
+            offline = true;
+            loginSuccess = true;
+            loadUserInfoSuccess = true;
         }
     });
     connect(dataCenter,&model::DataCenter::getMyselfInfoDone,this,[=]{

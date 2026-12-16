@@ -101,12 +101,12 @@ border-radius: 30px;
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="nicknameBtn">
+          <widget class="MyPushButton" name="nicknameBtn">
            <property name="styleSheet">
             <string notr="true">QPushButton{
 border:none;
 font-family : 微软雅黑;
-font-size: 14px;
+font-size: 18px;
 color: #4a7549;
 }</string>
            </property>
@@ -585,6 +585,11 @@ background-color: #f7fbf1;
   </layout>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>MyPushButton</class>
+   <extends>QPushButton</extends>
+   <header location="global">avatarbutton.h</header>
+  </customwidget>
   <customwidget>
    <class>RipplePushButton</class>
    <extends>QPushButton</extends>

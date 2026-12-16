@@ -39,7 +39,11 @@ int pageSwitchButton::PageId() const
 
 void pageSwitchButton::mousePressEvent(QMouseEvent *event)
 {
-    setTextColor("#3b4b38");
-    emit switchPage(pageId);
+    if(event->button() == Qt::LeftButton)
+    {
+        setTextColor("#3b4b38");
+        emit switchPage(pageId);
+    }
+    QPushButton::mousePressEvent(event);
 }
 

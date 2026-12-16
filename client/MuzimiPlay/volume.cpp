@@ -1,6 +1,7 @@
 ﻿#include "volume.h"
 #include "ui_volume.h"
 #include "util.h"
+#include <QMouseEvent>
 
 Volumn::Volumn(QWidget *parent)
     : QWidget(parent)
@@ -62,7 +63,8 @@ bool Volumn::eventFilter(QObject *watched, QEvent *event)
         {
             emit volumeChanged(volume);
         }
-        else if (event->type()==QEvent::MouseMove)
+        else if (event->type()==QEvent::MouseMove
+                 && (static_cast<QMouseEvent*>(event)->buttons() & Qt::LeftButton))
         {
             calcVolume();
             emit volumeChanged(volume);

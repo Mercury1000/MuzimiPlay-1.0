@@ -172,6 +172,11 @@ void PlayerPage::setApplicationModal()
     show();
 }
 
+void PlayerPage::setPlayPage(const QString &whichPage)
+{
+    this->whichPage = whichPage;
+}
+
 void PlayerPage::positionVolumePopup()
 {
     //弹窗水平居中于音量按钮，底部贴在按钮上方 8px，任何窗口尺寸下都自动对齐
@@ -207,6 +212,12 @@ void PlayerPage::onPopupHideCheck()
 
 void PlayerPage::onLikeBtnClicked()
 {
+    if(whichPage == "systemPage")
+    {
+        Toast::showMessage("管理员审核视频时无需对视频点赞");
+        return;
+    }
+
     auto dataCenter = model::DataCenter::getInstance();
     if(dataCenter->getMyselfInfo()->isTempUser())
     {
@@ -214,6 +225,7 @@ void PlayerPage::onLikeBtnClicked()
         return;
     }
 
+    likeClicked = true;
     isLike = !isLike;
     //更新点赞图标
     if(isLike){
@@ -223,7 +235,8 @@ void PlayerPage::onLikeBtnClicked()
                                         "background-position : center;");
     }
     else{
-        likeCount--;
+        if(likeCount > 0)
+            likeCount--;
         ui->likeImageBtn->setStyleSheet("background-image : url(:/images/PlayPage/like.png);"
                                         "background-repeat : no-repeat;"
                                         "background-position : center;");
@@ -342,7 +355,7 @@ void PlayerPage::onPlayClockTick()
 
     lastPublishedPos = pos;
     //拖动中进度条由鼠标决定，弹幕仍按实际播放位置走
-    if(!scrubbing)
+    if(!scrubbing && durationSec > 0)
         ui->videoSlider->setPlayStep(pos/durationSec);
     //投放本帧新跨过的整秒
     showBulletScreen(pos);
@@ -356,6 +369,8 @@ void PlayerPage::onPlayClockTick()
 void PlayerPage::onSetPlayProgress(double playRatio)
 {
     scrubbing = false;
+    if(durationSec <= 0)
+        return;
 
     double seconds = durationSec*playRatio;
     if(ended && seconds<durationSec)
@@ -388,6 +403,9 @@ void PlayerPage::onSliderPressed()
 
 void PlayerPage::onSliderMoved(double playRatio)
 {
+    if(durationSec <= 0)
+        return;
+
     //拖动中只预览时间，不 seek；释放再触发
     int64_t preview = qRound64(durationSec*playRatio);
     ui->videoDuration->setText(secondToTime(preview)+"/"+secondToTime(qRound64(durationSec)));
@@ -435,6 +453,12 @@ void PlayerPage::onBulletScreenBtnToggled(bool opened)
 
 void PlayerPage::onSendBulletScreenBtnClicked(const QString &text)
 {
+    if(whichPage == "systemPage")
+    {
+        Toast::showMessage("视频审核中禁止发送弹幕!!!");
+        return;
+    }
+
     if(text.isEmpty())
     {
         Toast::showMessage("请先输入弹幕内容");
@@ -485,14 +509,18 @@ void PlayerPage::onSendBulletScreenBtnClicked(const QString &text)
     model::BarrageInfo barrageInfo;
     barrageInfo.text = text;
     barrageInfo.playTime = qRound64(now);
-    barrageInfo.userId = videoInfo.userId;
+    barrageInfo.userId = myselfInfo->userId;
 
     dataCenter->uploadBarrageAsync(videoInfo.videoId,barrageInfo);
+
+    //将发送的弹幕在本地缓存一份
+    auto& barrageDatas = dataCenter->getBarrageData();
+    barrageDatas[barrageInfo.playTime].push_back(barrageInfo);
 }
 
 void PlayerPage::onGetIsLikeVideoDone(const QString &videoId, bool isLike)
 {
-    if(videoId != videoInfo.videoId)
+    if(likeClicked || videoId != videoInfo.videoId)
         return;
     if(isLike){
         ui->likeImageBtn->setStyleSheet("background-image : url(:/images/PlayPage/cancelLike.png);"
@@ -508,6 +536,19 @@ void PlayerPage::onGetIsLikeVideoDone(const QString &videoId, bool isLike)
 
 void PlayerPage::onAvatarBtnClicked()
 {
+    auto dataCenter = model::DataCenter::getInstance();
+    auto myselfInfo = dataCenter->getMyselfInfo();
+    if(myselfInfo != nullptr && myselfInfo->isTempUser())
+    {
+        Toast::showMessage("请先登录或注册!!!");
+        QTimer::singleShot(2000,this,[=]{
+            //播放页保留实例，只切非模态并降层，不能再走 onQuitBtnClicked/close
+            auto muzimiPlayer = MuzimiPlayer::getInstance();
+            muzimiPlayer->enterUserInfoFromPlayer(this, videoInfo.userId);
+        });
+        return;
+    }
+
     //播放页保留实例，只切非模态并降层，不能再走 onQuitBtnClicked/close
     auto muzimiPlayer = MuzimiPlayer::getInstance();
     muzimiPlayer->enterUserInfoFromPlayer(this, videoInfo.userId);
@@ -558,6 +599,16 @@ void PlayerPage::connectSignalAndSlots()
     connect(ui->videoSlider,&playSlider::sliderMoved,this,&PlayerPage::onSliderMoved);
     //设置视频点赞状态
     connect(dataCenter,&model::DataCenter::getIsLikeVideoDone,this,&PlayerPage::onGetIsLikeVideoDone);
+    //只接收当前视频的弹幕响应，避免其他视频的迟到响应污染本地弹幕
+    connect(dataCenter,&model::DataCenter::getVideoBarrageDone,this,
+            [this](const QString& videoId,bool isSuccess){
+        if(videoId != videoInfo.videoId)
+            return;
+        if(isSuccess)
+            barrages = model::DataCenter::getInstance()->getBarrageData();
+        else
+            barrages.clear();
+    });
     //2秒还没有首帧才显示转圈
     connect(spinnerDelay,&QTimer::timeout,this,[this]{if(!seeking && !loading){return;}  positionLoadingSpinner();  loadingSpinner->start();});
 }
@@ -720,11 +771,21 @@ void PlayerPage::updateVideoInfoUI()
     ui->likeNum->setText(intToString(videoInfo.likeCount));
     ui->playNum->setText(intToString(videoInfo.playCount));
     ui->userNickName->setText(videoInfo.nickName);
-    ui->uploadTime->setText(videoInfo.videoUpTime);
+    ui->uploadTime->setText(formatDate(videoInfo.videoUpTime));
     QString curPlayTime = secondToTime(0);
     QString totalTime = secondToTime(qRound64(videoInfo.videoDuration/1000.0));
     ui->videoDuration->setText(curPlayTime+"/"+totalTime);
-    ui->videoDesc->setText(videoInfo.videoDesc);
+    if(videoInfo.videoDesc.size() > 200)
+    {
+        ui->videoDesc->setText(videoInfo.videoDesc.left(200)+"...");
+        ui->videoDesc->setToolTip(videoInfo.videoDesc);
+    }
+    else
+    {
+        ui->videoDesc->setText(videoInfo.videoDesc);
+    }
+    ui->videoDesc->setStyleSheet("#videoDesc{font-size:14px;}"
+                                 "QToolTip{background-color:#FFFFFF;color:#000000;}");
 }
 
 void PlayerPage::updatePlayNum()

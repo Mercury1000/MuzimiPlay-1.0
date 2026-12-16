@@ -118,6 +118,14 @@ void Paginator::jumpToPage(int pageNum)
     //判断页数合法性
     if(pageNum<1||pageNum>pageCount) return;
 
+    setCurrentPageSilently(pageNum);
+    emit pageSwitched(pageNum);
+}
+
+void Paginator::setCurrentPageSilently(int pageNum)
+{
+    if(pageNum<1||pageNum>pageCount) return;
+
     currentPage =pageNum;
     if(pageCount<=7){
         //总页数不超过7，直接将指定按钮设置为激活状态，不需要折叠按钮
@@ -145,7 +153,6 @@ void Paginator::jumpToPage(int pageNum)
             jumpToPageCase3(pageNum);
         }
     }
-    emit pageSwitched(pageNum);
 }
 
 void Paginator::jumpToPageCase1(int pageNum)

@@ -41,23 +41,88 @@ UploadVideoPage::UploadVideoPage(QWidget *parent)
             &UploadVideoPage::uploadVideoDone);
     //上传视频封面图成功
     connect(dataCenter,&model::DataCenter::uploadPhotoDone,this,[=](const QString& fileId,QWidget* who){
-        if(who ==ui->imageLabel){
-            coverImageId = fileId;
-            isUploadPhotoDone = true;}});
+        auto contextIt = photoUploadGenerations.find(who);
+        if(contextIt == photoUploadGenerations.end())
+            return;
+        int generation = contextIt.value();
+        photoUploadGenerations.erase(contextIt);
+        who->deleteLater();
+        if(!isUploadPhotoPending || generation != photoGeneration || who != photoUploadContext.data())
+            return;
+        photoUploadContext = nullptr;
+        isUploadPhotoPending = false;
+        coverImageId = fileId;
+        isUploadPhotoDone = true;
+    });
+    //上传视频失败
+    connect(dataCenter,&model::DataCenter::uploadVideoFailed,this,[=]{
+        if(ignoredVideoUploadResponses > 0)
+        {
+            --ignoredVideoUploadResponses;
+            return;
+        }
+        if(!isUploadVideoPending)
+            return;
+        isUploadVideoPending = false;
+        isUploadVideoDone = false;
+        videoFileId.clear();
+        ui->uploadProgress->setText("上传失败");
+        ui->downIcon->hide();
+        Toast::showMessage("视频上传失败");
+    });
+    //上传视频封面图失败
+    connect(dataCenter,&model::DataCenter::uploadPhotoFailed,this,[=](QWidget* who){
+        auto contextIt = photoUploadGenerations.find(who);
+        if(contextIt == photoUploadGenerations.end())
+            return;
+        int generation = contextIt.value();
+        photoUploadGenerations.erase(contextIt);
+        who->deleteLater();
+        if(!isUploadPhotoPending || generation != photoGeneration || who != photoUploadContext.data())
+            return;
+        photoUploadContext = nullptr;
+        isUploadPhotoPending = false;
+        isUploadPhotoDone = false;
+        coverImageId.clear();
+        Toast::showMessage("封面上传失败");
+    });
     //上传视频信息成功
     connect(dataCenter,&model::DataCenter::uploadVideoDescDone,this,
-            [=]{resetPage();emit switchMySelfPage(MyselfPage);});
+            [=]{
+        if(!committing)
+            return;
+        committing = false;
+        ui->commitBtn->setEnabled(true);
+        Toast::showMessage("视频上传成功，等待审核通过");
+        resetPage();
+        emit switchMySelfPage(MyselfPage);
+    });
+    //上传视频信息失败
+    connect(dataCenter,&model::DataCenter::uploadVideoDescFailed,this,[=]{
+        if(!committing)
+            return;
+        committing = false;
+        ui->commitBtn->setEnabled(true);
+        Toast::showMessage("视频信息提交失败");
+    });
 
 }
 
 UploadVideoPage::~UploadVideoPage()
 {
+    releaseMpvPlayer();
+    const auto contexts = photoUploadGenerations.keys();
+    for(auto context : contexts)
+        context->deleteLater();
+    photoUploadGenerations.clear();
     delete ui;
 }
 
 void UploadVideoPage::setVideoTitle(const QString videoPath)
 {
+    resetPage();
     this->videoPath = videoPath;
+    isUploadVideoPending = true;
     int pos = videoPath.lastIndexOf('/')+1;
     QString videoTitle = videoPath.mid(pos);
     ui->videoTitle->setText(videoTitle);
@@ -66,6 +131,8 @@ void UploadVideoPage::setVideoTitle(const QString videoPath)
 
 void UploadVideoPage::onCommitBtnClicked()
 {
+    if(committing)
+        return;
     if(!isUploadVideoDone){
         Toast::showMessage("请等待视频上传成功");
         return;
@@ -98,6 +165,8 @@ void UploadVideoPage::onCommitBtnClicked()
         Toast::showMessage("最多只能选择5个标签");
         return;
     }
+    committing = true;
+    ui->commitBtn->setEnabled(false);
     auto dataCenter = model::DataCenter::getInstance();
     dataCenter->uploadVideoDescAsync(videoDesc);
 }
@@ -128,7 +197,7 @@ void UploadVideoPage::onPlainEditTextChanged()
     QString text = ui->plainTextEdit->toPlainText();
     int wordCount = text.size();
 
-    //从界面截取出能容纳的总字数: 27/1000, 截取到的就是1000
+    //从界面截取出能容纳的总字数: 0/500, 截取到的就是500
     QString leftWord = ui->briefLeftWord->text();
     int linePos = leftWord.indexOf('/');
     QString totalWords = leftWord.mid(linePos+1);
@@ -174,13 +243,28 @@ void UploadVideoPage::onUpdateTags(const QString &kind)
 
 void UploadVideoPage::uploadVideoDone(const QString &videoFileId)
 {
+    if(ignoredVideoUploadResponses > 0)
+    {
+        --ignoredVideoUploadResponses;
+        return;
+    }
+    if(!isUploadVideoPending || videoPath.isEmpty())
+        return;
+    isUploadVideoPending = false;
     ui->uploadProgress->setText("上传完成");
     ui->downIcon->show();
     this->videoFileId = videoFileId;
     isUploadVideoDone = true;
 
+    const int generation = uploadGeneration;
+    const QString currentVideoPath = videoPath;
     //设置视频首帧
-    QString firstframe = MpvPlayer::getVideoFirstFrame(videoPath);
+    QString firstframe = MpvPlayer::getVideoFirstFrame(currentVideoPath);
+    if(generation != uploadGeneration || currentVideoPath != videoPath)
+    {
+        QFile::remove(firstframe);
+        return;
+    }
     if(firstframe.isEmpty())
     {
         LOG()<<"获取视频首帧失败";
@@ -195,10 +279,21 @@ void UploadVideoPage::uploadVideoDone(const QString &videoFileId)
     QFile::remove(firstframe);
 
     //获取视频总时长
-    mpvPlayer = new MpvPlayer();
-    mpvPlayer->loadVideo(videoPath);
-    connect(mpvPlayer,&MpvPlayer::durationChanged,this,&UploadVideoPage::getDurationDone);
-    connect(mpvPlayer,&MpvPlayer::loadFailed,this,&UploadVideoPage::loadVideoFailed);
+    releaseMpvPlayer();
+    MpvPlayer* player = new MpvPlayer();
+    mpvPlayer = player;
+    //先连接信号槽再加载视频，避免加载过快导致信号丢失
+    connect(player,&MpvPlayer::durationChanged,this,[=](double value){
+        if(generation != uploadGeneration || currentVideoPath != videoPath || mpvPlayer.data() != player)
+            return;
+        getDurationDone(value);
+    });
+    connect(player,&MpvPlayer::loadFailed,this,[=]{
+        if(generation != uploadGeneration || currentVideoPath != videoPath || mpvPlayer.data() != player)
+            return;
+        loadVideoFailed();
+    });
+    player->loadVideo(currentVideoPath);
 }
 
 void UploadVideoPage::getDurationDone(double duration)
@@ -206,51 +301,86 @@ void UploadVideoPage::getDurationDone(double duration)
     LOG() << duration;
     this->duration = duration;
     isGetDurationDone =true;
-    mpvPlayer->deleteLater();
-    mpvPlayer = nullptr;
+    releaseMpvPlayer();
 }
 
 void UploadVideoPage::loadVideoFailed()
 {
     LOG() << "视频文件打不开:" << videoPath;
     Toast::showMessage("视频文件无法打开");
-    mpvPlayer->deleteLater();
-    mpvPlayer = nullptr;
+    releaseMpvPlayer();
 }
 
 void UploadVideoPage::uploadPhoto(const QString &photoPath)
 {
+    ++photoGeneration;
+    isUploadPhotoPending = false;
+    isUploadPhotoDone = false;
+    coverImageId.clear();
     QByteArray imageData = loadFileToByteArray(photoPath);
     if(imageData.isEmpty()){
         LOG() <<"读取封面图失败！！！";
+        Toast::showMessage("读取封面图失败");
         return;
     }
+    QWidget* context = new QWidget();
+    photoUploadGenerations.insert(context,photoGeneration);
+    photoUploadContext = context;
+    isUploadPhotoPending = true;
     auto dataCenter = model::DataCenter::getInstance();
-    dataCenter->uploadPhotoAsync(imageData,ui->imageLabel);
+    dataCenter->uploadPhotoAsync(imageData,context);
+}
+
+void UploadVideoPage::releaseMpvPlayer()
+{
+    if(!mpvPlayer)
+        return;
+    MpvPlayer* player = mpvPlayer.data();
+    mpvPlayer = nullptr;
+    disconnect(player,nullptr,this,nullptr);
+    player->deleteLater();
 }
 
 void UploadVideoPage::resetPage()
 {
+    ++uploadGeneration;
+    ++photoGeneration;
+    if(isUploadVideoPending)
+        ++ignoredVideoUploadResponses;
+    releaseMpvPlayer();
+    const auto contexts = photoUploadGenerations.keys();
+    for(auto context : contexts)
+        context->deleteLater();
+    photoUploadGenerations.clear();
+    photoUploadContext = nullptr;
+
     ui->fileName->setText("【这里是文件名】直接取源文件名称即可");
+    ui->imageLabel->clear();
     ui->imageLabel->setStyleSheet("#imageLabel{"
                                   "border-image :"
                                   "url(:/images/uploadVideoPage/fengmian.png);}");
     ui->uploadProgress->setText("上传中...");
     ui->plainTextEdit->clear();
     ui->videoTitle->clear();
+    ui->leftWord->setText("0/80");
+    ui->briefLeftWord->setText("0/500");
     ui->downIcon->hide();
 
     isUploadPhotoDone = false;
     isUploadVideoDone = false;
     isGetDurationDone = false;
-    videoFileId = "";
-    coverImageId = "";
+    isUploadVideoPending = false;
+    isUploadPhotoPending = false;
+    committing = false;
+    ui->commitBtn->setEnabled(true);
+    videoPath.clear();
+    videoFileId.clear();
+    coverImageId.clear();
     duration = 0;
 
-    addTags("");
     // commbox默认不选中
     ui->kinds->setCurrentIndex(-1);
-
+    addTags("");
 }
 void UploadVideoPage::addTags(const QString &kind)
 {
@@ -262,8 +392,12 @@ void UploadVideoPage::addTags(const QString &kind)
         delete oldtag;
     }
     //删除空白间距
-    QLayoutItem* spaceItem = ui->tagLayout->itemAt(ui->tagLayout->count()-1);
-    ui->tagLayout->removeItem(spaceItem);
+    if(ui->tagLayout->count() > 0)
+    {
+        QLayoutItem* spaceItem = ui->tagLayout->itemAt(ui->tagLayout->count()-1);
+        ui->tagLayout->removeItem(spaceItem);
+        delete spaceItem;
+    }
 
     //获取kind对应标签
     if(kind.isEmpty())

@@ -3,25 +3,50 @@
 #include "util.h"
 #include "newpassworddialog.h"
 #include "model/datacenter.h"
+#include "muzimiplayer.h"
+#include "toast.h"
 
-ModifyMyselfDialog::ModifyMyselfDialog(QWidget *parent)
+ModifyMyselfDialog::ModifyMyselfDialog(bool isModifyPassword, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::ModifyMyselfDialog)
 {
     ui->setupUi(this);
     setWindowFlag(Qt::FramelessWindowHint);
-    ui->passwordWidget->hide();
+    //本次登录已经设置过密码时，直接展示已设置状态，想再改点右侧图标
+    if(isModifyPassword)
+    {
+        ui->passwordBtn->hide();
+        ui->passwordWidget->show();
+    }
+    else
+    {
+        ui->passwordBtn->show();
+        ui->passwordWidget->hide();
+    }
 
     //加载用户邮箱和昵称
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
-    ui->emailNumberLabel->setText(hideEmail(myselfInfo->email));
-    ui->nicknameEdit->setText(myselfInfo->nickname);
+    if(myselfInfo != nullptr)
+    {
+        ui->emailNumberLabel->setText(hideEmail(myselfInfo->email));
+        ui->nicknameEdit->setText(myselfInfo->nickname);
+    }
+    ui->nicknameEdit->setMaxLength(16);
 
     connect(ui->submitBtn,&QPushButton::clicked,this,&ModifyMyselfDialog::onSubmitBtnClicked);
     connect(ui->cancelBtn,&QPushButton::clicked,this,&QDialog::close);
     connect(ui->passwordBtn,&QPushButton::clicked,this,&ModifyMyselfDialog::showPasswordDlg);
     connect(ui->changePasswordBtn,&QPushButton::clicked,this,&ModifyMyselfDialog::showPasswordDlg);
+    connect(dataCenter, &model::DataCenter::setNicknameFailed, this, [this](const QString& reason){
+        Toast::showMessage(reason);
+    });
+
+    MuzimiPlayer* player = MuzimiPlayer::getInstance();
+    QPoint point = player->mapToGlobal(QPoint(0,0));
+    point.setX(point.x() + (player->width()-width())/2);
+    point.setY(point.y() + (player->height()-height())/2);
+    move(point);
 }
 
 ModifyMyselfDialog::~ModifyMyselfDialog()
@@ -31,16 +56,22 @@ ModifyMyselfDialog::~ModifyMyselfDialog()
 
 void ModifyMyselfDialog::onSubmitBtnClicked()
 {
+    //trimmed():去除头尾空白字符
+    QString nickname = ui->nicknameEdit->text().trimmed();
+    if(nickname.size() > 16)
+    {
+        Toast::showMessage("昵称最多16个汉字!!!");
+        return;
+    }
+
     auto dataCenter = model::DataCenter::getInstance();
     if(!newPassword.isEmpty())
     {
         dataCenter->setPasswordAsync(newPassword);
     }
 
-    //trimmed():去除头尾空白字符
-    QString nickname = ui->nicknameEdit->text().trimmed();
     auto myselfInfo = dataCenter->getMyselfInfo();
-    if(myselfInfo->nickname != nickname)
+    if(myselfInfo != nullptr && myselfInfo->nickname != nickname)
     {
         dataCenter->setNicknameAsync(nickname);
     }
