@@ -12,9 +12,9 @@ namespace vp_data {
 class VideoIDListData {
     public:
     using ptr = std::shared_ptr<VideoIDListData>;
-    VideoIDListData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
+    VideoIDListData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync);
     std::vector<std::string> getMainPageList(size_t page, size_t size);
-    std::vector<std::string> getUserPageList(const std::string &uid, size_t page, size_t size);
+    VideoUserStatusIdList::ptr getUserPageList(const std::string &uid, VideoStatus status, size_t page, size_t size);
     std::vector<std::string> getCategoryPageList(size_t category_type, size_t page, size_t size);
     std::vector<std::string> getTagPageList(size_t tag_type, size_t page, size_t size);
     StatusVideoList::ptr getStatusVideoList(VideoStatus status, size_t page, size_t size);
@@ -27,7 +27,8 @@ class VideoIDListData {
     std::string getTagPageListKey(size_t tag_type);
 
     std::vector<VideoMainIdList> getMainPageListFromDb(size_t page, size_t size);
-    std::vector<VideoUserPlayIdList> getUserPageListFromDb(const std::string &uid);
+    std::vector<VideoUserPlayIdList> getUserPageListFromDb(const std::string &uid, VideoStatus status, size_t page, size_t size);
+    size_t getUserPageListCountFromDb(const std::string &uid, VideoStatus status);
     std::vector<VideoCategoryPlayIdList> getCategoryPageListFromDb(size_t category_type, size_t page, size_t size);
     std::vector<VideoTagPlayIdList> getTagPageListFromDb(size_t tag_type, size_t page, size_t size);
     StatusVideoList::ptr getStatusVideoListFromDb(VideoStatus status, size_t page, size_t size);
@@ -58,7 +59,7 @@ class VideoIDListData {
     static const std::string _key_tag_page_list_prefix;
 
     odb::database &_db;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
     vp_sync::CacheSync::ptr _cache_sync;
 };
 

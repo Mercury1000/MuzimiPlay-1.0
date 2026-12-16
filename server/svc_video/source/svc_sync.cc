@@ -111,7 +111,7 @@ void CacheToDB::callback(const char *data, size_t len) {
                 }
 
                 // 3. 从数据库获取视频元信息
-                vp_data::VideoData vd(mtx, rtx, _delete_cache);
+                vp_data::VideoData vd(mtx, _redis, _delete_cache);
                 auto video = vd.getFromDb(vid);
                 if (video == nullptr) {
                     WRN("视频ID对应视频元信息不存在: {}", vid);

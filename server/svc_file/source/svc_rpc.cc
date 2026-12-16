@@ -168,13 +168,21 @@ void FileServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
 
     } catch (vp_error::VpException &e) {
         ERR("视频文件上传处理失败:{}", e.what());
-        http_ctrl->http_response().set_status_code(500);
+        code = e.error();
     } catch (std::exception &e) {
         ERR("视频文件上传处理失败:{}", e.what());
-        http_ctrl->http_response().set_status_code(500);
+        code = vp_error::VpError::SERVER_ERROR;
     }
-    if (code == vp_error::VpError::SUCCESS)
+    if (code == vp_error::VpError::SUCCESS) {
         DBG("视频文件上传处理成功");
+    } else {
+        api_message::UploadVideoRsp err_rsp;
+        err_rsp.set_errorcode((int)code);
+        err_rsp.set_errormsg(vp_error_to_string(code));
+        http_ctrl->http_response().set_status_code(500);
+        http_ctrl->http_response().set_content_type("application/protobuf");
+        http_ctrl->response_attachment().append(err_rsp.SerializeAsString());
+    }
 }
 
 void FileServiceImpl::downloadVideo(::google::protobuf::RpcController *controller,

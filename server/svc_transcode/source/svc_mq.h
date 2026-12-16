@@ -1,5 +1,6 @@
 #pragma once
 #include "svc_data.h"
+#include "svc_worker.h"
 #include <microservice_scaffold/mq.h>
 #include <microservice_scaffold/hls.h>
 #include <microservice_scaffold/fdfs.h>
@@ -27,5 +28,6 @@ class TranscodeMq {
     SvcData::ptr _svc_data;
     ms_scaff::hls::HlsTranscoder::ptr _transcoder;
     ms_scaff::mq::Subscriber::ptr _subscriber;
+    SvcWorker::ptr _worker;
 };
 } // namespace svc_transcode

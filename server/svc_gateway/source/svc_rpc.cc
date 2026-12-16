@@ -916,6 +916,7 @@ void HttpServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
     DBG("收到下载图片请求...");
     auto http_ctrl = static_cast<brpc::Controller *>(controller);
     const std::string *request_id = http_ctrl->http_request().uri().GetQuery("requestId");
+    const std::string *session_id = http_ctrl->http_request().uri().GetQuery("sessionId");
     auto err_response = [=](vp_error::VpError e) {
         api_message::DownloadImageRsp rsp;
         rsp.set_errorcode((int)e);
@@ -928,11 +929,12 @@ void HttpServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
         http_ctrl->response_attachment().append(json);
     };
     try {
-        // 1. 解析http请求,提取会话id进行鉴权
-        const std::string uri = http_ctrl->http_request().uri().path();
-        const std::string *session_id = http_ctrl->http_request().uri().GetQuery("sessionId");
-        if (!session_id) throw vp_error::VpException(vp_error::VpError::SESSION_INVALID);
-        _svc_data->judgePermission(*session_id, uri);
+        // // 1. 解析http请求,提取会话id进行鉴权
+        // const std::string uri = http_ctrl->http_request().uri().path();
+        // const std::string *session_id = http_ctrl->http_request().uri().GetQuery("sessionId");
+        // if (!session_id) throw vp_error::VpException(vp_error::VpError::SESSION_INVALID);
+        // _svc_data->judgePermission(*session_id, uri);
+
         // 2. 提取图片文件id
         const std::string *file_id = http_ctrl->http_request().uri().GetQuery("fileId");
         if (!file_id) throw vp_error::VpException(vp_error::VpError::CLIENT_REQUEST_PARAM_INVALID);
@@ -940,7 +942,7 @@ void HttpServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
         api_message::DownloadImageReq *rpc_req = new api_message::DownloadImageReq();
         api_message::DownloadImageRsp *rpc_rsp = new api_message::DownloadImageRsp();
         if (request_id) rpc_req->set_requestid(*request_id);
-        rpc_req->set_sessionid(*session_id);
+        if (session_id) rpc_req->set_sessionid(*session_id);
         rpc_req->set_fileid(*file_id);
 
         // 4. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
@@ -984,6 +986,7 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
                                   ::api_message::HttpUploadVideoRsp *response,
                                   ::google::protobuf::Closure *done) {
     DBG("收到上传视频请求...");
+    brpc::ClosureGuard guard(done);
     auto http_ctrl = static_cast<brpc::Controller *>(controller);
     const std::string *request_id = http_ctrl->http_request().uri().GetQuery("requestId");
     auto err_response = [=](vp_error::VpError e) {
@@ -1024,22 +1027,19 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         // 5. 创建HTTP信道
         brpc::ChannelOptions options;
         options.protocol = brpc::PROTOCOL_HTTP;
+        options.connect_timeout_ms = 5000;
+        options.timeout_ms = -1;
         brpc::Channel channel;
         channel.Init(node_addr->c_str(), &options);
         // 6. 填充HTTP请求数据
         brpc::Controller cntl;
         cntl.http_request().set_method(brpc::HTTP_METHOD_POST);
         cntl.http_request().uri().set_path("/FileService/uploadVideo");
-        cntl.http_request().set_content_type("application/json");
+        cntl.http_request().set_content_type("application/protobuf");
         cntl.request_attachment().append(rpc_req.SerializeAsString());
         // 7. 发起HTTP请求
         channel.CallMethod(nullptr, &cntl, nullptr, nullptr, nullptr);
         if (cntl.Failed()) {
-            ERR("上传视频失败");
-            throw vp_error::VpException(vp_error::VpError::RPC_REQUEST_FAILED);
-        }
-        // 判断响应状态码
-        if (cntl.http_response().status_code() != 200) {
             ERR("上传视频失败");
             throw vp_error::VpException(vp_error::VpError::RPC_REQUEST_FAILED);
         }
@@ -1049,6 +1049,11 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
             ERR("上传视频失败");
             throw vp_error::VpException(vp_error::VpError::RPC_REQUEST_FAILED);
         }
+        // 判断响应状态码与子服务业务错误码
+        if (cntl.http_response().status_code() != 200 || rpc_rsp.errorcode() != 0) {
+            ERR("上传视频失败：{}", rpc_rsp.errormsg());
+            throw vp_error::VpException(rpc_rsp.errorcode() != 0 ? (vp_error::VpError)rpc_rsp.errorcode() : vp_error::VpError::RPC_REQUEST_FAILED);
+        }
 
         http_ctrl->http_response().set_status_code(200);
         http_ctrl->http_response().set_content_type("application/json");
@@ -1057,11 +1062,9 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         http_ctrl->response_attachment().append(json);
 
     } catch (vp_error::VpException &e) {
-        brpc::ClosureGuard guard(done);
         ERR("上传视频失败：{}", e.what());
         err_response(e.error());
     } catch (std::exception &e) {
-        brpc::ClosureGuard guard(done);
         ERR("上传视频失败：{}", e.what());
         err_response(vp_error::VpError::SERVER_ERROR);
     }
@@ -1073,6 +1076,7 @@ void HttpServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
     DBG("收到下载视频请求...");
     auto http_ctrl = static_cast<brpc::Controller *>(controller);
     const std::string *request_id = http_ctrl->http_request().uri().GetQuery("requestId");
+    const std::string *session_id = http_ctrl->http_request().uri().GetQuery("sessionId");
     auto err_response = [=](vp_error::VpError e) {
         api_message::DownloadVideoRsp rsp;
         rsp.set_errorcode((int)e);
@@ -1087,9 +1091,8 @@ void HttpServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
     try {
         // 1. 解析http请求,提取会话id进行鉴权
         const std::string uri = http_ctrl->http_request().uri().path();
-        const std::string *session_id = http_ctrl->http_request().uri().GetQuery("sessionId");
-        if (!session_id) throw vp_error::VpException(vp_error::VpError::SESSION_INVALID);
-        _svc_data->judgePermission(*session_id, uri);
+        // if (!session_id) throw vp_error::VpException(vp_error::VpError::SESSION_INVALID);
+        // _svc_data->judgePermission(*session_id, uri);
         // 2. 提取图片文件id
         const std::string *file_id = http_ctrl->http_request().uri().GetQuery("fileId");
         if (!file_id) throw vp_error::VpException(vp_error::VpError::CLIENT_REQUEST_PARAM_INVALID);
@@ -1097,7 +1100,7 @@ void HttpServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
         api_message::DownloadVideoReq *rpc_req = new api_message::DownloadVideoReq();
         api_message::DownloadVideoRsp *rpc_rsp = new api_message::DownloadVideoRsp();
         if (request_id) rpc_req->set_requestid(*request_id);
-        rpc_req->set_sessionid(*session_id);
+        if (session_id) rpc_req->set_sessionid(*session_id);
         rpc_req->set_fileid(*file_id);
 
         // 4. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)

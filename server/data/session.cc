@@ -8,11 +8,11 @@ const int SessionData::_cache_expire = 3600;
 const std::string SessionData::_field_session_id = "sessionId";
 const std::string SessionData::_field_user_id = "userId";
 
-SessionData::SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
+SessionData::SessionData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis) {}
 
-SessionData::SessionData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {}
+SessionData::SessionData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis), _cache_sync(cache_sync) {}
 
 void SessionData::insert(Session &session) {
     try {
@@ -155,8 +155,10 @@ void SessionData::insertToRedis(Session &session) {
         if (session.user_id()) {
             data[_field_user_id] = session.user_id().get();
         }
-        _redis.hmset(key, data.begin(), data.end());
-        _redis.expire(key, std::chrono::seconds(_cache_expire));
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.hmset(key, data.begin(), data.end());
+        redis.expire(key, std::chrono::seconds(_cache_expire));
     } catch (const sw::redis::Error &e) {
         ERR("向redis添加会话缓存失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -164,8 +166,10 @@ void SessionData::insertToRedis(Session &session) {
 }
 void SessionData::removeFromRedis(const std::string &session_id) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(session_id);
-        _redis.del(key);
+        redis.del(key);
     } catch (const sw::redis::Error &e) {
         ERR("通过会话ID删除缓存会话失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -173,9 +177,11 @@ void SessionData::removeFromRedis(const std::string &session_id) {
 }
 Session::ptr SessionData::selectFromRedis(const std::string &session_id) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(session_id);
         std::unordered_map<std::string, std::string> data;
-        _redis.hgetall(key, std::inserter(data, data.end()));
+        redis.hgetall(key, std::inserter(data, data.end()));
 
         if (data.empty()) {
             return nullptr;

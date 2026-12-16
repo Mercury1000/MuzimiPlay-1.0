@@ -22,7 +22,7 @@ DEFINE_int32(fdfs_network_timeout, 30, "fastdfs网络超时时间(秒)");
 DEFINE_bool(fdfs_use_pool, true, "是否启用fastdfs连接池");
 DEFINE_int32(fdfs_pool_max_idle, 3600, "fastdfs连接池连接最大空闲时间(秒)");
 
-DEFINE_string(access_url, "http://192.168.77.151:9000/HttpService/downloadVideo/", "视频文件访问地址前缀");
+DEFINE_string(access_url, "/HttpService/downloadVideo?fileId=", "视频文件下载路径"); // mpv客户端会把访问m3u8文件的url拼接在前面
 DEFINE_string(temp_path, "./temp", "转码临时文件目录");
 
 DEFINE_int32(hls_time, 10, "hls分片时长(秒)");

@@ -273,13 +273,10 @@ void VideoServiceImpl::userVideoList(::google::protobuf::RpcController *controll
     const auto &page_count = request->pagecount();
     std::optional<std::string> user_id;
     if (request->has_userid()) user_id = request->userid();
+    vp_data::VideoStatus status = request->has_videostatus() ? (vp_data::VideoStatus)request->videostatus() : vp_data::VideoStatus::ONLINE;
     try {
-        auto video_list = _svc_data->getUserPageList(session_id, user_id, page_index, page_count);
-        auto result = response->mutable_result();
-        for (auto &video : video_list) {
-            auto video_info = result->add_videolist();
-            video_info->CopyFrom(video);
-        }
+        auto video_list = _svc_data->getUserPageList(session_id, user_id, status, page_index, page_count);
+        response->mutable_result()->CopyFrom(video_list);
     } catch (vp_error::VpException &e) {
         ERR("获取用户视频列表处理失败：{}-{}", request_id, e.what());
         code = e.error();

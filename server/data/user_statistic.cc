@@ -9,8 +9,8 @@ const std::string UserStatisticData::_like_ckey = "likeCount";
 const std::string UserStatisticData::_followed_ckey = "followedCount";
 const std::string UserStatisticData::_follower_ckey = "followerCount";
 
-UserStatisticData::UserStatisticData(odb::transaction &mtx, sw::redis::Transaction &rtx)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
+UserStatisticData::UserStatisticData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis) {}
 std::string UserStatisticData::getCacheKey(const std::string &uid) const {
     return _cache_prefix + uid;
 }
@@ -21,7 +21,11 @@ UserStatistic::ptr UserStatisticData::getStatistic(const std::string &uid) {
         if (user_statistic) return user_statistic;
 
         user_statistic = getStatisticFromDb(uid);
-        if (user_statistic) insertToCache(uid, user_statistic);
+        if (user_statistic) {
+            auto rtx = _redis->transaction(false, false);
+            auto redis = rtx.redis();
+            insertToCache(uid, user_statistic, redis);
+        }
 
         return user_statistic;
     } catch (const vp_error::VpException &e) {
@@ -91,9 +95,11 @@ UserStatistic::ptr UserStatisticData::getStatisticFromDb(const std::string &uid)
 // 2. 从缓存获取用户统计信息
 UserStatistic::ptr UserStatisticData::getStatisticFromCache(const std::string &uid) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         auto cache_key = getCacheKey(uid);
         std::unordered_map<std::string, std::string> cache_data;
-        _redis.hgetall(cache_key, std::inserter(cache_data, cache_data.end()));
+        redis.hgetall(cache_key, std::inserter(cache_data, cache_data.end()));
         if (cache_data.empty())
             return nullptr;
         auto user_statistic = std::make_shared<UserStatistic>();
@@ -112,7 +118,7 @@ UserStatistic::ptr UserStatisticData::getStatisticFromCache(const std::string &u
     }
 }
 // 3. 向缓存新增用户统计信息
-void UserStatisticData::insertToCache(const std::string &uid, const UserStatistic::ptr &us) {
+void UserStatisticData::insertToCache(const std::string &uid, const UserStatistic::ptr &us, sw::redis::Redis &redis) {
     try {
         auto cache_key = getCacheKey(uid);
         std::unordered_map<std::string, std::string> cache_data;
@@ -120,8 +126,8 @@ void UserStatisticData::insertToCache(const std::string &uid, const UserStatisti
         cache_data[_like_ckey] = std::to_string(us->video_like_count);
         cache_data[_followed_ckey] = std::to_string(us->follow_count);
         cache_data[_follower_ckey] = std::to_string(us->follower_count);
-        _redis.hmset(cache_key, cache_data.begin(), cache_data.end());
-        _redis.expire(cache_key, _cache_expire);
+        redis.hmset(cache_key, cache_data.begin(), cache_data.end());
+        redis.expire(cache_key, _cache_expire);
     } catch (const odb::exception &e) {
         ERR("向缓存新增用户统计信息失败：{}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -132,13 +138,15 @@ void UserStatisticData::updateToCache(const std::string &uid, const std::string 
     auto cache_key = getCacheKey(uid);
     while (true) {
         try {
-            _redis.watch(cache_key);
-            if (!_redis.exists(cache_key)) {
+            auto rtx = _redis->transaction(false, false);
+            auto redis = rtx.redis();
+            redis.watch(cache_key);
+            if (!redis.exists(cache_key)) {
                 auto us = getStatisticFromDb(uid);
-                if (us) insertToCache(uid, us);
+                if (us) insertToCache(uid, us, redis);
             }
-            _rtx.hincrby(cache_key, ckey, count);
-            _rtx.exec();
+            rtx.hincrby(cache_key, ckey, count);
+            rtx.exec();
             break; // 事务执行成功,跳出循环
         } catch (const sw::redis::WatchError &e) {
             // 事务执行失败，原因有很多，当前最可能的原因：key值发生了改变

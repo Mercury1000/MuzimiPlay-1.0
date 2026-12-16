@@ -7,14 +7,13 @@ SvcData::SvcData(const ms_scaff::odb::mysql_settings &ms, const ms_scaff::redis:
 void SvcData::judgePermission(const std::string &session_id, const std::string &url) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 先通过url获取授权角色信息,如果操作不需要授权,则返回true
-        vp_data::PermissionRoleData prd(mtx, rtx);
+        vp_data::PermissionRoleData prd(mtx, _redis);
         auto roles = prd.list(url);
         if (roles.count(vp_data::RoleType::UNKNOWN)) return;
 
         // 通过会话ID获取用户ID
-        vp_data::SessionData sd(mtx, rtx);
+        vp_data::SessionData sd(mtx, _redis);
         auto ss = sd.selectBySid(session_id);
         if (ss == nullptr) {
             ERR("会话不存在:{}", session_id);
@@ -25,7 +24,7 @@ void SvcData::judgePermission(const std::string &session_id, const std::string &
             user_roles.push_back(vp_data::RoleType::USER_GUEST);
         } else {
             // 通过用户ID获取用户身份角色信息
-            vp_data::UserIdentifyRoleData urd(mtx, rtx);
+            vp_data::UserIdentifyRoleData urd(mtx, _redis);
             for (auto &user_identify_role : urd.list(ss->user_id().get())) {
                 user_roles.push_back(user_identify_role.role_type());
             }
