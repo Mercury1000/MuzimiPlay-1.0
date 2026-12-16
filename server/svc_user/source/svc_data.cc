@@ -445,6 +445,10 @@ void SvcData::newAdmin(const std::string &session_id, const api_message::AdminIn
             uird.insert(uid, vp_data::IdentifyType::ADMIN, (vp_data::RoleType)info.roletype());
         } else {
             auto user = ud.getUserByEmail(info.email());
+            if (user == nullptr) {
+                ERR("无法通过该邮箱找到用户:{}", info.email());
+                throw vp_error::VpException(vp_error::VpError::USER_NOT_FOUND);
+            }
             if (uird.hasIdentify(user->user_id(), vp_data::IdentifyType::ADMIN)) {
                 ERR("用户已存在管理员身份角色:{}", user->user_id());
                 throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);

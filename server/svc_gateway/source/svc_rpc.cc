@@ -863,7 +863,13 @@ void HttpServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
         // 2. 提取文件类型和数据
         const std::string mime = http_ctrl->http_request().content_type();
         auto &body = http_ctrl->request_attachment();
-        // 3. 组织rpc请求对象
+        // 3. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
+        ms_scaff::rpc::ChannelPtr channel = _svc_channels->getNode(_file_svc_name);
+        if (channel == nullptr) {
+            ERR("未找到服务节点：{}", _file_svc_name);
+            throw vp_error::VpException(vp_error::VpError::SERVICE_NOT_FOUND);
+        }
+        // 4. 组织rpc请求对象
         api_message::UploadImageReq *rpc_req = new api_message::UploadImageReq();
         api_message::UploadImageRsp *rpc_rsp = new api_message::UploadImageRsp();
         if (request_id) rpc_req->set_requestid(*request_id);
@@ -871,12 +877,6 @@ void HttpServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
         auto file_info = rpc_req->mutable_fileinfo();
         file_info->set_filemime(mime);
         file_info->set_filedata(body.to_string());
-        // 4. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
-        ms_scaff::rpc::ChannelPtr channel = _svc_channels->getNode(_file_svc_name);
-        if (channel == nullptr) {
-            ERR("未找到服务节点：{}", _file_svc_name);
-            throw vp_error::VpException(vp_error::VpError::SERVICE_NOT_FOUND);
-        }
 
         brpc::Controller *ctrl = new brpc::Controller();
         auto closure = ms_scaff::rpc::ClosureFactory::create([=]() {
@@ -884,9 +884,14 @@ void HttpServiceImpl::uploadPhoto(::google::protobuf::RpcController *controller,
             std::unique_ptr<brpc::Controller> ctrl_guard(ctrl);
             std::unique_ptr<api_message::UploadImageReq> req_guard(rpc_req);
             std::unique_ptr<api_message::UploadImageRsp> rsp_guard(rpc_rsp);
-            if (ctrl->Failed() || rpc_rsp->errorcode() != 0) {
+            if (ctrl->Failed()) {
                 ERR("上传图片失败");
                 err_response(vp_error::VpError::RPC_REQUEST_FAILED);
+                return;
+            }
+            if (rpc_rsp->errorcode() != 0) {
+                ERR("上传图片失败：{}", rpc_rsp->errormsg());
+                err_response((vp_error::VpError)rpc_rsp->errorcode());
                 return;
             }
             // 如果子服务响应成功，将rpc响应转换为http响应返回客户端
@@ -938,19 +943,18 @@ void HttpServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
         // 2. 提取图片文件id
         const std::string *file_id = http_ctrl->http_request().uri().GetQuery("fileId");
         if (!file_id) throw vp_error::VpException(vp_error::VpError::CLIENT_REQUEST_PARAM_INVALID);
-        // 3. 组织rpc请求对象
-        api_message::DownloadImageReq *rpc_req = new api_message::DownloadImageReq();
-        api_message::DownloadImageRsp *rpc_rsp = new api_message::DownloadImageRsp();
-        if (request_id) rpc_req->set_requestid(*request_id);
-        if (session_id) rpc_req->set_sessionid(*session_id);
-        rpc_req->set_fileid(*file_id);
-
-        // 4. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
+        // 3. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
         ms_scaff::rpc::ChannelPtr channel = _svc_channels->getNode(_file_svc_name);
         if (channel == nullptr) {
             ERR("未找到服务节点：{}", _file_svc_name);
             throw vp_error::VpException(vp_error::VpError::SERVICE_NOT_FOUND);
         }
+        // 4. 组织rpc请求对象
+        api_message::DownloadImageReq *rpc_req = new api_message::DownloadImageReq();
+        api_message::DownloadImageRsp *rpc_rsp = new api_message::DownloadImageRsp();
+        if (request_id) rpc_req->set_requestid(*request_id);
+        if (session_id) rpc_req->set_sessionid(*session_id);
+        rpc_req->set_fileid(*file_id);
 
         brpc::Controller *ctrl = new brpc::Controller();
         auto closure = ms_scaff::rpc::ClosureFactory::create([=]() {
@@ -958,9 +962,14 @@ void HttpServiceImpl::downloadPhoto(::google::protobuf::RpcController *controlle
             std::unique_ptr<brpc::Controller> ctrl_guard(ctrl);
             std::unique_ptr<api_message::DownloadImageReq> req_guard(rpc_req);
             std::unique_ptr<api_message::DownloadImageRsp> rsp_guard(rpc_rsp);
-            if (ctrl->Failed() || rpc_rsp->errorcode() != 0) {
+            if (ctrl->Failed()) {
                 ERR("下载图片失败");
-                http_ctrl->http_response().set_status_code(500);
+                err_response(vp_error::VpError::RPC_REQUEST_FAILED);
+                return;
+            }
+            if (rpc_rsp->errorcode() != 0) {
+                ERR("下载图片失败：{}", rpc_rsp->errormsg());
+                err_response((vp_error::VpError)rpc_rsp->errorcode());
                 return;
             }
             // 如果子服务响应成功，将rpc响应转换为http响应返回客户端
@@ -1093,22 +1102,21 @@ void HttpServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
         const std::string uri = http_ctrl->http_request().uri().path();
         // if (!session_id) throw vp_error::VpException(vp_error::VpError::SESSION_INVALID);
         // _svc_data->judgePermission(*session_id, uri);
-        // 2. 提取图片文件id
+        // 2. 提取视频文件id
         const std::string *file_id = http_ctrl->http_request().uri().GetQuery("fileId");
         if (!file_id) throw vp_error::VpException(vp_error::VpError::CLIENT_REQUEST_PARAM_INVALID);
-        // 3. 组织rpc请求对象
-        api_message::DownloadVideoReq *rpc_req = new api_message::DownloadVideoReq();
-        api_message::DownloadVideoRsp *rpc_rsp = new api_message::DownloadVideoRsp();
-        if (request_id) rpc_req->set_requestid(*request_id);
-        if (session_id) rpc_req->set_sessionid(*session_id);
-        rpc_req->set_fileid(*file_id);
-
-        // 4. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
+        // 3. 获取子服务信道，向子服务转发请求(异步处理，需要编写回调函数处理rpc响应--将响应转发给客户端)
         ms_scaff::rpc::ChannelPtr channel = _svc_channels->getNode(_file_svc_name);
         if (channel == nullptr) {
             ERR("未找到服务节点：{}", _file_svc_name);
             throw vp_error::VpException(vp_error::VpError::SERVICE_NOT_FOUND);
         }
+        // 4. 组织rpc请求对象
+        api_message::DownloadVideoReq *rpc_req = new api_message::DownloadVideoReq();
+        api_message::DownloadVideoRsp *rpc_rsp = new api_message::DownloadVideoRsp();
+        if (request_id) rpc_req->set_requestid(*request_id);
+        if (session_id) rpc_req->set_sessionid(*session_id);
+        rpc_req->set_fileid(*file_id);
 
         brpc::Controller *ctrl = new brpc::Controller();
         auto closure = ms_scaff::rpc::ClosureFactory::create([=]() {
@@ -1116,9 +1124,14 @@ void HttpServiceImpl::downloadVideo(::google::protobuf::RpcController *controlle
             std::unique_ptr<brpc::Controller> ctrl_guard(ctrl);
             std::unique_ptr<api_message::DownloadVideoReq> req_guard(rpc_req);
             std::unique_ptr<api_message::DownloadVideoRsp> rsp_guard(rpc_rsp);
-            if (ctrl->Failed() || rpc_rsp->errorcode() != 0) {
+            if (ctrl->Failed()) {
                 ERR("下载视频失败");
-                http_ctrl->http_response().set_status_code(500);
+                err_response(vp_error::VpError::RPC_REQUEST_FAILED);
+                return;
+            }
+            if (rpc_rsp->errorcode() != 0) {
+                ERR("下载视频失败：{}", rpc_rsp->errormsg());
+                err_response((vp_error::VpError)rpc_rsp->errorcode());
                 return;
             }
             // 如果子服务响应成功，将rpc响应转换为http响应返回客户端

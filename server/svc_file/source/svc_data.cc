@@ -16,7 +16,7 @@ std::optional<std::string> SvcData::getSessionUser(const std::string &session_id
         odb::transaction mtx(_mql->begin());
         vp_data::SessionData session_tbl(mtx, _redis, _cache_sync);
         auto session = session_tbl.selectBySid(session_id);
-        if (session) {
+        if (session && session->user_id()) {
             return *session->user_id();
         }
     } catch (const vp_error::VpException &e) {

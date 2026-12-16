@@ -37,7 +37,7 @@ void SvcData::judgePermission(const std::string &session_id, const std::string &
                 return;
             }
         }
-        WRN("用户操作权限不足：{}-{}", ss->user_id().get(), url);
+        WRN("用户操作权限不足：{}-{}", session_id, url);
         throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
     } catch (const vp_error::VpException &e) {
         ERR("操作请求失败: {}", e.what());

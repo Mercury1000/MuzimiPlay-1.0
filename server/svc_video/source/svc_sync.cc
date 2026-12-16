@@ -1,6 +1,7 @@
 #include "svc_sync.h"
 #include <video_count.h>
 #include <video.h>
+#include "data-odb.hxx"
 
 namespace svc_video {
 
@@ -80,10 +81,6 @@ void CacheToDB::callback(const char *data, size_t len) {
         return;
     }
 
-    odb::transaction mtx(_db->begin());
-    auto rtx = _redis->transaction(false, false);
-    auto redis = rtx.redis();
-
     for (int i = 0; i < msg.video_id_size(); ++i) {
         std::string vid = msg.video_id(i);
         // 监控的key值发生变化时需要重试，最多重试3次
@@ -91,41 +88,51 @@ void CacheToDB::callback(const char *data, size_t len) {
             try {
                 DBG("收到缓存同步数据库消息，视频ID:{}", vid);
                 std::string key = vp_data::VideoCountData::getCacheKey(vid);
-                // 1. 对数据进行监控
-                redis.watch(key);
-                // 2. 获取缓存中的视频统计数据
-                std::unordered_map<std::string, std::string> count;
-                redis.hgetall(key, std::inserter(count, count.end()));
-                if (count.empty()) {
-                    WRN("视频ID对应视频播放量不存在: {}", vid);
-                    break;
-                }
-                size_t play_count = 0;
-                auto count_it = count.find("playCount");
-                if (count_it != count.end() && !count_it->second.empty()) {
-                    try {
-                        play_count = static_cast<size_t>(std::stoull(count_it->second));
-                    } catch (const std::exception &) {
-                        play_count = 0;
+                {
+                    // 事务控制块：限定连接占用范围，避免调用_delete_cache->sync时重复占用连接池
+                    auto rtx = _redis->transaction(false, false);
+                    auto redis = rtx.redis();
+                    // 1. 对数据进行监控
+                    redis.watch(key);
+                    // 2. 获取缓存中的视频统计数据
+                    std::unordered_map<std::string, std::string> count;
+                    redis.hgetall(key, std::inserter(count, count.end()));
+                    if (count.empty()) {
+                        WRN("视频ID对应视频播放量不存在: {}", vid);
+                        break;
                     }
-                }
+                    size_t play_count = 0;
+                    auto count_it = count.find("playCount");
+                    if (count_it != count.end() && !count_it->second.empty()) {
+                        try {
+                            play_count = static_cast<size_t>(std::stoull(count_it->second));
+                        } catch (const std::exception &) {
+                            play_count = 0;
+                        }
+                    }
 
-                // 3. 从数据库获取视频元信息
-                vp_data::VideoData vd(mtx, _redis, _delete_cache);
-                auto video = vd.getFromDb(vid);
-                if (video == nullptr) {
-                    WRN("视频ID对应视频元信息不存在: {}", vid);
-                    break;
+                    // 3. 从数据库获取视频元信息
+                    odb::transaction mtx(_db->begin());
+                    vp_data::VideoDBData vdb(mtx);
+                    vp_data::Video::ptr video;
+                    try {
+                        video = vdb.get(vid);
+                    } catch (const vp_error::VpException &e) {
+                        if (e.error() == vp_error::VpError::VIDEO_NOT_FOUND) {
+                            WRN("视频ID对应视频元信息不存在: {}", vid);
+                            break;
+                        }
+                        throw;
+                    }
+                    // 4. 同步播放量字段
+                    video->set_play_count(play_count);
+                    vdb.set(video);
+                    // 5. 删除缓存数据
+                    // 这里必须使用事务来执行删除缓存操作 -- 事务执行期间，如果缓存发生改变会抛异常重新处理
+                    rtx.del(key).exec();
+                    // 6. 提交数据库事务
+                    mtx.commit();
                 }
-                // 4. 同步播放量字段
-                video->set_play_count(play_count);
-                vd.update(video);
-                // 5. 删除缓存数据
-                // 这里必须使用事务来执行删除缓存操作 -- 事务执行期间，如果缓存发生改变会抛异常重新处理
-                rtx.del(key).exec();
-                // 6. 提交数据库事务
-                mtx.commit();
-
                 // 7. 发布延迟删除消息
                 _delete_cache->sync(key);
                 break;

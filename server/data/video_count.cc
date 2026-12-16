@@ -140,11 +140,12 @@ void VideoCountData::updateVideoPlayCountToCache(const std::string &vid, int cou
                     std::unordered_map<std::string, std::string> data;
                     data[_key_play_count] = std::to_string(video_count->play_count);
                     data[_key_like_count] = std::to_string(video_count->like_count);
-                    rtx.hmset(cache_key, data.begin(), data.end()).exec();
+                    rtx.hmset(cache_key, data.begin(), data.end());
+                    rtx.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
+                    rtx.exec();
                 } else {
                     // 如果缓存存在，直接更新计数字段
                     updateCountToCache(cache_key, _key_play_count, count, rtx, redis);
-                    _cache_sync->sync(vid);
                 }
             }
             _cache_sync->sync(vid);
@@ -179,7 +180,9 @@ void VideoCountData::updateVideoLikeCountToCache(const std::string &vid, int cou
                     std::unordered_map<std::string, std::string> data;
                     data[_key_play_count] = std::to_string(video_count->play_count);
                     data[_key_like_count] = std::to_string(video_count->like_count);
-                    rtx.hmset(cache_key, data.begin(), data.end()).exec();
+                    rtx.hmset(cache_key, data.begin(), data.end());
+                    rtx.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
+                    rtx.exec();
                 } else {
                     // 如果缓存存在，直接更新计数字段
                     updateCountToCache(cache_key, _key_like_count, count, rtx, redis);

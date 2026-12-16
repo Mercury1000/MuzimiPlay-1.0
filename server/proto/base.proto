@@ -45,7 +45,7 @@ message NewVideoInfo {
     optional string photoFileId = 2;
     optional string videoTitle = 3;
     optional string videoDesc = 4;
-    optional int64 duration = 5;
+    optional int64 duration = 5;          // 视频时长，单位：毫秒(ms)
     // optional int32 size = 6;
     optional int32 videoType = 7;
     repeated int32 videoTag = 8;
@@ -65,7 +65,7 @@ message VideoInfo {
     optional int64 videoSize = 11;
     optional string videoDesc = 12;
     optional string videoTitle = 13;
-    optional int64 videoDuration = 14;
+    optional int64 videoDuration = 14;    // 视频时长，单位：毫秒(ms)
     optional string videoUpTime = 15;
     optional string checkerId = 16;
     optional string checkerName = 17;

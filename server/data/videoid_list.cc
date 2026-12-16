@@ -45,20 +45,23 @@ std::vector<std::string> VideoIDListData::getMainPageList(size_t page, size_t si
 }
 
 VideoUserStatusIdList::ptr VideoIDListData::getUserPageList(const std::string &uid, VideoStatus status, size_t page, size_t size) {
-    VideoUserStatusIdList::ptr result = nullptr;
+    VideoUserStatusIdList::ptr result = std::make_shared<VideoUserStatusIdList>();
     result->total = getUserPageListCountFromDb(uid, status);
-    if (status == VideoStatus::ONLINE) { // 先从缓存中获取数据
+    if (status == VideoStatus::ONLINE) {
+        // 在线状态视频有缓存，先从缓存中获取当前页
         result->videos = getUserPageListFromCache(uid, page, size);
-        if (result->videos.size()) return result;
-    }
-    // 从数据库中获取 , 缓存未命中则添加缓存
-    if (result->videos.empty()) {
-        auto list = getUserPageListFromDb(uid, status, page, size);
-
-        if (status == VideoStatus::ONLINE) insertUserPageListToCache(uid, list);
-        // 缓存中保存的是用户的所有视频，这里按请求的页码和每页条数进行切片
+        if (!result->videos.empty()) return result;
+        // 缓存未命中，从数据库全量获取(最多缓存条数)写入缓存，再按请求页码切片
+        auto list = getUserPageListFromDb(uid, status, 0, _list_cache_size);
+        insertUserPageListToCache(uid, list);
         for (size_t i = page_offset(page, size); i < page_offset(page, size) + size && i < list.size(); i++) {
             result->videos.push_back(list[i].video_id);
+        }
+    } else {
+        // 非在线状态视频不走缓存，直接从数据库分页获取
+        auto list = getUserPageListFromDb(uid, status, page, size);
+        for (auto &item : list) {
+            result->videos.push_back(item.video_id);
         }
     }
     return result;

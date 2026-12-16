@@ -1,15 +1,17 @@
 #include "svc_worker.h"
+#include <microservice_scaffold/log.h>
+#include <exception>
 
 namespace svc_transcode {
-SvcWorker::SvcWorker(size_t thread_count) : _thread_count(thread_count) {
+SvcWorker::SvcWorker(size_t thread_count) : _is_stop(false), _thread_count(thread_count) {
     for (size_t i = 0; i < thread_count; ++i) {
         _threads.push_back(std::thread(&SvcWorker::threadEntry, this));
     }
-    _is_stop = false;
 }
 SvcWorker::~SvcWorker() {
+    stop();
     for (auto &thread : _threads) {
-        thread.join();
+        if (thread.joinable()) thread.join();
     }
 }
 void SvcWorker::stop() {
@@ -38,7 +40,15 @@ void SvcWorker::threadEntry() {
                 _tasks.pop();
             }
         }
-        if (task) task();
+        if (task) {
+            try {
+                task();
+            } catch (const std::exception &e) {
+                ERR("转码任务执行失败: {}", e.what());
+            } catch (...) {
+                ERR("转码任务执行失败: 未知异常");
+            }
+        }
     }
 }
 

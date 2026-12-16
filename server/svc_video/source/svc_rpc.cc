@@ -118,6 +118,9 @@ void VideoServiceImpl::setPlay(::google::protobuf::RpcController *controller,
     } catch (vp_error::VpException &e) {
         ERR("视频播放操作处理失败：{}-{}", request_id, e.what());
         code = e.error();
+    } catch (std::exception &e) {
+        ERR("视频播放操作处理失败：{}-{}", request_id, e.what());
+        code = vp_error::VpError::SERVER_ERROR;
     }
     response->set_errorcode((int)code);
     response->set_errormsg(vp_error_to_string(code));

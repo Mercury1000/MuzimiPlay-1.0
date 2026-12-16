@@ -31,12 +31,12 @@ void TranscodeMq::callback(const char *data, size_t len) {
         try {
             auto task = std::bind(&TranscodeMq::transcode, this, msg.video_id(i));
             _worker->addTask(task);
+            DBG("提交视频转码任务成功: {}", msg.video_id(i));
         } catch (const vp_error::VpException &e) {
-            ERR("视频转码失败: {}", e.what());
+            ERR("提交视频转码任务失败: {}", e.what());
         } catch (const std::exception &e) {
-            ERR("视频转码失败: {}", e.what());
+            ERR("提交视频转码任务失败: {}", e.what());
         }
-        DBG("视频转码成功: {}", msg.video_id(i));
     }
 }
 

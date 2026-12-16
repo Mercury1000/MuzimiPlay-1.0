@@ -9,6 +9,16 @@ const std::string UserStatisticData::_like_ckey = "likeCount";
 const std::string UserStatisticData::_followed_ckey = "followedCount";
 const std::string UserStatisticData::_follower_ckey = "followerCount";
 
+static size_t parse_statistic(const std::unordered_map<std::string, std::string> &data, const std::string &field) {
+    auto it = data.find(field);
+    if (it == data.end() || it->second.empty()) return 0;
+    try {
+        return static_cast<size_t>(std::stoull(it->second));
+    } catch (const std::exception &) {
+        return 0;
+    }
+}
+
 UserStatisticData::UserStatisticData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis)
     : _mtx(mtx), _db(_mtx.database()), _redis(redis) {}
 std::string UserStatisticData::getCacheKey(const std::string &uid) const {
@@ -103,16 +113,12 @@ UserStatistic::ptr UserStatisticData::getStatisticFromCache(const std::string &u
         if (cache_data.empty())
             return nullptr;
         auto user_statistic = std::make_shared<UserStatistic>();
-        if (cache_data.find(_play_ckey) != cache_data.end())
-            user_statistic->video_play_count = std::stoi(cache_data[_play_ckey]);
-        if (cache_data.find(_like_ckey) != cache_data.end())
-            user_statistic->video_like_count = std::stoi(cache_data[_like_ckey]);
-        if (cache_data.find(_followed_ckey) != cache_data.end())
-            user_statistic->follow_count = std::stoi(cache_data[_followed_ckey]);
-        if (cache_data.find(_follower_ckey) != cache_data.end())
-            user_statistic->follower_count = std::stoi(cache_data[_follower_ckey]);
+        user_statistic->video_play_count = parse_statistic(cache_data, _play_ckey);
+        user_statistic->video_like_count = parse_statistic(cache_data, _like_ckey);
+        user_statistic->follow_count = parse_statistic(cache_data, _followed_ckey);
+        user_statistic->follower_count = parse_statistic(cache_data, _follower_ckey);
         return user_statistic;
-    } catch (const odb::exception &e) {
+    } catch (const sw::redis::Error &e) {
         ERR("从缓存获取用户统计信息失败：{}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
     }
@@ -128,7 +134,7 @@ void UserStatisticData::insertToCache(const std::string &uid, const UserStatisti
         cache_data[_follower_ckey] = std::to_string(us->follower_count);
         redis.hmset(cache_key, cache_data.begin(), cache_data.end());
         redis.expire(cache_key, _cache_expire);
-    } catch (const odb::exception &e) {
+    } catch (const sw::redis::Error &e) {
         ERR("向缓存新增用户统计信息失败：{}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
     }

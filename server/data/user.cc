@@ -166,6 +166,8 @@ void UserData::updatePasswd(const std::string &uid, const std::string &passwd) {
         // 2. 更新用户密码
         user->set_password(passwd);
         updateToDb(user);
+        // 3. 缓存同步
+        _cache_sync->sync(getCacheKey(uid));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
