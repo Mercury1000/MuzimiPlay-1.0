@@ -31,6 +31,8 @@ private:
     QMap<QString,QString> styleSheet;
     //单个管理员信息
     model::AdminInfo adminInfo;
+    model::UserStatus previousUserStatus = model::noUserStatus;
+    bool statusChangePending = false;
 };
 
 #endif // ROLETABLEITEM_H

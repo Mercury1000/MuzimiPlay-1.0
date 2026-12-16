@@ -241,13 +241,19 @@ void VideoBox::showMoreBtn()
     ui->delVideoBtn->show();
 }
 
+void VideoBox::setNicknameOfVideoUser(const QString &nickname)
+{
+    videoInfo.nickName = nickname;
+    ui->userName->setText(nickname);
+}
+
 void VideoBox::updateVideoInfoUI()
 {
     ui->videoTitle->setText(videoInfo.videoTitle);
     ui->likeNum->setText(intToString(videoInfo.likeCount));
     ui->playNum->setText(intToString(videoInfo.playCount));
     ui->userName->setText(videoInfo.nickName);
-    ui->uploadTime->setText(videoInfo.videoUpTime);
+    ui->uploadTime->setText(formatDate(videoInfo.videoUpTime));
     ui->videoDuration->setText(secondToTime(qRound64(videoInfo.videoDuration/1000.0)));
 
     //设置视频封面和用户头像

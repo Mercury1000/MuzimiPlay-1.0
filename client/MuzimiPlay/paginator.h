@@ -10,6 +10,7 @@ class Paginator : public QWidget
     Q_OBJECT
 public:
     explicit Paginator(int pageCount,QWidget *parent = nullptr);
+    void setCurrentPageSilently(int pageNum);
 private:
     void setBtnStyle(QPushButton* btn);
     void initSignalAndSlots();

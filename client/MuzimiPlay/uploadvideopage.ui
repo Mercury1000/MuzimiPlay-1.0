@@ -483,7 +483,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                  <string notr="true">#changeButton{
     border : none;
     color : #FFFFFF;
-    background-color : rgba(0, 0, 0, 0.25);
+    background-color : rgba(0, 0, 0, 0.3);
 }
 
 #changeButton:hover{
@@ -766,7 +766,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
 }</string>
                 </property>
                 <property name="text">
-                 <string>27/1000</string>
+                 <string>0/500</string>
                 </property>
                </widget>
               </widget>
@@ -843,6 +843,29 @@ QComboBox::drop-down{
 
 QComboBox::down-arrow{
     border-image : url(:/images/uploadVideoPage/xiala.png);
+}
+
+/* 弹出列表：显式指定悬浮/选中项的前景色和背景色，避免文字被高亮背景遮住 */
+#kinds QAbstractItemView{
+    outline : 0px;
+    background-color : #FFFFFF;
+}
+
+#kinds QAbstractItemView::item{
+    color : #222222;
+    background-color : #FFFFFF;
+    min-height : 30px;
+    padding-left : 16px;
+}
+
+#kinds QAbstractItemView::item:hover{
+    background-color : #BCF0B4;
+    color : #3B6939;
+}
+
+#kinds QAbstractItemView::item:selected{
+    background-color : #4A7549;
+    color : #FFFFFF;
 }</string>
                </property>
                <property name="placeholderText">

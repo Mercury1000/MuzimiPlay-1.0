@@ -33,6 +33,15 @@ RoleTable::RoleTable(QWidget *parent)
     connect(dataCenter,&model::DataCenter::getAdminInfoByEmailDone,this,&RoleTable::updateAdminListUI);
     //按状态获取管理员列表完成
     connect(dataCenter,&model::DataCenter::getAdminListByStatusDone,this,&RoleTable::updateAdminListUI);
+    connect(dataCenter,&model::DataCenter::getAdminInfoByEmailFailed,this,[=](){
+        auto adminList = dataCenter->getAdminList();
+        adminList->clearAdminList();
+        updateAdminListUI();
+        Toast::showMessage("查询失败或邮箱不存在");
+    });
+    connect(dataCenter,&model::DataCenter::getAdminListByStatusFailed,this,[=](){
+        Toast::showMessage("管理员列表查询失败");
+    });
     //新增管理员成功
     connect(dataCenter,&model::DataCenter::newAdminDone,this,[=]{ getAdminList(1);});
     //删除管理员成功

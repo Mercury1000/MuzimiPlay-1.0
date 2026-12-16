@@ -1,6 +1,7 @@
 #include "muzimiplayer.h"
 #include "ui_muzimiplayer.h"
 #include <QGraphicsDropShadowEffect>
+#include <QLabel>
 #include <QPixmap>
 #include <QPainter>
 #include <QCloseEvent>
@@ -40,6 +41,19 @@ void MuzimiPlayer::showSystemPageBtn(bool isShow)
         ui->sysPageBtn->show();
     else
         ui->sysPageBtn->hide();
+}
+
+void MuzimiPlayer::showOfflineHint()
+{
+    if(offlineHint == nullptr)
+    {
+        offlineHint = new QLabel("网络不通，请检查网络连接后重试", ui->stackedWidget);
+        offlineHint->setAlignment(Qt::AlignCenter);
+        offlineHint->setStyleSheet("background-color:rgba(247,251,241,0.92);color:#666666;font-size:20px;");
+    }
+    offlineHint->setGeometry(ui->stackedWidget->rect());
+    offlineHint->raise();
+    offlineHint->show();
 }
 
 void MuzimiPlayer::initUI()
@@ -94,8 +108,8 @@ void MuzimiPlayer::connectSignalAndSlot()
     connect(ui->sysPageBtn,&pageSwitchButton::switchPage,this,&MuzimiPlayer::onSwitchPage);
     //我的页面点击上传视频后切换到上传视频页面
     connect(ui->myPage,&MyselfWidget::switchUploadVideoPage,this,[=](const QString& videoPath){
-        ui->uploadVideo->setVideoTitle(videoPath);
         onSwitchPage(UploadPage);
+        ui->uploadVideo->setVideoTitle(videoPath);
     });
     //上传视频提交后切换回我的页面
     connect(ui->uploadVideo,&UploadVideoPage::switchMySelfPage,this,&MuzimiPlayer::onSwitchPage);
@@ -138,10 +152,10 @@ void MuzimiPlayer::resetSwitchButtonInfo(int pageId)
 
 void MuzimiPlayer::mousePressEvent(QMouseEvent *event)
 {
-    QPoint point = event->position().toPoint();
+    QPoint point = ui->head->mapFrom(this, event->position().toPoint());
 
     //判断按下位置是否在窗口head内,且按下的是左键时
-    if(ui->head->geometry().contains(point))
+    if(ui->head->rect().contains(point))
     {
         if(event->button() == Qt::LeftButton)
         {
@@ -282,13 +296,21 @@ void MuzimiPlayer::onSwitchPage(int pageId)
     {
         ui->myPage->loadMyselfInfo();
     }
+    else if(pageId == HomePage)
+    {
+        ui->homePage->onRefreshBtnClicked();
+    }
+    else if(pageId == UploadPage)
+    {
+        ui->uploadVideo->resetPage();
+    }
 }
 
 void MuzimiPlayer::mouseMoveEvent(QMouseEvent *event)
 {
-    QPoint point = event->position().toPoint();
+    QPoint point = ui->head->mapFrom(this, event->position().toPoint());
 
-    if(ui->head->geometry().contains(point))
+    if(ui->head->rect().contains(point))
     {
         if(event->buttons() & Qt::LeftButton)
         {

@@ -247,13 +247,19 @@
 
 #userStatus QAbstractItemView {
 	outline: 0px;
+	background-color: #FFFFFF;
 }
 
 #userStatus QAbstractItemView::item {
 	color: #222222;
 	padding-left:16px;
 	background-color: #FFFFFF;
-	height: 30px;
+	min-height: 30px;
+}
+
+#userStatus QAbstractItemView::item:hover {
+	background-color: #BCF0B4;
+	color: #3B6939;
 }
 
 #userStatus QAbstractItemView::item:selected {

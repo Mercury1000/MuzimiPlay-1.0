@@ -1,5 +1,6 @@
 #include "newpassworddialog.h"
 #include "ui_newpassworddialog.h"
+#include "muzimiplayer.h"
 
 NewPasswordDialog::NewPasswordDialog(QWidget *parent)
     : QDialog(parent)
@@ -12,6 +13,12 @@ NewPasswordDialog::NewPasswordDialog(QWidget *parent)
     connect(ui->submitBtn,&QPushButton::clicked,this,&NewPasswordDialog::onSubmitBtnClicked);
     connect(ui->passwordEdit1,&QLineEdit::editingFinished,this,&NewPasswordDialog::onEditingFinished);
     connect(ui->passwordEdit2,&QLineEdit::editingFinished,this,&NewPasswordDialog::onEditingFinished);
+
+    MuzimiPlayer* player = MuzimiPlayer::getInstance();
+    QPoint point = player->mapToGlobal(QPoint(0,0));
+    point.setX(point.x() + (player->width()-width())/2);
+    point.setY(point.y() + (player->height()-height())/2);
+    move(point);
 }
 
 NewPasswordDialog::~NewPasswordDialog()

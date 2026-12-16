@@ -70,7 +70,7 @@
        <rect>
         <x>0</x>
         <y>1</y>
-        <width>150</width>
+        <width>180</width>
         <height>118</height>
        </rect>
       </property>
@@ -87,7 +87,7 @@
      <widget class="QLabel" name="nickNameLabel">
       <property name="geometry">
        <rect>
-        <x>150</x>
+        <x>180</x>
         <y>0</y>
         <width>138</width>
         <height>120</height>
@@ -99,11 +99,14 @@
       <property name="alignment">
        <set>Qt::AlignmentFlag::AlignCenter</set>
       </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
      </widget>
      <widget class="QLabel" name="videoTitleLabel">
       <property name="geometry">
        <rect>
-        <x>288</x>
+        <x>318</x>
         <y>0</y>
         <width>265</width>
         <height>120</height>

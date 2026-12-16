@@ -42,11 +42,14 @@ private slots:
     void uploadAvatarDone1(const QString& fileId,QWidget* who);
     void uploadAvatarDone2();
     void getUserVideoListDone(const QString& userId,const QString &whichPage);
+    void getUserVideoListFailed(const QString& whichPage);
     void onScrollBarValueChanged(int value);
     void deleteVideo(const QString& videoId);
     void deleteVideoDone(const QString& videoId);
     void newAttentionDone();
     void delAttentionDone();
+    void newAttentionFailed();
+    void delAttentionFailed();
     void logoutDone();
     void setNicknameDone(const QString& nickname);
 
@@ -56,7 +59,10 @@ signals:
 
 private:
     Ui::MyselfWidget *ui;
-    QString userId; //记录当前页是哪个用户
+    QString currentViewUserId; //记录当前页是哪个用户，为空表示自己
+    bool isUserVideoListLoading = false;
+    QString pendingAttentionUserId;
+    bool pendingAttentionStatus = false;
     Login* login;
 };
 

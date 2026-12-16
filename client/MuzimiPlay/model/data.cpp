@@ -160,6 +160,15 @@ void VideoList::updateVideoCheckInfo(const QString &videoId, VideoStatus videoSt
     }
 }
 
+void VideoList::updateNickname(const QString &userId, const QString &nickname)
+{
+    for(auto& videoInfo : videoInfos)
+    {
+        if(videoInfo.userId == userId)
+            videoInfo.nickName = nickname;
+    }
+}
+
 void BarrageInfo::loadBarrageInfo(QJsonObject &barrageJson)
 {
     barrageId = barrageJson["barrageId"].toString();
@@ -193,7 +202,7 @@ void UserInfo::loadUserInfo(const QJsonObject &jsonObj)
     followedCount = jsonObj["followedCount"].toInteger();
     followerCount = jsonObj["followerCount"].toInteger();
     userStatus = jsonObj["userStatus"].toInteger();
-    isFollowing = jsonObj["isFollowing"].toInteger();
+    isFollowing = jsonObj["isFollowing"].toBool();
     userMemo = jsonObj["userMemo"].toString();
     userCTime = jsonObj["userCTime"].toString();
     avatarFileId = jsonObj["avatarFileId"].toString();
@@ -239,7 +248,7 @@ void UserInfo::buildTempUserInfo()
     followedCount = 0;    // 关注数
     followerCount = 0;    // 粉丝数量
     userStatus = 0;       // 用户状态
-    isFollowing = 0;      // 是否关注
+    isFollowing = false;  // 是否关注
     userMemo = "";        // 用户备注信息
     userCTime = "";       // 用户创建时间
     avatarFileId = "";    // 用户头像Id
@@ -266,5 +275,23 @@ void AdminList::setAdminStatus(const QString &userId, UserStatus userStatus)
         if(userId == admin.userId)
             admin.userStatus = userStatus;
     }
+}
+
+void AdminList::updateNickname(const QString &userId, const QString &nickname)
+{
+    for(auto& admin : adminList)
+    {
+        if(admin.userId == userId)
+        {
+            admin.nickName = nickname;
+            return;
+        }
+    }
+}
+
+void AdminList::clearAdminList()
+{
+    adminList.clear();
+    totalCount = 0;
 }
 }

@@ -43,15 +43,15 @@ struct VideoInfo
     QString nickName;       // 用户昵称
     QString videoFileId;    // 视频文件Id
     QString photoFileId;    // 视频封面Id
-    int64_t likeCount;      // 点赞量
-    int64_t playCount;      // 播放量
-    int64_t videoSize;      // 视频大小
+    int64_t likeCount = 0;      // 点赞量
+    int64_t playCount = 0;      // 播放量
+    int64_t videoSize = 0;      // 视频大小
     QString videoDesc;      // 视频描述信息
     QString videoTitle;     // 视频标题
-    int64_t videoDuration;  // 持续时长(毫秒)
+    int64_t videoDuration = 0;  // 持续时长(毫秒)
     QString videoUpTime;    // 视频上传时间
 
-    int videoStatus;         // 视频状态
+    int videoStatus = noStatus;  // 视频状态
     QString checkerId;       // 审核者id
     QString checkerName;     // 审核者昵称
     QString checkerAvatar;   // 审核者用户头像id
@@ -81,6 +81,8 @@ public:
 
     void increasePlayNum(const QString& videoId);
     void updataLikeNum(const QString& videoId,int64_t likeNum);
+    //用户改昵称后，同步列表中该用户所有视频的昵称
+    void updateNickname(const QString& userId,const QString& nickname);
     //修改视频审核信息
     void updateVideoCheckInfo(const QString& videoId,VideoStatus videoStatus,
                               const QString& nickname,const QString& checkerId,
@@ -133,12 +135,12 @@ public:
     QString nickname;          // 用户昵称
     QList<int> roleType;       // 角色类型
     QList<int> identityType;   // 身份类型：C端用户 或 B端用户
-    int64_t likeCount;         // 点赞量
-    int64_t playCount;         // 播放量
-    int64_t followedCount;     // 关注数
-    int64_t followerCount;     // 粉丝数量
-    int userStatus;            // 用户状态
-    int isFollowing;           // 是否关注
+    int64_t likeCount = 0;         // 点赞量
+    int64_t playCount = 0;         // 播放量
+    int64_t followedCount = 0;     // 关注数
+    int64_t followerCount = 0;     // 粉丝数量
+    int userStatus = noUserStatus; // 用户状态
+    bool isFollowing = false;      // 是否关注
     QString userMemo;          // 用户备注信息
     QString userCTime;         // 用户创建时间
     QString avatarFileId;      // 用户头像Id
@@ -177,9 +179,9 @@ class AdminInfo {
 public:
     QString userId;              // 用户Id
     QString email;               // 邮箱
-    model::RoleType roleType;    // 用户角色
+    model::RoleType roleType = User;    // 用户角色
     QString nickName;            // 用户昵称
-    UserStatus userStatus;      // 用户状态
+    UserStatus userStatus = noUserStatus; // 用户状态
     QString remark;              // 备注
 
     void loadAdminInfo(const QJsonObject& jsonObj);
@@ -191,8 +193,12 @@ public:
     // 添加管理员
     void addAdminInfo(const AdminInfo& adminInfo);
     void setAdminStatus(const QString& userId,UserStatus userStatus);
+    //编辑管理员昵称后同步列表缓存
+    void updateNickname(const QString& userId,const QString& nickname);
+    //清空列表和总数
+    void clearAdminList();
     QList<AdminInfo> adminList; // 保存管理员信息
-    int totalCount; // 系统中包含的管理员总的个数
+    int totalCount = 0; // 系统中包含的管理员总的个数
     const static int PAGE_COUNT = 20; //一页最多包含管理员数
 };
 

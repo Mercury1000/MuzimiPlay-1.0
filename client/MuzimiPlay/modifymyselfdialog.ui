@@ -159,7 +159,7 @@ color: #999999
 }</string>
     </property>
     <property name="text">
-     <string>已设置新密码</string>
+     <string>已设置密码</string>
     </property>
    </widget>
    <widget class="QPushButton" name="changePasswordBtn">

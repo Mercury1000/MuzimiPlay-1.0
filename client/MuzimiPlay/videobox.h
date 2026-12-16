@@ -19,6 +19,8 @@ public:
     explicit VideoBox(const model::VideoInfo& videoInfo,QWidget *parent = nullptr);
     ~VideoBox();
     void showMoreBtn();
+    //用户改昵称后同步卡片上的昵称显示
+    void setNicknameOfVideoUser(const QString& nickname);
 private:
     bool eventFilter(QObject* watched,QEvent* event);
     void paintEvent(QPaintEvent* ev);

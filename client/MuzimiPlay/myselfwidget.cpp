@@ -44,25 +44,30 @@ void MyselfWidget::getOtherUserInfo(const QString &userId)
 
 void MyselfWidget::loadMyselfInfo()
 {
+    currentViewUserId = "";
+    isUserVideoListLoading = false;
+    pendingAttentionUserId.clear();
     //加载个人信息
     getMyselfInfo();
     //加载个人视频
-    userId = "";
-    getUserVideoList(userId,1);
+    getUserVideoList(currentViewUserId,1);
 }
 
 void MyselfWidget::loadOtherUserInfo(const QString &OtherUserId)
 {
+    currentViewUserId = OtherUserId;
+    isUserVideoListLoading = false;
+    pendingAttentionUserId.clear();
     //加载其他用户信息
     getOtherUserInfo(OtherUserId);
     //加载其他用户视频
-    userId = OtherUserId;
     getUserVideoList(OtherUserId,1);
 }
 
 void MyselfWidget::initUI()
 {
     login = new Login();
+    ui->layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 #ifndef TEST_UI
     //往视频显示区域添加VideoBox--测试
     int resourceId = 10000;
@@ -104,6 +109,7 @@ void MyselfWidget::connectSignalAndSlot()
     connect(dataCenter, &model::DataCenter::setAvatarDone, this,&MyselfWidget::uploadAvatarDone2);
     //获取用户视频列表成功
     connect(dataCenter, &model::DataCenter::getUserVideoListDone, this,&MyselfWidget::getUserVideoListDone);
+    connect(dataCenter, &model::DataCenter::getUserVideoListFailed, this,&MyselfWidget::getUserVideoListFailed);
     //服务器删除视频成功
     connect(dataCenter, &model::DataCenter::removeVideoDone, this,&MyselfWidget::deleteVideoDone);
     //获取其他用户信息成功
@@ -111,6 +117,8 @@ void MyselfWidget::connectSignalAndSlot()
     //关注/取关用户成功
     connect(dataCenter, &model::DataCenter::newAttentionDone, this,&MyselfWidget::newAttentionDone);
     connect(dataCenter, &model::DataCenter::delAttentionDone, this,&MyselfWidget::delAttentionDone);
+    connect(dataCenter, &model::DataCenter::newAttentionFailed, this,&MyselfWidget::newAttentionFailed);
+    connect(dataCenter, &model::DataCenter::delAttentionFailed, this,&MyselfWidget::delAttentionFailed);
     //短信登录成功
     connect(login,&Login::loginSuccess,this,[=]{
         //清空临时用户信息
@@ -121,6 +129,10 @@ void MyselfWidget::connectSignalAndSlot()
     connect(dataCenter, &model::DataCenter::logoutDone, this,&MyselfWidget::logoutDone);
     //修改用户昵称成功
     connect(dataCenter, &model::DataCenter::setNicknameDone, this,&MyselfWidget::setNicknameDone);
+    //设置密码成功
+    connect(dataCenter, &model::DataCenter::setPasswordDone, this, [=]{
+        dataCenter->markPasswordSet();
+    });
 }
 
 void MyselfWidget::hideWidget(bool isHide)
@@ -178,14 +190,16 @@ void MyselfWidget::getUserVideoList(const QString &userId, int pageIndex)
         userVideoList->clearVideoList();
         clearVideoList();
     }
-    dataCenter->getUserVideoListAsync(userId,pageIndex,"myPage");
+    isUserVideoListLoading = true;
+    dataCenter->getUserVideoListAsync(userId,pageIndex,model::noStatus,"myPage");
 }
 
 void MyselfWidget::getUserVideoListDone(const QString &userId,const QString &whichPage)
 {
-    if("myPage" != whichPage)
+    if("myPage" != whichPage || userId != currentViewUserId)
         return;
 
+    isUserVideoListLoading = false;
     auto dataCenter = model::DataCenter::getInstance();
     auto userVideoList = dataCenter->getUserVideoListPtr();
 
@@ -201,16 +215,31 @@ void MyselfWidget::getUserVideoListDone(const QString &userId,const QString &whi
     }
 }
 
+void MyselfWidget::getUserVideoListFailed(const QString &whichPage)
+{
+    if("myPage" != whichPage)
+        return;
+
+    isUserVideoListLoading = false;
+    Toast::showMessage("获取用户视频列表失败");
+}
+
 void MyselfWidget::onScrollBarValueChanged(int value)
 {
-    if(0 == value)
+    if(0 == value || isUserVideoListLoading)
         return;
 
     if(value == ui->scrollArea->verticalScrollBar()->maximum())
     {
         auto dataCenter = model::DataCenter::getInstance();
         auto userVideoList = dataCenter->getUserVideoListPtr();
-        dataCenter->getUserVideoListAsync(userId,userVideoList->getPageIndex()+1,"myPage");
+        int64_t totalCount = userVideoList->getVideoTotalCount();
+        if(totalCount > 0 && userVideoList->getVideoCount() >= totalCount)
+            return;
+
+        //netclient 收到响应后已把 pageIndex 推进到下一页，这里直接取用
+        isUserVideoListLoading = true;
+        dataCenter->getUserVideoListAsync(currentViewUserId,userVideoList->getPageIndex(),model::noStatus,"myPage");
     }
 }
 
@@ -223,18 +252,62 @@ void MyselfWidget::newAttentionDone()
 {
     auto dataCenter = model::DataCenter::getInstance();
     auto otherUserInfo = dataCenter->getOtherUserInfo();
+    if(otherUserInfo == nullptr || otherUserInfo->userId != pendingAttentionUserId)
+        return;
+
     //更新dataCenter
     otherUserInfo->followerCount++;
+    otherUserInfo->isFollowing = true;
     //更新界面UI
-    ui->fansCountLabel->setText(intToString(otherUserInfo->followerCount));
+    if(currentViewUserId == pendingAttentionUserId)
+    {
+        ui->fansCountLabel->setText(intToString(otherUserInfo->followerCount));
+        ui->attentionBtn->changeStatus(true);
+    }
+    pendingAttentionUserId.clear();
 }
 
 void MyselfWidget::delAttentionDone()
 {
     auto dataCenter = model::DataCenter::getInstance();
     auto otherUserInfo = dataCenter->getOtherUserInfo();
+    if(otherUserInfo == nullptr || otherUserInfo->userId != pendingAttentionUserId)
+        return;
+
     otherUserInfo->followerCount--;
-    ui->fansCountLabel->setText(intToString(otherUserInfo->followerCount));
+    otherUserInfo->isFollowing = false;
+    if(currentViewUserId == pendingAttentionUserId)
+    {
+        ui->fansCountLabel->setText(intToString(otherUserInfo->followerCount));
+        ui->attentionBtn->changeStatus(false);
+    }
+    pendingAttentionUserId.clear();
+}
+
+void MyselfWidget::newAttentionFailed()
+{
+    auto otherUserInfo = model::DataCenter::getInstance()->getOtherUserInfo();
+    if(otherUserInfo != nullptr && otherUserInfo->userId == pendingAttentionUserId)
+    {
+        otherUserInfo->isFollowing = pendingAttentionStatus;
+        if(currentViewUserId == pendingAttentionUserId)
+            ui->attentionBtn->changeStatus(pendingAttentionStatus);
+    }
+    pendingAttentionUserId.clear();
+    Toast::showMessage("关注失败");
+}
+
+void MyselfWidget::delAttentionFailed()
+{
+    auto otherUserInfo = model::DataCenter::getInstance()->getOtherUserInfo();
+    if(otherUserInfo != nullptr && otherUserInfo->userId == pendingAttentionUserId)
+    {
+        otherUserInfo->isFollowing = pendingAttentionStatus;
+        if(currentViewUserId == pendingAttentionUserId)
+            ui->attentionBtn->changeStatus(pendingAttentionStatus);
+    }
+    pendingAttentionUserId.clear();
+    Toast::showMessage("取消关注失败");
 }
 
 
@@ -260,6 +333,12 @@ void MyselfWidget::onAvatarBtnClicked()
     QString filepath = QFileDialog::getOpenFileName(nullptr,"请上传头像图片","",tr("Images (*.jpg *.png *.jpeg)"));
     if(filepath.isEmpty())
         return;
+    QFileInfo fileInfo(filepath);
+    if(fileInfo.size() >= 1024*1024*5)
+    {
+        Toast::showMessage("头像大小不能超过5M");
+        return;
+    }
     LOG() << filepath;
 
     //读取文件
@@ -279,7 +358,8 @@ void MyselfWidget::onAvatarBtnClicked()
 
 void MyselfWidget::onSettingBtnClicked()
 {
-    ModifyMyselfDialog *dialog =new ModifyMyselfDialog();
+    auto dataCenter = model::DataCenter::getInstance();
+    ModifyMyselfDialog *dialog =new ModifyMyselfDialog(dataCenter->isPasswordSet());
     dialog->exec();
     dialog->deleteLater();
 }
@@ -313,6 +393,8 @@ void MyselfWidget::onUploadVideoBtnClicked()
 void MyselfWidget::onNickNameBtnClicked()
 {
     auto myselfInfo = model::DataCenter::getInstance()->getMyselfInfo();
+    if(myselfInfo == nullptr)
+        return;
     if(myselfInfo->isTempUser())
     {
         login->show();
@@ -350,11 +432,24 @@ void MyselfWidget::logoutDone()
 void MyselfWidget::setNicknameDone(const QString &nickname)
 {
     //修改界面用户昵称
-    ui->nicknameBtn->setText(nickname);
-    ui->nicknameBtn->adjustSize();
+    if(currentViewUserId.isEmpty())
+    {
+        ui->nicknameBtn->setText(nickname);
+        ui->nicknameBtn->adjustSize();
+        const auto videoBoxes = ui->container->findChildren<VideoBox*>();
+        for(VideoBox* videoBox : videoBoxes)
+            videoBox->setNicknameOfVideoUser(nickname);
+    }
     //修改dataCenter的用户昵称
     auto dataCenter = model::DataCenter::getInstance();
-    dataCenter->getMyselfInfo()->nickname = nickname;
+    auto myselfInfo = dataCenter->getMyselfInfo();
+    if(myselfInfo == nullptr)
+        return;
+
+    myselfInfo->nickname = nickname;
+    dataCenter->getUserVideoListPtr()->updateNickname(myselfInfo->userId, nickname);
+    dataCenter->getVideoListPtr()->updateNickname(myselfInfo->userId, nickname);
+    dataCenter->getCheckVideoListPtr()->updateNickname(myselfInfo->userId, nickname);
 }
 
 void MyselfWidget::onAttentionBtnClicked()
@@ -362,6 +457,8 @@ void MyselfWidget::onAttentionBtnClicked()
     //临时用户不能关注
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
+    if(myselfInfo == nullptr)
+        return;
     if(myselfInfo->isTempUser())
     {
         Toast::showMessage("请先登录，才能关注用户",login);
@@ -369,25 +466,38 @@ void MyselfWidget::onAttentionBtnClicked()
     }
 
     bool isAttentioned = ui->attentionBtn->isAttentioned();
+    pendingAttentionUserId = currentViewUserId;
+    pendingAttentionStatus = isAttentioned;
     isAttentioned = !isAttentioned;
     ui->attentionBtn->changeStatus(isAttentioned);
 
-    if(isAttentioned) dataCenter->newAttentionAsync(userId);
-    else dataCenter->delAttentionAsync(userId);
+    if(isAttentioned) dataCenter->newAttentionAsync(currentViewUserId);
+    else dataCenter->delAttentionAsync(currentViewUserId);
 }
 
 void MyselfWidget::getMyselfInfoDone()
 {
+    if(!currentViewUserId.isEmpty())
+        return;
+
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
+    if(myselfInfo == nullptr)
+    {
+        ui->attentionCountLabel->setText("0");
+        ui->fansCountLabel->setText("0");
+        ui->likeCountLabel->setText("0");
+        ui->playCountLabel->setText("0");
+        return;
+    }
     //根据用户角色类型，确定界面显示的控件元素
     if(myselfInfo->isTempUser())
     {
         hideWidget(true);
         ui->avatarBtn->changeMode(false);
-        ui->avatarBtn->setEnabled(false);
+        ui->avatarBtn->setClickedStatus(false);
         ui->nicknameBtn->setText("点击登录");
-        ui->nicknameBtn->setEnabled(true);
+        ui->nicknameBtn->setClickedStatus(true);
         ui->nicknameBtn->adjustSize();
         ui->avatarBtn->setIcon(QIcon(":/images/myself/defaultAvatar.png"));
         return;
@@ -405,7 +515,7 @@ void MyselfWidget::getMyselfInfoDone()
     // 设置昵称，根据昵称宽度调整设置按钮距离
     ui->nicknameBtn->setText(myselfInfo->nickname);
     ui->nicknameBtn->adjustSize();
-    ui->nicknameBtn->setEnabled(false);
+    ui->nicknameBtn->setClickedStatus(false);
     // 根据昵称按钮文本长度移动设置按钮，即让设置按钮紧跟在昵称按钮之后
     QRect rect = ui->nicknameBtn->geometry();
     ui->settingBtn->move(rect.x() + rect.width() + 8, ui->settingBtn->geometry().y());
@@ -422,12 +532,17 @@ void MyselfWidget::getMyselfInfoDone()
     }
     ui->attentionBtn->hide();
     ui->avatarBtn->changeMode(true);
-    ui->avatarBtn->setEnabled(true);
+    ui->avatarBtn->setClickedStatus(true);
     ui->myVideoLabel->setText("我的视频");
 }
 
 void MyselfWidget::getOtherUserInfoDone()
 {
+    auto dataCenter = model::DataCenter::getInstance();
+    auto otherUserInfo = dataCenter->getOtherUserInfo();
+    if(currentViewUserId.isEmpty() || otherUserInfo == nullptr || otherUserInfo->userId != currentViewUserId)
+        return;
+
     // 1.界面控件显示/隐藏
     hideWidget(false);
     ui->settingBtn->hide();
@@ -435,22 +550,27 @@ void MyselfWidget::getOtherUserInfoDone()
     ui->uploadVideoBtn->hide();
     ui->attentionBtn->show();
     ui->avatarBtn->changeMode(false);
-    ui->avatarBtn->setEnabled(false);
-    ui->nicknameBtn->setEnabled(false);
+    ui->avatarBtn->setClickedStatus(false);
+    ui->nicknameBtn->setClickedStatus(false);
 
-    // 2.获取其他用户信息
-    auto dataCenter = model::DataCenter::getInstance();
-    auto otherUserInfo = dataCenter->getOtherUserInfo();
-    // 3.更新界面数据
+    // 2.更新界面数据
     ui->nicknameBtn->setText(otherUserInfo->nickname);
     ui->attentionCountLabel->setText(intToString2(otherUserInfo->followedCount));
     ui->fansCountLabel->setText(intToString2(otherUserInfo->followerCount));
     ui->likeCountLabel->setText(intToString2(otherUserInfo->likeCount));
     ui->playCountLabel->setText(intToString2(otherUserInfo->playCount));
     ui->myVideoLabel->setText("Ta的视频");
-    // 关注状态 ToDo
+    // 关注状态
+    auto myselfInfo = dataCenter->getMyselfInfo();
 
-    // 4.更新用户头像
+    if(myselfInfo != nullptr && myselfInfo->userId == otherUserInfo->userId) ui->attentionBtn->hide();
+    else {
+        ui->attentionBtn->show();
+        ui->attentionBtn->changeStatus(otherUserInfo->isFollowing);
+    }
+
+
+    // 3.更新用户头像
     if(otherUserInfo->avatarFileId.isEmpty()){
         ui->avatarBtn->setIcon(keepColorWhenDisabled(QIcon(":/images/myself/defaultAvatar.png"), ui->avatarBtn->iconSize()));
     }else{
@@ -463,13 +583,14 @@ void MyselfWidget::getAvatarDone(const QString &photoFileId, QByteArray imageDat
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
     //设置当前用户头像
-    if(myselfInfo!= nullptr&&photoFileId == myselfInfo->avatarFileId)
+    if(currentViewUserId.isEmpty() && myselfInfo != nullptr && photoFileId == myselfInfo->avatarFileId)
     {
         ui->avatarBtn->setIcon(makeRoundIcon(imageData,ui->avatarBtn->width()/2));
     }
     auto otherUserInfo = dataCenter->getOtherUserInfo();
     //设置其他用户头像
-    if(otherUserInfo!= nullptr&&photoFileId == otherUserInfo->avatarFileId)
+    if(!currentViewUserId.isEmpty() && otherUserInfo != nullptr
+            && otherUserInfo->userId == currentViewUserId && photoFileId == otherUserInfo->avatarFileId)
     {
         ui->avatarBtn->setIcon(keepColorWhenDisabled(makeRoundIcon(imageData,ui->avatarBtn->width()/2), ui->avatarBtn->iconSize()));
     }
@@ -489,7 +610,8 @@ void MyselfWidget::uploadAvatarDone2()
     //重新通过用户头像fileId获取头像，头像获取成功后重新设置
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
-    dataCenter->downloadPhotoAsync(myselfInfo->avatarFileId);
+    if(myselfInfo != nullptr)
+        dataCenter->downloadPhotoAsync(myselfInfo->avatarFileId);
 }
 
 

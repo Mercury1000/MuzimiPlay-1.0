@@ -63,5 +63,6 @@
         <file>images/admin/defaultVideoCover.png</file>
         <file>images/admin/triangle2.png</file>
         <file>images/admin/unchecked.png</file>
+        <file>images/MuzimiPlay.ico</file>
     </qresource>
 </RCC>

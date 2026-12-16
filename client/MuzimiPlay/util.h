@@ -12,6 +12,8 @@
 #include <QRunnable>
 #include <QPointer>
 #include <QCoreApplication>
+#include <QDate>
+#include <QLocale>
 #include <functional>
 #include <utility>
 
@@ -131,7 +133,7 @@ static inline void runAsyncImageTask(QObject* context,
 static QString secondToTime(int64_t seconds)
 {
     QString time;
-    int64_t hours =seconds/60/60,mins=seconds/60;
+    int64_t hours =seconds/60/60,mins=seconds/60%60; //分钟要取模，否则超1小时会显示 01:61:01
     seconds %=60;
     //小时存在才显示
     if(hours)
@@ -141,6 +143,21 @@ static QString secondToTime(int64_t seconds)
     //拼接分和秒
     time+= QString::asprintf("%02lld:%02lld",mins,seconds);
     return time;
+}
+
+//上传时间统一显示为 M-dd；入参可以是完整 "yyyy-MM-dd HH:mm:ss"，先截取日期部分
+//解析失败时退回原始日期串，避免界面显示空白
+static QString formatDate(const QString& dateTimeStr)
+{
+    QString dateStr = dateTimeStr.left(dateTimeStr.indexOf(' ') >= 0
+                                       ? dateTimeStr.indexOf(' ') : dateTimeStr.size());
+    QDate date = QDate::fromString(dateStr, "yyyy-MM-dd");
+    if(!date.isValid())
+    {
+        //兼容英文月份名（如 boost to_simple_string 的 2024-May-01），固定英文 locale 解析
+        date = QLocale(QLocale::English).toDate(dateStr, "yyyy-MMM-dd");
+    }
+    return date.isValid() ? date.toString("M-dd") : dateStr;
 }
 
 static QString intToString(int64_t n)
@@ -165,10 +182,15 @@ static QIcon keepColorWhenDisabled(QIcon icon, const QSize& size)
     return icon;
 }
 
-//隐藏邮箱中间部分：569334855@qq.com -> 569******@qq.com
+//隐藏邮箱中间部分：569334855@qq.com -> 56***4855@qq.com
 static QString hideEmail(const QString& email)
 {
     int pos = email.indexOf('@');
-    return email.left(3) + QString(pos - 3, '*') + email.mid(pos);
+    if(pos <= 0)
+        return email;
+    //@前不足7位时无法同时保留前两位和后四位，只保留前两位
+    if(pos < 7)
+        return email.left(qMin(pos,2)) + QString(qMax(pos - 2,0), '*') + email.mid(pos);
+    return email.left(2) + QString(pos - 6, '*') + email.mid(pos - 4);
 }
 #endif // UTIL_H

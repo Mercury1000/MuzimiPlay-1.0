@@ -1,7 +1,23 @@
 #include "avatarbutton.h"
 
-AvatarButton::AvatarButton(QWidget *parent)
+MyPushButton::MyPushButton(QWidget *parent)
     : QPushButton(parent)
+{
+}
+
+void MyPushButton::setClickedStatus(bool enable)
+{
+    clickedStatus = enable;
+}
+
+void MyPushButton::mousePressEvent(QMouseEvent *event)
+{
+    if(clickedStatus)
+        QPushButton::mousePressEvent(event);
+}
+
+AvatarButton::AvatarButton(QWidget *parent)
+    : MyPushButton(parent)
 {
     mask= new QLabel(this);
     mask->hide();

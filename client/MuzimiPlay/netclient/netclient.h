@@ -14,6 +14,9 @@ class DataCenter;
 
 namespace network
 {
+    //与服务端 vp_error::VpError::SESSION_INVALID 对应：会话不存在
+    constexpr int SESSION_INVALID = 11;
+
     class NetClient : public QObject
     {
         Q_OBJECT
@@ -53,7 +56,7 @@ namespace network
         //设置用户头像
         void setAvatar(const QString &fileId);
         //获取用户视频列表
-        void getUserVideoList(const QString &userId, int pageIndex,const QString&whichPage);
+        void getUserVideoList(const QString &userId, int pageIndex, model::VideoStatus videoStatus, const QString&whichPage);
         //获取指定状态视频列表
         void getStatusVideoList(int videoStatus,int pageIndex);
         //删除视频
@@ -100,13 +103,19 @@ namespace network
         QString makeRequestId();
         //发送Post请求
         QNetworkReply* sendHttpRequest(const QString& resourcePath,QJsonObject& jsonBody);
-        QJsonObject handleHttpResponse(QNetworkReply * httpReply, bool& ok, QString &errorMsg);
+        QJsonObject handleHttpResponse(QNetworkReply * httpReply, bool& ok, QString &errorMsg, int* errorCode = nullptr);
     private:
         QString HTTP_URL;
         QNetworkAccessManager httpClient;
         model::DataCenter* dataCenter = nullptr;
         //审核页请求序号：并发请求只接受最新一次的响应
         int checkRequestSeq = 0;
+        //弹幕请求归属：只接受最新一次请求的响应，防止旧视频响应污染当前缓存
+        QString barrageRequestVideoId;
+        //管理员列表请求序号：邮箱/状态/翻页并发时只接受最新一次
+        int adminRequestSeq = 0;
+        //首页视频列表请求序号：切换筛选条件后丢弃旧响应
+        int videoListRequestSeq = 0;
     };
 }
 

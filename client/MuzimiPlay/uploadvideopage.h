@@ -1,6 +1,8 @@
 #ifndef UPLOADVIDEOPAGE_H
 #define UPLOADVIDEOPAGE_H
 
+#include <QHash>
+#include <QPointer>
 #include <QWidget>
 #include "mpv/mpvplayer.h"
 
@@ -16,6 +18,7 @@ public:
     explicit UploadVideoPage(QWidget *parent = nullptr);
     ~UploadVideoPage();
     void setVideoTitle(const QString videoPath);
+    void resetPage();
 private slots:
     void onCommitBtnClicked();
     void onLineEditTextChanged(const QString& text);
@@ -29,7 +32,7 @@ private slots:
 private:
     void addTags(const QString& kind);
     void uploadPhoto(const QString& photoPath);
-    void resetPage();
+    void releaseMpvPlayer();
 signals:
     //切换到我的页面信号
     void switchMySelfPage(int pageIndex);
@@ -39,12 +42,20 @@ private:
     QString videoFileId;
     QString videoPath;
     QString coverImageId;
-    double duration;
-    MpvPlayer* mpvPlayer = nullptr;
+    double duration = 0;
+    QPointer<MpvPlayer> mpvPlayer = nullptr;
+    QHash<QWidget*, int> photoUploadGenerations;
+    QPointer<QWidget> photoUploadContext = nullptr;
+    int uploadGeneration = 0;
+    int photoGeneration = 0;
+    int ignoredVideoUploadResponses = 0;
 
     bool isUploadVideoDone = false;
     bool isUploadPhotoDone = false;
     bool isGetDurationDone = false;
+    bool isUploadVideoPending = false;
+    bool isUploadPhotoPending = false;
+    bool committing = false;
 };
 
 #endif // UPLOADVIDEOPAGE_H

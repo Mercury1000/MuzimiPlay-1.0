@@ -30,6 +30,10 @@ public:
     void setAvatarId(const QString& fileId);
     void buildTempUserInfo();
     void clearUserInfo();
+    //记录当前用户已设置过密码，并写入本地数据文件
+    void markPasswordSet();
+    //当前用户是否已设置过密码
+    bool isPasswordSet() const;
 
     UserInfo* getMyselfInfo();
     UserInfo* getOtherUserInfo();
@@ -45,13 +49,17 @@ public:
 
 private:
     explicit DataCenter(QObject *parent = nullptr);
+    //从exe所在目录的config.ini读取ip和端口，拼出服务器地址
+    QString loadServerUrl() const;
 private:
     static DataCenter* instance;
-    const QString SERVER_URL = "http://127.0.0.1:8000";
+    const QString SERVER_URL;
     KindAndTag* kindAndTag=nullptr;
     network::NetClient httpClient;
     //客户端的登录会话ID
     QString loginSessionId ="";
+    //已设置过密码的用户ID，用于重启后仍能显示已设置密码
+    QString passwordSetUserId;
     VideoList* videoListPtr = nullptr;
     QMap<int64_t,QList<BarrageInfo>> barrages;
     //保存当前用户信息和其他用户的信息
@@ -84,7 +92,7 @@ public:
     void getMyselfInfoAsync();
     void getOtherUserInfoAsync(const QString& userId);
     void setAvatarAsync(const QString& fileId);
-    void getUserVideoListAsync(const QString& userId,int pageIndex,const QString&whichPage);
+    void getUserVideoListAsync(const QString& userId,int pageIndex,VideoStatus videoStatus,const QString&whichPage);
     void getStatusVideoListAsync(int videoStatus,int pageIndex);
     void removeVideoAsync(const QString& videoId);
     void newAttentionAsync(const QString& userId);
@@ -131,15 +139,35 @@ signals:
     void getAuthCodeDone(const QString& codeId);
     void loginWithEmailDone(bool isSuccess,const QString& reason);
     void loginWithPasswordDone(bool isSuccess,const QString& reason);
-    void loginWithSessionIdDone(bool isSuccess,const QString& reason,bool isTempUser);
+    void loginWithSessionIdDone(bool isSuccess,const QString& reason,bool isTempUser,int errorCode);
     void logoutDone();
     void setNicknameDone(const QString& nickname);
+    //修改昵称失败（如昵称重复），reason 为失败原因
+    void setNicknameFailed(const QString& reason);
+    void setPasswordDone();
     void uploadVideoDescDone();
+    void uploadVideoDescFailed();
+    void uploadVideoFailed();
+    void uploadPhotoFailed(QWidget* who);
     void checkVideoDone();
+    void checkVideoFailed();
     void putupVideoDone();
+    void putupVideoFailed();
     void putdownVideoDone();
+    void putdownVideoFailed();
     void getAdminInfoByEmailDone();
+    void getAdminInfoByEmailFailed();
     void getAdminListByStatusDone();
+    void getAdminListByStatusFailed();
+    //首页视频列表（全部/分类/标签/搜索）请求失败，用于分页状态回滚
+    void getVideoListFailed();
+    void getUserVideoListFailed(const QString& whichPage);
+    void getStatusVideoListFailed();
+    //关注/取关失败，用于界面状态回滚
+    void newAttentionFailed();
+    void delAttentionFailed();
+    //管理员启用/禁用失败
+    void setAdminStatusFailed();
     void newAdminDone();
     void editAdminDone();
     void setAdminStatusDone();
