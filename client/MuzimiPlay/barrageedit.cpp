@@ -21,13 +21,15 @@ BarrageEdit::BarrageEdit(QWidget *parent)
     sendBtn->setText("发送");
     //按钮是输入框的子控件，默认会继承文本框的 I 形光标，这里显式改为手型
     sendBtn->setCursor(Qt::PointingHandCursor);
-    sendBtn->setStyleSheet("QPushButton{background-color:#bcf0b4;"
-                           "border-radius:4px;"
+    sendBtn->setStyleSheet("QPushButton{background-color:#BCF0B4;"
+                           "border-radius:14px;"
                            "font-family: 微软雅黑;"
                            "font-size : 14px;"
-                           "color : #235024;}"
-                           "QPushButton:disabled{background-color:#6b7a6a;"
-                           "color:#444444;}");
+                           "color : #3B6939;}"
+                           "QPushButton:hover{background-color:#B0E3A9;}"
+                           "QPushButton:pressed{background-color:#ACCAA9;}"
+                           "QPushButton:disabled{background-color:#E5EADF;"
+                           "color:#C8C8C8;}");
 
     connect(sendBtn,&QPushButton::clicked,this,&BarrageEdit::onSendBtnClicked);
 }

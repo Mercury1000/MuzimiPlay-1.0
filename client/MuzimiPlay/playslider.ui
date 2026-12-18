@@ -28,7 +28,7 @@ background-color : #000000;
    <property name="geometry">
     <rect>
      <x>0</x>
-     <y>14</y>
+     <y>3</y>
      <width>1450</width>
      <height>6</height>
     </rect>
@@ -36,20 +36,21 @@ background-color : #000000;
    <property name="styleSheet">
     <string notr="true">#inLine{
 background-color : #192c19;
+border : none;
 }</string>
    </property>
    <property name="frameShape">
-    <enum>QFrame::Shape::StyledPanel</enum>
+    <enum>QFrame::Shape::NoFrame</enum>
    </property>
    <property name="frameShadow">
-    <enum>QFrame::Shadow::Raised</enum>
+    <enum>QFrame::Shadow::Plain</enum>
    </property>
   </widget>
   <widget class="QFrame" name="outLine">
    <property name="geometry">
     <rect>
      <x>0</x>
-     <y>14</y>
+     <y>3</y>
      <width>0</width>
      <height>6</height>
     </rect>
@@ -63,20 +64,21 @@ background-color : #192c19;
    <property name="styleSheet">
     <string notr="true">#outLine{
 background-color : #3b6939;
+border : none;
 }</string>
    </property>
    <property name="frameShape">
-    <enum>QFrame::Shape::StyledPanel</enum>
+    <enum>QFrame::Shape::NoFrame</enum>
    </property>
    <property name="frameShadow">
-    <enum>QFrame::Shadow::Raised</enum>
+    <enum>QFrame::Shadow::Plain</enum>
    </property>
   </widget>
   <widget class="QPushButton" name="sliderHandle">
    <property name="geometry">
     <rect>
      <x>0</x>
-     <y>11</y>
+     <y>0</y>
      <width>12</width>
      <height>12</height>
     </rect>
@@ -95,9 +97,9 @@ background-color : #3b6939;
    </property>
    <property name="styleSheet">
     <string notr="true">#sliderHandle{
-border:none;
+border:2px solid #FFFFFF;
 border-radius:6px;
-background-color : #3b6939;
+background-color : #4A7549;
 }</string>
    </property>
    <property name="text">

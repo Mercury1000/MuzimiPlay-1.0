@@ -153,7 +153,8 @@ void UploadVideoPage::onCommitBtnClicked()
     videoDesc.videoTitle = ui->videoTitle->text();
     videoDesc.videoDesc = ui->plainTextEdit->toPlainText();
     videoDesc.kind = ui->kinds->currentText();
-    videoDesc.duration = duration;
+    //mpv 返回秒，接口与 VideoInfo.videoDuration 约定为毫秒，不换算总时长会显示成 00:00
+    videoDesc.duration = qRound64(duration * 1000);
     QList<QPushButton*> tagBtns = ui->tagContent->findChildren<QPushButton*>();
     for(auto& tagBtn:tagBtns)
     {
@@ -412,23 +413,24 @@ void UploadVideoPage::addTags(const QString &kind)
         tagBtn->setFixedSize(98,49);
         tagBtn->setCheckable(true);
         tagBtn->setStyleSheet("QPushButton{"
-                              "border : 1px solid #4A7549;"
-                              "border-radius : 4px;"
-                              "color : #4A7549;"
+                              "border : none;"
+                              "border-radius : 24px;"
+                              "color : #3B6939;"
                               "font-family : 微软雅黑;"
-                              "font-size : 16px;"
-                              "background-color : #FFFFFF;}"
+                              "font-size : 12px;"
+                              "padding : 2px 10px;"
+                              "background-color : #BCF0B4;}"
                               "QPushButton:hover{"
-                              "background-color : #F7FBF1;}"
+                              "background-color : #B0E3A9;}"
                               "QPushButton:checked{"
-                              "border : 1px solid #4A7549;"
+                              "border : none;"
                               "background-color : #4A7549;"
                               "color : #FFFFFF;}"
                               "QPushButton:checked:hover{"
-                              "background-color : #3B6939;}"
+                              "background-color : #538452;}"
                               "QPushButton:unchecked{"
-                              "background-color : #FFFFFF;"
-                              "color : #4A7549;}");
+                              "background-color : #BCF0B4;"
+                              "color : #3B6939;}");
         ui->tagLayout->addWidget(tagBtn);
     }
     ui->tagLayout->insertSpacing(tags.size(),ui->tagWidget->width()-(98+20)*tags.size());

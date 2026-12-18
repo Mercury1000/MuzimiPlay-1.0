@@ -1,0 +1,111 @@
+/* ============================================================
+   MuzimiPlay 全局主题（抹茶奶绿系）
+   只负责"无局部样式"的通用控件：滚动条 / ToolTip / 菜单 / 系统弹窗
+   局部控件样式以各 .ui / .cpp 内样式表为准，此处不覆盖
+
+   Design Token（色相与原项目一致，仅收敛用法）
+   primary        #4A7549   主色
+   primary-hover  #538452   主色悬浮（明度+5%）
+   primary-pressed #3F643F  主色按下（明度-5%）
+   primary-deep   #3B6939   浅绿底文字
+   accent-soft    #BCF0B4   浅绿高亮底
+   accent-soft-hover #B0E3A9
+   bg-page        #F7FBF1   页面底
+   bg-subtle      #F1F5EC   次级底
+   bg-hover       #E5EADF   悬浮底
+   border         #DDDDDD   弱边框
+   border-green   #CFE3C9   绿调边框
+   border-green-strong #D3D8CE
+   text-1 #222222  text-2 #424940  text-3 #666666  text-4 #999999
+   圆角：小6 / 中12 / 大16-20 / 胶囊=高/2
+   字号：12 / 14 / 16 / 20 / 24
+   ============================================================ */
+
+/* ---- 滚动条：细窄圆润，绿调，无箭头 ---- */
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 4px 2px 4px 0;
+}
+QScrollBar::handle:vertical {
+    background: #D3D8CE;
+    border-radius: 3px;
+    min-height: 32px;
+}
+QScrollBar::handle:vertical:hover { background: #ACCAA9; }
+QScrollBar::handle:vertical:pressed { background: #4A7549; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 8px;
+    margin: 0 4px 2px 4px;
+}
+QScrollBar::handle:horizontal {
+    background: #D3D8CE;
+    border-radius: 3px;
+    min-width: 32px;
+}
+QScrollBar::handle:horizontal:hover { background: #ACCAA9; }
+QScrollBar::handle:horizontal:pressed { background: #4A7549; }
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }
+
+/* ---- ToolTip：白卡 + 绿弱边框 ---- */
+QToolTip {
+    background-color: #FFFFFF;
+    color: #424940;
+    border: 1px solid #CFE3C9;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+/* ---- 菜单：圆润卡片流 ---- */
+QMenu {
+    background-color: #FFFFFF;
+    border: 1px solid #DDDDDD;
+    border-radius: 12px;
+    padding: 6px;
+}
+QMenu::item {
+    padding: 8px 24px;
+    border-radius: 6px;
+    color: #222222;
+    font-size: 14px;
+}
+QMenu::item:selected {
+    background-color: #BCF0B4;
+    color: #3B6939;
+}
+QMenu::separator {
+    height: 1px;
+    background: #F1F5EC;
+    margin: 4px 8px;
+}
+
+/* ---- 系统弹窗（QMessageBox）：胶囊按钮 + 统一字阶 ---- */
+QMessageBox {
+    background-color: #FFFFFF;
+}
+QMessageBox QLabel {
+    color: #222222;
+    font-size: 14px;
+}
+QMessageBox QPushButton {
+    background-color: #4A7549;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 16px;
+    min-width: 88px;
+    min-height: 32px;
+    padding: 0 20px;
+    font-size: 14px;
+}
+QMessageBox QPushButton:hover { background-color: #538452; }
+QMessageBox QPushButton:pressed { background-color: #3F643F; }
+QMessageBox QPushButton:disabled {
+    background-color: #E5EADF;
+    color: #C8C8C8;
+}

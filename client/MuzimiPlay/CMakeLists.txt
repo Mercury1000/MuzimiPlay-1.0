@@ -21,6 +21,7 @@ qt_add_executable(MuzimiPlay
     muzimiplayer.ui
     pageswitchbutton.h pageswitchbutton.cpp
     util.h
+    uimotion.h
     homepagewidget.h homepagewidget.cpp homepagewidget.ui
     searchlineedit.h searchlineedit.cpp
     videobox.h videobox.cpp videobox.ui

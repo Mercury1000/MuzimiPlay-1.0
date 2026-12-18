@@ -5,6 +5,7 @@
 #include "edituserdialog.h"
 #include "toast.h"
 #include "model/datacenter.h"
+#include <QHBoxLayout>
 
 RoleTable::RoleTable(QWidget *parent)
     : QWidget(parent)
@@ -55,18 +56,22 @@ RoleTable::~RoleTable()
 
 void RoleTable::initStyle()
 {
-    styleSheet.insert("选中","background-color:#4A7549;"
-                              "border-radius:4px;"
+    styleSheet.insert("选中","QPushButton{background-color:#4A7549;"
+                              "border-radius:6px;"
                               "font-family:微软雅黑;"
                               "font-size:14px;"
-                              "color:#FFFFFF;");
+                              "color:#FFFFFF;}"
+                              "QPushButton:hover{background-color:#538452;}"
+                              "QPushButton:pressed{background-color:#3F643F;}");
 
-    styleSheet.insert("未选中","background:#FFFFFF;"
-                                "border-radius:4px;"
-                                "border:1px solid #DCDEE0;"
+    styleSheet.insert("未选中","QPushButton{background:#FFFFFF;"
+                                "border-radius:6px;"
+                                "border:1px solid #DDDDDD;"
                                 "font-family:微软雅黑;"
                                 "font-size:14px;"
-                                "color:#222222;");
+                                "color:#222222;}"
+                                "QPushButton:hover{background-color:#E5EADF;}"
+                                "QPushButton:pressed{background-color:#D3D8CE;}");
 }
 
 void RoleTable::getAdminList(int page)
@@ -121,6 +126,8 @@ void RoleTable::updateAdminListUI()
         RoleTableItem* roleItem = new RoleTableItem(this, adminList[i], seqNum++);
         ui->layout->addWidget(roleItem);
     }
+    //行靠顶排列：剩余空间收进底部弹簧，避免行少时被布局居中撑出大空隙
+    ui->layout->addStretch(1);
 }
 
 void RoleTable::resetPaginator(int pageCount)
@@ -130,7 +137,14 @@ void RoleTable::resetPaginator(int pageCount)
     }
 
     paginator = new Paginator(pageCount, ui->PaginatorArea);
-    paginator->move(0, 15);
+    //布局垂直居中摆放，杜绝手动坐标越界裁切
+    if(!ui->PaginatorArea->layout())
+    {
+        auto* paginatorLayout = new QHBoxLayout(ui->PaginatorArea);
+        paginatorLayout->setContentsMargins(0,0,0,0);
+        paginatorLayout->setAlignment(Qt::AlignVCenter);
+    }
+    ui->PaginatorArea->layout()->addWidget(paginator);
     paginator->show();
 
     connect(paginator,&Paginator::pageSwitched,this,[=](int pageNum){

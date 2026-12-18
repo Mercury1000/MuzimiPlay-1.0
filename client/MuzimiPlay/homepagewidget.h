@@ -26,6 +26,12 @@ public:
     ~HomePageWidget();
     //主窗口切回首页时也会调用刷新，需公开
     void onRefreshBtnClicked();
+    //退出搜索态：清空搜索框并回到首页全部视频
+    void exitSearch();
+
+signals:
+    //进入/离开搜索结果列表时发出，供主窗口决定左上角返回按钮的显隐
+    void searchStateChanged(bool inSearch);
 
 private:
     void initKindsAndTags();
@@ -36,6 +42,8 @@ private:
     void resetTags(const QList<QString>& tags);
     void clearLayoutVideos();
     void requestVideoList();
+    //统一改列表来源并同步搜索态（搜索态决定左上角返回按钮显隐）
+    void setVideoListStyle(VideoListStyle style);
 
 private slots:
     void onHomeBtnClicked();

@@ -103,28 +103,28 @@
 }
 
 #min:hover, #quit:hover{
-	background-color: #E0E0E0;
+	background-color: #E5EADF;
 }
 
 #min:pressed, #quit:pressed{
-	background-color: #D0D0D0;
+	background-color: #D3D8CE;
 }</string>
         </property>
         <layout class="QHBoxLayout" name="horizontalLayout">
          <property name="spacing">
-          <number>36</number>
+          <number>32</number>
          </property>
          <property name="leftMargin">
-          <number>9</number>
+          <number>8</number>
          </property>
          <property name="topMargin">
-          <number>9</number>
+          <number>8</number>
          </property>
          <property name="rightMargin">
-          <number>36</number>
+          <number>32</number>
          </property>
          <property name="bottomMargin">
-          <number>9</number>
+          <number>8</number>
          </property>
          <item>
           <spacer name="horizontalSpacer">
@@ -238,7 +238,7 @@
            <property name="styleSheet">
             <string notr="true">*{
 	font-family : 微软雅黑;
-	font-size : 22px;
+	font-size : 20px;
 }</string>
            </property>
            <widget class="QLabel" name="logoIcon">
@@ -288,10 +288,14 @@
             </property>
             <property name="styleSheet">
              <string notr="true">#passwordBtn{
-	font-size : 22px;
+	font-size : 20px;
 	color : #222222;
 	border : none;
 	border-bottom: 2px solid #CFE3C9;
+}
+
+#passwordBtn:hover{
+	color : #4A7549;
 }</string>
             </property>
             <property name="text">
@@ -309,7 +313,7 @@
             </property>
             <property name="styleSheet">
              <string notr="true">#emailBtn{
-	font-size : 22px;
+	font-size : 20px;
 	color : #4A7549;
 	font-weight:bold;
 	border : none;
@@ -331,22 +335,24 @@
             </property>
             <property name="styleSheet">
              <string notr="true">QLabel{
-	font-size : 18px;
+	font-size : 16px;
 	font-weight : bold;
 	color : #222222;
 }
 
 QFrame{
-	background: #F5F4F5;
+	background: #F7F7F7;
 	border-radius: 36px;
 }
 
 QLineEdit{
-	font-size : 18px;
+	font-size : 16px;
 	border : none;
-	background-color : #F5F4F5;
-	color : #999999;
- }</string>
+	background-color : #F7F7F7;
+	color : #222222;
+	placeholder-text-color : #999999;
+}
+</string>
             </property>
             <widget class="QFrame" name="accountBox">
              <property name="geometry">
@@ -449,6 +455,14 @@ QLineEdit{
 	color : #222222;
 	border-radius: 36px;
 	border: 1px solid #DDDDDD;
+}
+
+#registerNow:hover{
+	background-color : #E5EADF;
+}
+
+#registerNow:pressed{
+	background-color : #D3D8CE;
 }</string>
              </property>
              <property name="text">
@@ -469,6 +483,19 @@ QLineEdit{
 	color : #FFFFFF;
 	background-color : #4A7549;
 	border-radius : 36px;
+}
+
+#loginNow:hover{
+	background-color : #538452;
+}
+
+#loginNow:pressed{
+	background-color : #3F643F;
+}
+
+#loginNow:disabled{
+	background-color : #E5EADF;
+	color : #C8C8C8;
 }</string>
              </property>
              <property name="text">
@@ -487,19 +514,21 @@ QLineEdit{
             </property>
             <property name="styleSheet">
              <string notr="true">QFrame{
-	font-size : 18px;
-	background: #F5F4F5;
+	font-size : 16px;
+	background: #F7F7F7;
 	border-radius: 36px;
 }
 
 QLineEdit{
 	border : none;
-	font-size : 18px;
-	background-color: #F5F4F5;
-	color : #999999;
+	font-size : 16px;
+	background-color: #F7F7F7;
+	color : #222222;
+	placeholder-text-color : #999999;
 }
 
 QLabel{
+	font-size : 16px;
 	font-weight : bold;
 	color : #222222;
  }</string>
@@ -556,9 +585,11 @@ QLabel{
               </property>
               <property name="styleSheet">
                <string notr="true">#authcodeBtn{
-	color : #999999;
-	font-size:18px;
+	color : #C8C8C8;
+	background-color : #E5EADF;
+	font-size:14px;
 	border:none;
+	border-radius:14px;
 }</string>
               </property>
               <property name="text">
@@ -619,10 +650,23 @@ QLabel{
              </property>
              <property name="styleSheet">
               <string notr="true">#loginOrRegister{
-	font-size : 22px;
+	font-size : 20px;
 	color : #FFFFFF;
 	background: #4A7549;
 	border-radius: 36px;
+}
+
+#loginOrRegister:hover{
+	background : #538452;
+}
+
+#loginOrRegister:pressed{
+	background : #3F643F;
+}
+
+#loginOrRegister:disabled{
+	background : #E5EADF;
+	color : #C8C8C8;
 }</string>
              </property>
              <property name="text">

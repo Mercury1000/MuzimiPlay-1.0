@@ -49,21 +49,21 @@
       <property name="rightMargin">
        <number>16</number>
       </property>
-      <property name="bottomMargin">
-       <number>15</number>
-      </property>
+       <property name="bottomMargin">
+        <number>16</number>
+       </property>
       <item>
        <widget class="QWidget" name="container" native="true">
         <property name="styleSheet">
          <string notr="true">#container {
     background-color: #f7fbf1;
-    border-radius: 10px;
+    border-radius: 12px;
 }</string>
         </property>
-        <layout class="QVBoxLayout" name="verticalLayout">
-         <property name="spacing">
-          <number>15</number>
-         </property>
+         <layout class="QVBoxLayout" name="verticalLayout">
+          <property name="spacing">
+           <number>16</number>
+          </property>
          <property name="leftMargin">
           <number>24</number>
          </property>

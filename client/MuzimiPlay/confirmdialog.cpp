@@ -18,7 +18,7 @@ ConfirmDialog::ConfirmDialog(QWidget *parent)
     QWidget* bg = new QWidget(this);
     bg->setObjectName("bg");
     bg->setFixedSize(this->size());
-    bg->setStyleSheet("#bg{background-color:rgba(0,0,0,0.3);}");
+    bg->setStyleSheet("#bg{background-color:rgba(25,44,25,0.3);}");
 
     //窗口区域
     QFrame* frame = new QFrame(this);
@@ -27,7 +27,7 @@ ConfirmDialog::ConfirmDialog(QWidget *parent)
     frame->setFixedSize(358,169);
     //窗口文本
     textLabel = new QLabel(frame);
-    textLabel->setStyleSheet("color:#000000");
+    textLabel->setStyleSheet("color:#222222;font-size:16px;");
     textLabel->move(115, 40);
 
     // 确定和取消按钮
@@ -49,19 +49,18 @@ ConfirmDialog::ConfirmDialog(QWidget *parent)
     });
 
     frame->setStyleSheet("#container{background-color:#FFFFFF;"
-                         "border-radius:10px;}"
-                         "#container *{font-size:16px;"
+                         "border-radius:16px;}"
+                         "#container *{font-size:14px;"
                          "font-family:微软雅黑;}"
-                         "#confirmBtn{background-color:#d5e8cf;color:#FFFFFF;"
-                         "border:none;border-radius:8px;}"
-                         "#confirmBtn:hover{background-color:#4C9C14;}"
-                         "#confirmBtn:pressed{background-color:#468E12;}"
-                         "#cancelBtn{background-color:#FFFFFF;color:#4a7549;"
-                         "border:1px solid #BCF0B4;border-radius:8px;}"
-                         "#cancelBtn:hover{background-color:#BCF0B4;"
-                         "border:1px solid #B0E3A9;}"
-                         "#cancelBtn:pressed{background-color:#B0E3A9;"
-                         "border:1px solid #ACCAA9;}");
+                         "#confirmBtn{background-color:#4A7549;color:#FFFFFF;"
+                         "border:none;border-radius:19px;}"
+                         "#confirmBtn:hover{background-color:#538452;}"
+                         "#confirmBtn:pressed{background-color:#3F643F;}"
+                         "#confirmBtn:disabled{background-color:#E5EADF;color:#C8C8C8;}"
+                         "#cancelBtn{background-color:transparent;color:#424940;"
+                         "border:none;border-radius:19px;}"
+                         "#cancelBtn:hover{background-color:#E5EADF;}"
+                         "#cancelBtn:pressed{background-color:#D3D8CE;}");
 }
 
 bool ConfirmDialog::IsConfirm() const

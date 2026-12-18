@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>theme.qss</file>
         <file>images/startupPage/MuzimiPlay.png</file>
         <file>images/homePage/logo.ico</file>
         <file>images/homePage/charactor_logo.png</file>
@@ -43,6 +44,8 @@
         <file>images/PlayPage/volumn.png</file>
         <file>images/PlayPage/maximize.png</file>
         <file>images/PlayPage/recover.png</file>
+        <file>images/PlayPage/rotateLeft.png</file>
+        <file>images/PlayPage/rotateRight.png</file>
         <file>images/myself/change.png</file>
         <file>images/myself/defaultAvatar.png</file>
         <file>images/myself/edit.png</file>

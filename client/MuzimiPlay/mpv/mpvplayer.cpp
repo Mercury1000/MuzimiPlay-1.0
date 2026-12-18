@@ -151,6 +151,17 @@ void MpvPlayer::setCurrentTimePos(double seconds)
     mpv_set_property_async(mpv,0,"time-pos",MPV_FORMAT_DOUBLE,&seconds);
 }
 
+void MpvPlayer::setVideoRotate(int degrees)
+{
+    if(!mpv)
+        return;
+    //video-rotate 只接受 0/90/180/270，调用方已保证取模，这里再兜一次底
+    int64_t rotate = ((degrees % 360) + 360) % 360;
+    if(rotate != 0 && rotate != 90 && rotate != 180 && rotate != 270)
+        rotate = 0;
+    mpv_set_property_async(mpv,0,"video-rotate",MPV_FORMAT_INT64,&rotate);
+}
+
 QString MpvPlayer::getVideoFirstFrame(const QString &videoPath)
 {
     QString ffmpegPath = QCoreApplication::applicationDirPath() + "/ffmpeg/ffmpeg.exe";

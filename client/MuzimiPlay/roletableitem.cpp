@@ -47,25 +47,31 @@ RoleTableItem::~RoleTableItem()
 
 void RoleTableItem::initStyleSheet()
 {
-    styleSheet.insert("启用","border:none;"
-                              "background-color:#EBF3FF;"
-                              "border-radius:10px;"
-                              "border:1px solid #EBEDF0;"
-                              "font-size:12px;"
-                              "color:#3686FF;");
+    styleSheet.insert("启用","#statusButton{border:none;"
+                              "background-color:#BCF0B4;"
+                              "border-radius:17px;"
+                              "padding:2px 10px;"
+                              "font-size:14px;"
+                              "color:#3B6939;}"
+                              "#statusButton:hover{background-color:#B0E3A9;}"
+                              "#statusButton:pressed{background-color:#ACCAA9;}"
+                              "#statusButton:disabled{background-color:#E5EADF;color:#C8C8C8;}");
 
-    styleSheet.insert("禁用","border:none;"
-                              "background-color:#FFF0F0;"
-                              "border-radius:10px;"
-                              "border:1px solid #EBEDF0;"
-                              "font-size:12px;"
-                              "color:#FD6A6A;");
+    styleSheet.insert("禁用","#statusButton{border:none;"
+                              "background-color:#FDECEA;"
+                              "border-radius:17px;"
+                              "padding:2px 10px;"
+                              "font-size:14px;"
+                              "color:#D9534F;}"
+                              "#statusButton:hover{border:1px solid #D9534F;}"
+                              "#statusButton:pressed{background-color:#D9534F;color:#FFFFFF;}"
+                              "#statusButton:disabled{background-color:#E5EADF;color:#C8C8C8;}");
 
     styleSheet.insert("--","border:none;"
-                            "background-color:#FFFFFF;"
-                            "border-radius:10px;"
+                            "background-color:transparent;"
+                            "border-radius:9px;"
                             "font-size:14px;"
-                            "color:#222222;");
+                            "color:#C8C8C8;");
 }
 
 void RoleTableItem::updateUI(int seqNum)

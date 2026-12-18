@@ -14,6 +14,8 @@
 #include "model/data.h"
 #include "login.h"
 
+class QVariantAnimation;
+
 namespace Ui {
 class PlayerPage;
 }
@@ -56,6 +58,10 @@ private slots:
     void onPopupHideCheck();
     void onLikeBtnClicked();
     void onQuitBtnClicked();
+    void onRotateLeftBtnClicked();
+    void onRotateRightBtnClicked();
+    //把当前播放进度和旋转角度写回 DataCenter（只写内存，关闭播放页时落盘）
+    void savePlayRecord();
     void onPlaySpeedChanged(double speed);
     void onSetVolume(int v);
     void onPlayPositonChanged(double pos);
@@ -70,6 +76,8 @@ private slots:
     void onSendBulletScreenBtnClicked(const QString& text);
     void onGetIsLikeVideoDone(const QString& videoId,bool isLike);
     void onAvatarBtnClicked();
+    //沉浸模式：无鼠标活动超时，收起上下黑边
+    void onChromeHideTimeout();
 
 private:
     void connectSignalAndSlots();
@@ -98,6 +106,14 @@ private:
     void updateVideoInfoUI();
     //更新视频播放数
     void updatePlayNum();
+    //沉浸模式：展开上下黑边并恢复鼠标，播放中重新计时
+    void showChrome();
+    //沉浸模式：收起上下黑边，画面铺满，隐藏画面区鼠标
+    void hideChrome();
+    //鼠标活动：黑边藏着就展开，已展开就重置隐藏倒计时
+    void noteChromeActivity();
+    //按进度 t(0~1) 设置上下黑边高度：60/186 与 .ui 固定高度一致
+    void setChromeProgress(double t);
 
 private:
     Ui::PlayerPage *ui;
@@ -146,6 +162,19 @@ private:
     QString whichPage;
 
     Login* login = nullptr;
+
+    //沉浸模式（上下黑边自动隐藏）
+    QTimer* chromeTimer = nullptr;        //无活动 2.5s 后收起黑边
+    QVariantAnimation* chromeAnim = nullptr; //黑边高度 220ms 过渡
+    double chromeProgress = 1.0;          //1=完全展开 0=完全收起
+    bool chromeHidden = false;
+
+    //当前旋转角度：只在 0/90/180/270 之间循环
+    int rotateDeg = 0;
+    //缓存恢复：起播后要跳到的上次位置（秒），0 表示从头播
+    double pendingRestorePos = 0;
+    //缓存恢复：等首帧就绪后只恢复一次
+    bool restorePending = false;
 };
 
 #endif // PLAYERPAGE_H

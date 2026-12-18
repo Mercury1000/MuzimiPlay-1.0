@@ -498,11 +498,23 @@ void NetClient::setAvatar(const QString &fileId)
 
 void NetClient::getUserVideoList(const QString &userId, int pageIndex, model::VideoStatus videoStatus, const QString&whichPage)
 {
+    //兜底：没有会话、或要查的是自己的视频列表但当前未登录（临时用户）时不发请求。
+    //服务端会话未登录会直接返回错误，界面已静默处理，这里从源头避免无效请求
+    if(dataCenter->getLoginSessionId().isEmpty()
+       || (userId.isEmpty() && !dataCenter->isLoggedIn()))
+    {
+        LOG() << "未登录，跳过获取用户视频列表请求";
+        return;
+    }
+
     //构造请求体
     QJsonObject reqBody;
     reqBody["sessionId"] = dataCenter->getLoginSessionId();
     reqBody["pageIndex"] = pageIndex;
-    reqBody["userId"] = userId;
+    //不传userId表示获取自己的视频列表：服务端用has_userid()判断，传空串会被当成"已指定用户"，
+    //最终按空用户去查库，返回成功但没有任何视频
+    if(!userId.isEmpty())
+        reqBody["userId"] = userId;
     reqBody["pageCount"] = model::VideoList::PAGE_COUNT;
     reqBody["videoStatus"] = static_cast<int>(videoStatus);
 
