@@ -146,44 +146,70 @@ void CheckTableItem::initStyleSheet()
                                 "background-color:#FBF3E0;"
                                 "font-size:12px;"
                                 "color:#C08A2D;"
-                                "border-radius:10px;}");
+                                "padding:2px 10px;"
+                                "border-radius:17px;}");
 
     styleSheet.insert("通过", "#operationBtn{border:none;"
                               "font-size:14px;"
-                              "color:#4A7549;}");
+                              "padding:0px;"
+                              "background-color:#BCF0B4;"
+                              "border-radius:9px;"
+                              "color:#3B6939;}"
+                              "#operationBtn:hover{background-color:#B0E3A9;}"
+                              "#operationBtn:pressed{background-color:#ACCAA9;}");
 
     styleSheet.insert("驳回", "#operationBtn2{border:none;"
                               "font-size:14px;"
-                              "color:#D9534F;}");
+                              "padding:0px;"
+                              "background-color:#FDECEA;"
+                              "border-radius:9px;"
+                              "color:#D9534F;}"
+                              "#operationBtn2:hover{border:1px solid #D9534F;}"
+                              "#operationBtn2:pressed{background-color:#D9534F;color:#FFFFFF;}");
 
     styleSheet.insert("已审核", "#statusBtn{border:none;"
-                                "background-color:#CFE3C9;"
+                                "background-color:#BCF0B4;"
                                 "font-size:12px;"
-                                "color:#3b4b38;"
-                                "border-radius:10px;}");
+                                "color:#3B6939;"
+                                "padding:2px 10px;"
+                                "border-radius:17px;}");
 
     styleSheet.insert("下架", "#operationBtn{border:none;"
                               "font-size:14px;"
-                              "color:#D9534F;}");
+                              "padding:0px;"
+                              "background-color:transparent;"
+                              "border-radius:9px;"
+                              "color:#424940;}"
+                              "#operationBtn:hover{background-color:#E5EADF;}"
+                              "#operationBtn:pressed{background-color:#D3D8CE;}");
 
     styleSheet.insert("已下架", "#statusBtn{border:none;"
-                                "background-color:#F0F0F0;"
+                                "background-color:#F1F5EC;"
                                 "font-size:12px;"
-                                "color:#999999;"
-                                "border-radius:10px;}");
+                                "color:#666666;"
+                                "padding:2px 10px;"
+                                "border-radius:17px;}");
 
     styleSheet.insert("上架", "#operationBtn{border:none;"
                               "font-size:14px;"
-                              "color:#4A7549;}");
+                              "padding:0px;"
+                              "background-color:#BCF0B4;"
+                              "border-radius:9px;"
+                              "color:#3B6939;}"
+                              "#operationBtn:hover{background-color:#B0E3A9;}"
+                              "#operationBtn:pressed{background-color:#ACCAA9;}");
 
     styleSheet.insert("已驳回", "#statusBtn{border:none;"
                                 "background-color:#FDECEA;"
                                 "font-size:12px;"
                                 "color:#D9534F;"
-                                "border-radius:10px;}");
+                                "padding:2px 10px;"
+                                "border-radius:17px;}");
 
     styleSheet.insert("--", "#operationBtn{border:none;"
                             "font-size:14px;"
+                            "padding:0px;"
+                            "background-color:transparent;"
                             "color:#999999;}");
 }
 

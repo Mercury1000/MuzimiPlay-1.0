@@ -47,7 +47,7 @@
       <string notr="true">#roleTableItemBg {
 	background-color: #FFFFFF;
 	border: none;
-	border-top: 1px solid #DDDDDD;
+	border-top: 1px solid #F1F5EC;
 	color: #222222;
 }
 
@@ -141,12 +141,26 @@
       </property>
       <property name="styleSheet">
        <string notr="true">#statusButton {
-	color: #3b4b38;
-	background-color: #CFE3C9;
+	color: #3B6939;
+	background-color: #BCF0B4;
 	border: none;
-	border-radius: 10px;
-	font-size: 12px;
+	border-radius: 17px;
+	padding: 2px 10px;
+	font-size: 14px;
 	line-height: 16px;
+}
+
+#statusButton:hover {
+	background-color: #B0E3A9;
+}
+
+#statusButton:pressed {
+	background-color: #ACCAA9;
+}
+
+#statusButton:disabled {
+	background-color: #E5EADF;
+	color: #C8C8C8;
 }</string>
       </property>
       <property name="text">
@@ -182,7 +196,23 @@
        <string notr="true">#editBtn {
 	background-color: transparent;
 	border: none;
-	color: #4A7549;
+	border-radius: 9px;
+	padding: 0px;
+	font-size: 14px;
+	color: #424940;
+}
+
+#editBtn:hover {
+	background-color: #E5EADF;
+}
+
+#editBtn:pressed {
+	background-color: #D3D8CE;
+}
+
+#editBtn:disabled {
+	background-color: transparent;
+	color: #C8C8C8;
 }</string>
       </property>
       <property name="text">
@@ -200,9 +230,21 @@
       </property>
       <property name="styleSheet">
        <string notr="true">#delBtn {
-	background-color: transparent;
+	background-color: #FDECEA;
 	border: none;
-	color: red;
+	border-radius: 9px;
+	padding: 0px;
+	font-size: 14px;
+	color: #D9534F;
+}
+
+#delBtn:hover {
+	border: 1px solid #D9534F;
+}
+
+#delBtn:pressed {
+	background-color: #D9534F;
+	color: #FFFFFF;
 }</string>
       </property>
       <property name="text">

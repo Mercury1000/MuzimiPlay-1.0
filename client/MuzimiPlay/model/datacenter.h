@@ -5,8 +5,19 @@
 #include "data.h"
 #include "../netclient/netclient.h"
 #define DATAFILE_NAME "/MuzimiPlay.json"
+//播放记录最多保留的条数，超出按最近更新时间淘汰最旧的
+#define MAX_PLAY_RECORDS 500
 
 namespace model {
+
+//单个视频的播放记录：下次打开同一视频时恢复进度和画面方向
+struct PlayRecord
+{
+    double pos = 0;        //上次播放到的位置（秒）
+    int rotateDeg = 0;     //画面旋转角度：0/90/180/270
+    qint64 updateTime = 0; //最近更新时间（秒级时间戳），用于淘汰旧记录
+};
+
 class DataCenter : public QObject
 {
     Q_OBJECT
@@ -34,6 +45,12 @@ public:
     void markPasswordSet();
     //当前用户是否已设置过密码
     bool isPasswordSet() const;
+    //当前是否已登录：有会话且不是临时用户（登出后服务端会把会话置为未登录，客户端降级为临时用户）
+    bool isLoggedIn() const;
+    //读取指定视频的播放记录；没有记录返回 false
+    bool getPlayRecord(const QString& videoId, PlayRecord& record) const;
+    //更新指定视频的播放记录（只写内存，saveDataFile 时才落盘）
+    void setPlayRecord(const QString& videoId, double pos, int rotateDeg);
 
     UserInfo* getMyselfInfo();
     UserInfo* getOtherUserInfo();
@@ -60,6 +77,8 @@ private:
     QString loginSessionId ="";
     //已设置过密码的用户ID，用于重启后仍能显示已设置密码
     QString passwordSetUserId;
+    //各视频的播放记录（进度 + 旋转角度），key 为 videoId
+    QMap<QString, PlayRecord> playRecords;
     VideoList* videoListPtr = nullptr;
     QMap<int64_t,QList<BarrageInfo>> barrages;
     //保存当前用户信息和其他用户的信息

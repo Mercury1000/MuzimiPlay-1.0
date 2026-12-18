@@ -9,6 +9,31 @@
 #include "ripplepushbutton.h"
 #include "model/datacenter.h"
 
+namespace {
+//B站客户端式频道页签：无底色文字 + 选中下划线指示
+const char* KIND_NORMAL =
+    "QPushButton{background:transparent;border:none;border-bottom:3px solid transparent;"
+    "color:#666666;font-size:16px;padding:0 4px 5px 4px;}"
+    "QPushButton:hover{color:#222222;}"
+    "QPushButton:pressed{color:#222222;}";
+const char* KIND_ACTIVE =
+    "QPushButton{background:transparent;border:none;border-bottom:3px solid #4A7549;"
+    "color:#4A7549;font-size:16px;font-weight:bold;padding:0 4px 5px 4px;}"
+    "QPushButton:hover{color:#4A7549;}"
+    "QPushButton:pressed{color:#3F643F;border-bottom-color:#3F643F;}";
+//子分区标签：与分类页签同款（文字+下划线指示），仅字号/行高更小
+const char* TAG_NORMAL =
+    "QPushButton{background:transparent;border:none;border-bottom:3px solid transparent;"
+    "color:#666666;font-size:14px;padding:0 4px 6px 4px;}"
+    "QPushButton:hover{color:#222222;}"
+    "QPushButton:pressed{color:#222222;}";
+const char* TAG_ACTIVE =
+    "QPushButton{background:transparent;border:none;border-bottom:3px solid #4A7549;"
+    "color:#4A7549;font-size:14px;font-weight:bold;padding:0 4px 6px 4px;}"
+    "QPushButton:hover{color:#4A7549;}"
+    "QPushButton:pressed{color:#3F643F;border-bottom-color:#3F643F;}";
+}
+
 HomePageWidget::HomePageWidget(QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::HomePageWidget)
@@ -31,16 +56,21 @@ void HomePageWidget::initKindsAndTags()
     auto KindAndTagPtr = dataCenter->getKindAndTagPtr();
     // 分类栏最前面放首页按钮，默认选中，首页不显示标签
     homeBtn = buildSelectBtn(ui->classifys, "#424940", "首页");
-    homeBtn->setStyleSheet("background-color:#bcf0b4;"
-                           "color:#3b6939;");
+    homeBtn->setFixedHeight(28);
+    homeBtn->setStyleSheet(KIND_ACTIVE);
     ui->classifyHLayout->addWidget(homeBtn);
     connect(homeBtn, &QPushButton::clicked, this, &HomePageWidget::onHomeBtnClicked);
+    //首页无标签：隐藏子页签但保留行位，卡片流位置与有标签时一致（不顶格）
+    ui->labels->hide();
+    ui->selectSearchBox->setFixedHeight(40);
 
     // 创建分类
     QList<QString> kinds = KindAndTagPtr->getAllKinds();
     // 创建分类按钮
     for (auto &kind : kinds){
         QPushButton *kindBtn = buildSelectBtn(ui->classifys, "#424940", kind);
+        kindBtn->setFixedHeight(28);
+        kindBtn->setStyleSheet(KIND_NORMAL);
         ui->classifyHLayout->addWidget(kindBtn);
         // 给分类按钮绑定槽函数：按钮点击后修改按钮上颜色
         connect(kindBtn, &QPushButton::clicked, this, [=]()
@@ -56,7 +86,7 @@ void HomePageWidget::initRefreshAndTopBtns()
     btnBox->setFixedSize(60,130);
     btnBox->move(1278,618);
     btnBox->setStyleSheet("QPushButton{"
-                          "border-radius:20px;"
+                          "border-radius:30px;"
                           "background-color:#bcf0b4;}"
                           "QPushButton:hover{"
                           "background-color:#b0e3a9;}"
@@ -90,9 +120,12 @@ void HomePageWidget::initRefreshAndTopBtns()
 void HomePageWidget::initVideos()
 {
     ui->videoGLayout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    //B站栅格节奏：横向 24、纵向 28，卡片流呼吸感
+    ui->videoGLayout->setHorizontalSpacing(24);
+    ui->videoGLayout->setVerticalSpacing(28);
     ui->videoScroll->verticalScrollBar()->setValue(0);
     //初始情况下，应该从服务器获取所有视频列表中第一页的视频，默认获取20条
-    videoListStyle = VideoListStyle::AllStyle;
+    setVideoListStyle(VideoListStyle::AllStyle);
     requestVideoList();
 }
 
@@ -143,17 +176,21 @@ void HomePageWidget::requestVideoList()
 QPushButton* HomePageWidget::buildSelectBtn(QWidget *parent, const QString &color, const QString &text)
 {
     QPushButton* btn = new QPushButton(text, parent);
-    btn->setMinimumHeight(26);
-    btn->setFixedWidth(text.size()*16+18+18);
+    //不锁宽度：按文字自然撑开，避免固定宽度裁字（显示不全的根因之一）
     btn->setStyleSheet("color:" + color);
     return btn;
 }
 
 void HomePageWidget::resetTags(const QList<QString> &tags)
 {
+    //有子分区标签时恢复子页签行（分类已上移顶栏，这里只留标签）
+    ui->labels->show();
+    ui->selectSearchBox->setFixedHeight(40);
     // 创建标签按钮
     for (auto &tag : tags){
         QPushButton *tagBtn = buildSelectBtn(ui->labels, "#424940", tag);
+        tagBtn->setFixedHeight(32);
+        tagBtn->setStyleSheet(TAG_NORMAL);
         ui->labelHLayout->addWidget(tagBtn);
         // 给分类按钮绑定槽函数：按钮点击后修改按钮上颜色
         connect(tagBtn, &QPushButton::clicked, this, [=]()
@@ -180,6 +217,25 @@ void HomePageWidget::clearLayoutVideos()
     ui->videoScroll->verticalScrollBar()->setValue(0);
 }
 
+void HomePageWidget::setVideoListStyle(VideoListStyle style)
+{
+    videoListStyle = style;
+    emit searchStateChanged(style == VideoListStyle::SearchStyle);
+}
+
+void HomePageWidget::exitSearch()
+{
+    //已经在首页列表就不用重复刷新
+    if(videoListStyle == VideoListStyle::AllStyle)
+        return;
+
+    //清掉搜索框内容，避免下次搜索带着旧关键词
+    ui->search->clear();
+    //搜索框失焦，交回分类页签的展开动效
+    ui->search->clearFocus();
+    onHomeBtnClicked();
+}
+
 void HomePageWidget::onHomeBtnClicked()
 {
     if(loading)
@@ -193,10 +249,9 @@ void HomePageWidget::onHomeBtnClicked()
     for(auto& kindBtn:kindBtns)
     {
         if(kindBtn == homeBtn)
-            kindBtn->setStyleSheet("background-color:#bcf0b4;"
-                                   "color:#3b6939;");
+            kindBtn->setStyleSheet(KIND_ACTIVE);
         else
-            kindBtn->setStyleSheet("color: #424940");
+            kindBtn->setStyleSheet(KIND_NORMAL);
     }
     //首页不显示标签
     auto tagBtns = ui->labels->findChildren<QPushButton*>();
@@ -205,9 +260,11 @@ void HomePageWidget::onHomeBtnClicked()
         ui->labelHLayout->removeWidget(tagBtn);
         delete tagBtn;
     }
+    ui->labels->hide();
+    ui->selectSearchBox->setFixedHeight(40);
 
     clearLayoutVideos();
-    videoListStyle = VideoListStyle::AllStyle;
+    setVideoListStyle(VideoListStyle::AllStyle);
     requestVideoList();
 }
 
@@ -224,15 +281,14 @@ void HomePageWidget::onKindBtnClicked(QPushButton *clickedKindBtn)
     curKind = Kind;
     curTag.clear();
     //设置当前选中分类按钮高亮
-    clickedKindBtn->setStyleSheet("background-color:#bcf0b4;"
-                           "color:#3b6939;");
+    clickedKindBtn->setStyleSheet(KIND_ACTIVE);
     //清除其他分类按钮高亮
     //获取classifys中类型为QPushButton *的孩子
     auto kindBtns = ui->classifys->findChildren<QPushButton *>();
     for(auto& kindBtn:kindBtns)
     {
         if(kindBtn!=clickedKindBtn)
-        kindBtn->setStyleSheet("color: #424940");
+        kindBtn->setStyleSheet(KIND_NORMAL);
     }
     //先清除标签布局器中之前分类所对应的所有标签
     auto tagBtns = ui->labels->findChildren<QPushButton*>();
@@ -249,7 +305,7 @@ void HomePageWidget::onKindBtnClicked(QPushButton *clickedKindBtn)
     //界面上可能已有其他条件下的视频，先进行清空
     clearLayoutVideos();
     //从服务器获取该分类的所有视频，此时与标签无关
-    videoListStyle = VideoListStyle::KindStyle;
+    setVideoListStyle(VideoListStyle::KindStyle);
     requestVideoList();
 }
 
@@ -263,14 +319,13 @@ void HomePageWidget::onTagBtnClicked(QPushButton *clickedTagBtn)
         return;
     curTag = Tag;
     //设置当前选中标签按钮高亮
-    clickedTagBtn->setStyleSheet("background-color:#bcf0b4;"
-                          "color:#3b6939;");
+    clickedTagBtn->setStyleSheet(TAG_ACTIVE);
     //清除其他标签按钮高亮
     auto tagBtns = ui->labels->findChildren<QPushButton *>();
     for(auto& tagBtn:tagBtns)
     {
         if(tagBtn!=clickedTagBtn)
-            tagBtn->setStyleSheet("color: #424940");
+            tagBtn->setStyleSheet(TAG_NORMAL);
     }
     //清除已有视频列表
     clearLayoutVideos();
@@ -283,7 +338,7 @@ void HomePageWidget::onTagBtnClicked(QPushButton *clickedTagBtn)
     {
         curKind = kinds[0];
     }
-    videoListStyle = VideoListStyle::TagStyle;
+    setVideoListStyle(VideoListStyle::TagStyle);
     requestVideoList();
 }
 
@@ -311,7 +366,7 @@ void HomePageWidget::updateVideoList()
     LOG() << "服务器获取的视频个数为：" << videoList.size();
     for(int i = ui->videoGLayout->count();i<videoList.size();i++)
     {
-        VideoBox* videoBox = new VideoBox(videoList[i]);
+        VideoBox* videoBox = new VideoBox(videoList[i], nullptr, true);
         ui->videoGLayout->addWidget(videoBox,i/4,i%4);
     }
     LOG() << "添加到layout的视频个数为：" << ui->videoGLayout->count();
@@ -329,11 +384,11 @@ void HomePageWidget::onSearchVideos(const QString &searchText)
     curKind.clear();
     curTag.clear();
     for(auto& kindBtn : ui->classifys->findChildren<QPushButton*>())
-        kindBtn->setStyleSheet("color:#424940");
+        kindBtn->setStyleSheet(KIND_NORMAL);
     for(auto& tagBtn : ui->labels->findChildren<QPushButton*>())
-        tagBtn->setStyleSheet("color:#424940");
+        tagBtn->setStyleSheet(TAG_NORMAL);
     //从服务器获取搜索视频
-    videoListStyle = VideoListStyle::SearchStyle;
+    setVideoListStyle(VideoListStyle::SearchStyle);
     requestVideoList();
 }
 

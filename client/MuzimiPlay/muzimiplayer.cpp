@@ -5,9 +5,15 @@
 #include <QPixmap>
 #include <QPainter>
 #include <QCloseEvent>
+#include <QVariantAnimation>
+#include <QGraphicsOpacityEffect>
+#include <QSpacerItem>
 #include "playerpage.h"
+#include "homepagewidget.h"
+#include "searchlineedit.h"
 #include "model/datacenter.h"
 #include "util.h"
+#include "uimotion.h"
 
 MuzimiPlayer::MuzimiPlayer(QWidget *parent)
     : QWidget(parent)
@@ -49,7 +55,7 @@ void MuzimiPlayer::showOfflineHint()
     {
         offlineHint = new QLabel("网络不通，请检查网络连接后重试", ui->stackedWidget);
         offlineHint->setAlignment(Qt::AlignCenter);
-        offlineHint->setStyleSheet("background-color:rgba(247,251,241,0.92);color:#666666;font-size:20px;");
+        offlineHint->setStyleSheet("background-color:rgba(247,251,241,235);color:#666666;font-size:20px;");
     }
     offlineHint->setGeometry(ui->stackedWidget->rect());
     offlineHint->raise();
@@ -69,9 +75,82 @@ void MuzimiPlayer::initUI()
     initShadowPatch();
 
     //设置页面切换按钮
-    ui->homePageBtn->setTextColor("#3b4b38");
+    ui->homePageBtn->setTextColor("#3B6939");
     ui->myPageBtn->setTextColor("#999999");
     ui->sysPageBtn->setTextColor("#999999");
+    //导航胶囊样式由 pageSwitchButton 自身 :checked/:hover 管理（胶囊只包图标）
+
+    //顶栏整合（B站客户端布局）：分类页签+搜索框上移到 logo 栏，标签行留在内容区首排
+    if(auto* home = qobject_cast<HomePageWidget*>(ui->stackedWidget->widget(HomePage)))
+    {
+        QWidget* kinds = home->findChild<QWidget*>("classifys");
+        QWidget* search = home->findChild<QWidget*>("search");
+        QWidget* searchBox = home->findChild<QWidget*>("searchBox");
+        if(kinds)
+        {
+            //顶 margin 6：28px 页签行落在 y28..56，与 logo 文字(title y28 h28)精确同线
+            QWidget* kindWrap = new QWidget(this);
+            auto* kl = new QHBoxLayout(kindWrap);
+            kl->setContentsMargins(0,6,0,0);
+            kl->addWidget(kinds);
+            ui->horizontalLayout_3->insertWidget(1, kindWrap, 0, Qt::AlignVCenter);
+        }
+        if(search)
+        {
+            //搜索框包一层容器留右间距，插在弹簧后、窗口按钮前
+            QWidget* wrap = new QWidget(this);
+            auto* wl = new QHBoxLayout(wrap);
+            wl->setContentsMargins(0,0,12,0);
+            wl->addWidget(search);
+            ui->horizontalLayout_4->insertWidget(1, wrap, 0, Qt::AlignVCenter);
+        }
+        if(searchBox)
+            searchBox->hide();
+
+        //搜索聚焦动效接线：分类渐隐收拢 + 搜索居中放大
+        kindTabs = kinds;
+        searchEdit = search;
+        if(kindTabs && searchEdit)
+        {
+            kindsFade = new QGraphicsOpacityEffect(kindTabs);
+            kindTabs->setGraphicsEffect(kindsFade);
+            kindsAnim = new QVariantAnimation(this);
+            kindsAnim->setDuration(160);
+            kindsAnim->setEasingCurve(QEasingCurve::OutCubic);
+            connect(kindsAnim,&QVariantAnimation::valueChanged,this,[this](const QVariant& v){
+                kindsT = v.toDouble();
+                kindTabs->setMaximumWidth(kindsT >= 1.0 ? 16777215 : qRound(kindsBaseWidth*kindsT));
+                kindsFade->setOpacity(kindsT);
+                syncSearchCenter();
+            });
+            searchAnim = new QVariantAnimation(this);
+            searchAnim->setDuration(180);
+            searchAnim->setEasingCurve(QEasingCurve::OutCubic);
+            connect(searchAnim,&QVariantAnimation::valueChanged,this,[this](const QVariant& v){
+                searchT = v.toDouble();
+                //只增宽不改高：圆角恒为高/2，放大过程边框始终完整胶囊
+                searchEdit->setFixedSize(qRound(320+200*searchT), 36);
+                syncSearchCenter();
+            });
+            //缩回完成后撤居中弹簧、渐隐回分类；过程中尺寸与位置同帧联动
+            connect(searchAnim,&QVariantAnimation::finished,this,[this]{
+                if(searchExpanded)
+                    return;
+                if(centerSpacer)
+                {
+                    ui->horizontalLayout_4->removeItem(centerSpacer);
+                    delete centerSpacer;
+                    centerSpacer = nullptr;
+                    ui->horizontalLayout_4->invalidate();
+                }
+                kindsAnim->stop();
+                kindsAnim->setStartValue(kindsT);
+                kindsAnim->setEndValue(1.0);
+                kindsAnim->start();
+            });
+            searchEdit->installEventFilter(this);
+        }
+    }
 
     ui->homePageBtn->setIconAndTitle(":/images/homePage/homepage_checked.png","首页",HomePage);
     ui->myPageBtn->setIconAndTitle(":/images/homePage/mypage.png","我的",MyselfPage);
@@ -90,9 +169,9 @@ void MuzimiPlayer::initUI()
     if(myselfInfo->isBUser()) ui->sysPageBtn->show();
     else ui->sysPageBtn->hide();
 
-    //返回按钮只在播放页头像跳转的导航态出现，默认隐藏
+    //返回按钮只在播放页头像跳转的导航态、或首页搜索结果列表出现，默认隐藏
     ui->backBtn->raise();
-    ui->backBtn->hide();
+    updateBackBtnVisible();
 }
 
 void MuzimiPlayer::connectSignalAndSlot()
@@ -101,7 +180,9 @@ void MuzimiPlayer::connectSignalAndSlot()
     connect(ui->quitBtn,&QPushButton::clicked,this,&QWidget::close);
 
     //导航态点击返回：播放页恢复模态并置顶
-    connect(ui->backBtn,&QPushButton::clicked,this,&MuzimiPlayer::backToPlayer);
+    connect(ui->backBtn,&QPushButton::clicked,this,&MuzimiPlayer::onBackBtnClicked);
+    //首页进入/离开搜索结果列表：决定返回按钮是否出现
+    connect(ui->homePage,&HomePageWidget::searchStateChanged,this,&MuzimiPlayer::onSearchStateChanged);
 
     connect(ui->homePageBtn,&pageSwitchButton::switchPage,this,&MuzimiPlayer::onSwitchPage);
     connect(ui->myPageBtn,&pageSwitchButton::switchPage,this,&MuzimiPlayer::onSwitchPage);
@@ -115,6 +196,67 @@ void MuzimiPlayer::connectSignalAndSlot()
     connect(ui->uploadVideo,&UploadVideoPage::switchMySelfPage,this,&MuzimiPlayer::onSwitchPage);
 }
 
+bool MuzimiPlayer::eventFilter(QObject *watched, QEvent *event)
+{
+    if(watched == searchEdit)
+    {
+        if(event->type() == QEvent::FocusIn)
+            expandSearch();
+        else if(event->type() == QEvent::FocusOut)
+            collapseSearch();
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void MuzimiPlayer::expandSearch()
+{
+    if(searchExpanded || !kindTabs || !searchEdit)
+        return;
+    searchExpanded = true;
+    kindsBaseWidth = kindTabs->isVisible() ? kindTabs->width() : 0;
+    expandFree0 = ui->horizontalLayout_4->itemAt(0)->geometry().width();
+    //居中弹簧：宽度由 syncSearchCenter 随动画进度实时驱动
+    if(!centerSpacer)
+    {
+        centerSpacer = new QSpacerItem(0,0,QSizePolicy::Fixed,QSizePolicy::Minimum);
+        ui->horizontalLayout_4->insertSpacerItem(2, centerSpacer);
+    }
+    //分类渐隐 + 宽度收拢
+    kindsAnim->stop();
+    kindsAnim->setStartValue(kindsT);
+    kindsAnim->setEndValue(0.0);
+    kindsAnim->start();
+    //搜索轻快放大
+    searchAnim->stop();
+    searchAnim->setStartValue(searchT);
+    searchAnim->setEndValue(1.0);
+    searchAnim->start();
+}
+
+void MuzimiPlayer::collapseSearch()
+{
+    if(!searchExpanded)
+        return;
+    searchExpanded = false;
+    //尺寸与位置同帧回退：弹簧宽度随进度收零，不再"先还原形状再跳回原位"
+    searchAnim->stop();
+    searchAnim->setStartValue(searchT);
+    searchAnim->setEndValue(0.0);
+    searchAnim->start();
+}
+
+void MuzimiPlayer::syncSearchCenter()
+{
+    if(!centerSpacer)
+        return;
+    //可用自由空间 = 初始自由 + 分类让出的(仅首页可见时) + 搜索增宽占掉的
+    const double kindsRelease = kindTabs->isVisible() ? kindsBaseWidth*(1.0-kindsT) : 0.0;
+    const double free = expandFree0 + kindsRelease - 200.0*searchT;
+    const double c = qMax(0.0, free*0.5*searchT);
+    centerSpacer->changeSize(qRound(c),0,QSizePolicy::Fixed,QSizePolicy::Minimum);
+    ui->horizontalLayout_4->invalidate();
+}
+
 void MuzimiPlayer::resetSwitchButtonInfo(int pageId)
 {
     QList<pageSwitchButton*> pageBtns = findChildren<pageSwitchButton*>();
@@ -123,8 +265,11 @@ void MuzimiPlayer::resetSwitchButtonInfo(int pageId)
         //上传页是"我的"的子页，导航高亮留在我的
         const int navPageId = (pageId == UploadPage) ? MyselfPage : pageId;
         pageBtn->setChecked(pageBtn->PageId() == navPageId);
-        pageBtn->setTextColor(pageBtn->PageId() == navPageId ? "#3b4b38" : "#999999");
+        pageBtn->setTextColor(pageBtn->PageId() == navPageId ? "#3B6939" : "#999999");
     }
+    //顶栏分类页签只在首页显示
+    if(kindTabs)
+        kindTabs->setVisible(pageId == HomePage);
 
     if(pageId == HomePage)
     {
@@ -171,6 +316,9 @@ void MuzimiPlayer::_onSwitchPage(int pageId)
 {
     ui->stackedWidget->setCurrentIndex(pageId);
     resetSwitchButtonInfo(pageId);
+    //页面切走了，搜索态返回按钮要跟着收起/恢复
+    updateBackBtnVisible();
+    UiMotion::fadeIn(ui->stackedWidget->currentWidget());
 }
 
 void MuzimiPlayer::switchToUserInfoPage(const QString &userId)
@@ -197,7 +345,8 @@ void MuzimiPlayer::enterUserInfoFromPlayer(PlayerPage* player, const QString &us
     ui->myPage->loadOtherUserInfo(userId);
 
     //主窗口置顶
-    ui->backBtn->show();
+    playerNavActive = true;
+    updateBackBtnVisible();
     show();
     raise();
     activateWindow();
@@ -207,16 +356,46 @@ void MuzimiPlayer::onPlayerDestroyed()
 {
     //QPointer 在对象析构时已自动置空，这里再显式兜底并收掉返回按钮
     activePlayerPage = nullptr;
-    ui->backBtn->hide();
+    playerNavActive = false;
+    updateBackBtnVisible();
 }
 
 void MuzimiPlayer::backToPlayer()
 {
+    if(activePlayerPage == nullptr)
+        return;
     activePlayerPage->setApplicationModal();
     activePlayerPage->raise();
     activePlayerPage->activateWindow();
-    ui->backBtn->hide();
+    playerNavActive = false;
     _onSwitchPage(HomePage);
+    updateBackBtnVisible();
+}
+
+void MuzimiPlayer::updateBackBtnVisible()
+{
+    //播放页导航态优先；否则只有停在首页搜索结果列表时才显示
+    const bool visible = playerNavActive
+                         || (homeInSearch && ui->stackedWidget->currentIndex() == HomePage);
+    ui->backBtn->setVisible(visible);
+}
+
+void MuzimiPlayer::onBackBtnClicked()
+{
+    if(playerNavActive)
+    {
+        backToPlayer();
+        return;
+    }
+    //搜索态：退出搜索回到首页全部视频
+    if(homeInSearch)
+        ui->homePage->exitSearch();
+}
+
+void MuzimiPlayer::onSearchStateChanged(bool inSearch)
+{
+    homeInSearch = inSearch;
+    updateBackBtnVisible();
 }
 
 void MuzimiPlayer::closeEvent(QCloseEvent *event)

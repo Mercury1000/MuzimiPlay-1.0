@@ -3,6 +3,7 @@
 #include <QEvent>
 #include <QCursor>
 #include <QIcon>
+#include <QVariantAnimation>
 #include "toast.h"
 #include "bulletscreenitem.h"
 #include <QShortcut>
@@ -35,12 +36,43 @@ PlayerPage::PlayerPage(const model::VideoInfo &videoInfo,QWidget *parent)
     setAttribute(Qt::WA_ShowModal);
     onSetVolume(volume->getVolume());
 
+    //恢复上次缓存的画面方向和播放进度
+    {
+        model::PlayRecord record;
+        if(model::DataCenter::getInstance()->getPlayRecord(videoInfo.videoId, record))
+        {
+            rotateDeg = record.rotateDeg;
+            //离片尾太近就当已经播完，下次从头播
+            if(record.pos > 1.0 && durationSec > 0 && record.pos < durationSec - 3.0)
+            {
+                pendingRestorePos = record.pos;
+                restorePending = true;
+            }
+        }
+        if(rotateDeg != 0)
+            mpvPlayer->setVideoRotate(rotateDeg);
+    }
+
     //鼠标移入音量/倍速按钮时弹出对应弹窗
     ui->volumeBtn->installEventFilter(this);
     ui->speedBtn->installEventFilter(this);
     //延时关闭弹窗：鼠标离开按钮和弹窗后再隐藏，移动到弹窗途中不会闪退
     popupHideTimer = new QTimer(this);
     popupHideTimer->setInterval(250);
+    //沉浸模式：播放中无鼠标活动 2.5s 后收起上下黑边，画面铺满窗口
+    chromeTimer = new QTimer(this);
+    chromeTimer->setSingleShot(true);
+    chromeTimer->setInterval(2500);
+    chromeAnim = new QVariantAnimation(this);
+    chromeAnim->setDuration(220);
+    chromeAnim->setEasingCurve(QEasingCurve::OutCubic);
+    connect(chromeAnim,&QVariantAnimation::valueChanged,this,[this](const QVariant& v){
+        setChromeProgress(v.toDouble());
+    });
+    //画面区也要感知无按键鼠标移动，否则藏在黑边外的活动检测不到
+    setMouseTracking(true);
+    ui->screen->setMouseTracking(true);
+    ui->screen->installEventFilter(this);
     //平滑播放时钟：进度条和弹幕都按它刷新，不再各自等 mpv 的整秒回调
     playClock = new QTimer(this);
     playClock->setTimerType(Qt::PreciseTimer);
@@ -88,6 +120,7 @@ PlayerPage::~PlayerPage()
 
 void PlayerPage::mousePressEvent(QMouseEvent *event)
 {
+    noteChromeActivity();
     QPoint point = event->position().toPoint();
     if(ui->playHead->geometry().contains(point))
     {
@@ -102,6 +135,21 @@ void PlayerPage::mousePressEvent(QMouseEvent *event)
 
 bool PlayerPage::eventFilter(QObject *watched, QEvent *event)
 {
+    //画面区的鼠标移动/点击也算活动：藏着就展开黑边，展开着就重置倒计时
+    if(watched == ui->screen &&
+        (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress))
+    {
+        noteChromeActivity();
+    }
+    //双击画面切换全屏（B站播放器惯例），再双击还原
+    if(watched == ui->screen && event->type() == QEvent::MouseButtonDblClick)
+    {
+        if(isFullScreen())
+            showNormal();
+        else
+            showFullScreen();
+        return true;
+    }
     //鼠标移入按钮即弹出窗口，并开始检测鼠标是否还在按钮/弹窗范围内
     if(event->type() == QEvent::Enter)
     {
@@ -139,6 +187,10 @@ void PlayerPage::startPlaying()
     clearBulletScreenItems();
 
     isUpdatePlayNum = false;
+
+    //起播/重载期间黑边保持可见，首帧就绪后再开始隐藏倒计时
+    showChrome();
+    chromeTimer->stop();
 
     //构造m3u8文件的url，然后交给m3u8播放
     auto dataCenter = model::DataCenter::getInstance();
@@ -268,7 +320,37 @@ void PlayerPage::onQuitBtnClicked()
         //通知videoBox进行更新
         emit updateVideoBoxLikeNum(likeCount);
     }
+    //关页前把进度和旋转角度记下来
+    savePlayRecord();
     close();
+}
+
+void PlayerPage::savePlayRecord()
+{
+    if(videoInfo.videoId.isEmpty())
+        return;
+    //缓存位置还没恢复完就关页（例如刚开就关）：不能把 0 写回去覆盖旧记录
+    if(restorePending)
+        return;
+    //播完的视频下次从头播，不留进度
+    double pos = ended ? 0 : currentPlayPos();
+    model::DataCenter::getInstance()->setPlayRecord(videoInfo.videoId, pos, rotateDeg);
+}
+
+void PlayerPage::onRotateLeftBtnClicked()
+{
+    //向左（逆时针）转 90°，角度保持在 0/90/180/270
+    rotateDeg = (rotateDeg + 270) % 360;
+    mpvPlayer->setVideoRotate(rotateDeg);
+    savePlayRecord();
+}
+
+void PlayerPage::onRotateRightBtnClicked()
+{
+    //向右（顺时针）转 90°
+    rotateDeg = (rotateDeg + 90) % 360;
+    mpvPlayer->setVideoRotate(rotateDeg);
+    savePlayRecord();
 }
 
 void PlayerPage::onPlaySpeedChanged(double speed)
@@ -328,6 +410,10 @@ void PlayerPage::onPlayEnded()
     updateLoadingSpinner();
     //画面保留最后一帧，屏上残留的弹幕要收掉
     clearBulletScreenItems();
+    //播完即清掉缓存进度（ended 状态下 savePlayRecord 记 0），下次从头播
+    savePlayRecord();
+    //播完回到常驻界面
+    showChrome();
 }
 
 double PlayerPage::currentPlayPos() const
@@ -394,11 +480,18 @@ void PlayerPage::onSetPlayProgress(double playRatio)
     seeking = isPlaying;
     updateLoadingSpinner();
     mpvPlayer->setCurrentTimePos(seconds);
+    //拖动结束，播放中恢复隐藏倒计时
+    if(isPlaying)
+        chromeTimer->start();
+    //拖到的新位置也要记下来
+    savePlayRecord();
 }
 
 void PlayerPage::onSliderPressed()
 {
     scrubbing = true;
+    //拖动进度条期间黑边常驻
+    showChrome();
 }
 
 void PlayerPage::onSliderMoved(double playRatio)
@@ -416,11 +509,33 @@ void PlayerPage::onSeekFinished()
     if(!seeking && !loading)
         return;
 
+    //起播首帧就绪：把上次缓存的位置接上（只恢复一次，重播不再恢复）
+    if(restorePending)
+    {
+        restorePending = false;
+        double pos = pendingRestorePos;
+        pendingRestorePos = 0;
+        playPos = pos;
+        sinceTick.restart();
+        lastPublishedPos = -1;
+        playtime = qRound64(pos);
+        //不补历史弹幕，只投落点这一秒
+        lastSpawnTime = pos - 1.0;
+        ui->videoDuration->setText(secondToTime(playtime)+"/"+secondToTime(qRound64(durationSec)));
+        if(durationSec > 0)
+            ui->videoSlider->setPlayStep(pos/durationSec);
+        clearBulletScreenItems();
+        mpvPlayer->setCurrentTimePos(pos);
+    }
+
     seeking = false;
     loading = false;
     //以第一帧就绪为新锚点
     sinceTick.restart();
     updateLoadingSpinner();
+    //首帧就绪，恢复隐藏倒计时
+    if(isPlaying && !scrubbing)
+        chromeTimer->start();
 }
 
 void PlayerPage::onLoadFailed()
@@ -428,12 +543,17 @@ void PlayerPage::onLoadFailed()
     //文件打不开：结束"等待首帧"，不能让转圈一直转
     loading = false;
     seeking = false;
+    //加载失败就不再恢复缓存位置，否则下次起播会跳到一个没验证过的点
+    restorePending = false;
+    pendingRestorePos = 0;
     isPlaying = false;
     //置成播完态，再点播放会走 startPlaying 重新加载，相当于重试
     ended = true;
     ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
     updateLoadingSpinner();
     Toast::showMessage("视频加载失败");
+    //加载失败回到常驻界面
+    showChrome();
 }
 
 void PlayerPage::onBulletScreenBtnToggled(bool opened)
@@ -559,10 +679,15 @@ void PlayerPage::connectSignalAndSlots()
     auto dataCenter = model::DataCenter::getInstance();
     //鼠标离开按钮和弹窗后延时收起
     connect(popupHideTimer,&QTimer::timeout,this,&PlayerPage::onPopupHideCheck);
+    //沉浸模式：无活动超时收起黑边
+    connect(chromeTimer,&QTimer::timeout,this,&PlayerPage::onChromeHideTimeout);
     //8ms 播放时钟：进度条和弹幕都靠它刷新
     connect(playClock,&QTimer::timeout,this,&PlayerPage::onPlayClockTick);
     //最小化
     connect(ui->minBtn,&QPushButton::clicked,this,&QWidget::showMinimized);
+    //画面向左/向右旋转 90°
+    connect(ui->rotateLeftBtn,&QPushButton::clicked,this,&PlayerPage::onRotateLeftBtnClicked);
+    connect(ui->rotateRightBtn,&QPushButton::clicked,this,&PlayerPage::onRotateRightBtnClicked);
     //最大化/还原
     connect(ui->maxBtn,&QPushButton::clicked,this,[this]{ if(isMaximized()){ showNormal();}else{ showMaximized();}});
     //关闭播放页并检测点赞状态是否改变
@@ -634,12 +759,19 @@ void PlayerPage::onPlayBtnClicked()
         isPlaying = false;
         ui->playBtn->setIcon(QIcon(":/images/PlayPage/play.png"));
         mpvPlayer->pause();
+        //暂停时顺手记一次进度，异常退出也能恢复到最近位置
+        savePlayRecord();
     }
     if(!isUpdatePlayNum)
     {
         updatePlayNum();
         isUpdatePlayNum = true;
     }
+    //播放中开始隐藏倒计时；暂停时黑边常驻
+    if(isPlaying)
+        chromeTimer->start();
+    else
+        showChrome();
 }
 
 void PlayerPage::onVolumeBtnClicked()
@@ -727,10 +859,16 @@ void PlayerPage::showEvent(QShowEvent *event)
     positionLoadingSpinner();
     if(isStartBs) bulletScreens->show();
     updateLoadingSpinner();
+    //窗口（重新）显示时，播放中恢复隐藏倒计时
+    if(isPlaying && !scrubbing)
+        chromeTimer->start();
 }
 
 void PlayerPage::closeEvent(QCloseEvent *event)
 {
+    //关页前落盘播放记录：进度 + 旋转角度
+    savePlayRecord();
+    model::DataCenter::getInstance()->saveDataFile();
     //关闭即销毁：播放页不回收，留着就是后台一个还在跑的 mpv 实例
     QWidget::closeEvent(event);
     deleteLater();
@@ -784,8 +922,7 @@ void PlayerPage::updateVideoInfoUI()
     {
         ui->videoDesc->setText(videoInfo.videoDesc);
     }
-    ui->videoDesc->setStyleSheet("#videoDesc{font-size:14px;}"
-                                 "QToolTip{background-color:#FFFFFF;color:#000000;}");
+    ui->videoDesc->setStyleSheet("#videoDesc{font-size:14px;color:#DDDDDD;}");
 }
 
 void PlayerPage::updatePlayNum()
@@ -828,7 +965,9 @@ void PlayerPage::showBulletScreen(double now)
         //弹幕统一按标称速度飞行，宽度只影响全程时长，这样排好的车距不会被追上
         double pxPerSec = (top->width()+30*18)/(double)(bulletScreenDuration/1000.0);
         const int need = 4*18;
-
+        auto dataCenter = model::DataCenter::getInstance();
+        auto myselfInfo = dataCenter->getMyselfInfo();
+        QString cur_user = myselfInfo->userId;
         //投放 (lastSpawnTime, now] 区间内的弹幕，弹幕表按整秒索引
         for(auto it = barrages.upperBound((int64_t)lastSpawnTime);
              it != barrages.end() && it.key() <= now; ++it)
@@ -851,6 +990,9 @@ void PlayerPage::showBulletScreen(double now)
                 double duration = (track->width() + bsItem->width())/pxPerSec;
                 bsItem->setBulletScreenAniMation(startTime,duration);
                 bsItem->updatePosition(now);
+
+                if(bsInfo.userId == cur_user)
+                    bsItem->showBorder();
             }
         }
     }
@@ -860,6 +1002,7 @@ void PlayerPage::showBulletScreen(double now)
 
 void PlayerPage::mouseMoveEvent(QMouseEvent *event)
 {
+    noteChromeActivity();
     QPoint point = event->position().toPoint();
     if(ui->playHead->geometry().contains(point))
     {
@@ -892,11 +1035,79 @@ void PlayerPage::changeEvent(QEvent *event)
         {
             if(spinnerDelay) spinnerDelay->stop();
             if(loadingSpinner) loadingSpinner->stop();
+            chromeTimer->stop();
         }
         else
         {
             updateLoadingSpinner();
+            if(isPlaying && !scrubbing)
+                chromeTimer->start();
         }
     }
     QWidget::changeEvent(event);
+}
+
+void PlayerPage::setChromeProgress(double t)
+{
+    chromeProgress = t;
+    //60/186 与 .ui 中 playHead/playControlBox 的固定高度一致
+    ui->playHead->setFixedHeight(qRound(60*t));
+    ui->playControlBox->setFixedHeight(qRound(186*t));
+}
+
+void PlayerPage::showChrome()
+{
+    chromeTimer->stop();
+    ui->screen->unsetCursor();
+    //已在展开途中就不重启动画，避免鼠标持续移动时动画反复回退
+    bool expanding = chromeAnim->state() == QAbstractAnimation::Running
+                     && chromeAnim->endValue().toDouble() > 0.5;
+    if((chromeHidden || chromeProgress < 1.0) && !expanding)
+    {
+        chromeHidden = false;
+        chromeAnim->stop();
+        chromeAnim->setStartValue(chromeProgress);
+        chromeAnim->setEndValue(1.0);
+        chromeAnim->start();
+    }
+    chromeHidden = false;
+    if(isPlaying && !scrubbing)
+        chromeTimer->start();
+}
+
+void PlayerPage::hideChrome()
+{
+    if(chromeHidden)
+        return;
+    chromeHidden = true;
+    chromeTimer->stop();
+    chromeAnim->stop();
+    chromeAnim->setStartValue(chromeProgress);
+    chromeAnim->setEndValue(0.0);
+    chromeAnim->start();
+    //沉浸观看时画面区不显示鼠标，任何活动即恢复
+    ui->screen->setCursor(Qt::BlankCursor);
+}
+
+void PlayerPage::noteChromeActivity()
+{
+    if(chromeHidden || chromeProgress < 1.0)
+        showChrome();
+    else if(isPlaying && !scrubbing && !seeking && !loading)
+        chromeTimer->start();
+}
+
+void PlayerPage::onChromeHideTimeout()
+{
+    if(!isVisible() || !isPlaying || scrubbing || seeking || loading || ended)
+        return;
+    //音量/倍速弹窗开着，或正在输入弹幕：不隐藏
+    if(volume->isVisible() || playSpeed->isVisible() || ui->bulletScreenText->hasFocus())
+    {
+        chromeTimer->start();
+        return;
+    }
+    //其余情况一律收起（B站/播放器惯例：静止即隐藏，动鼠标即回来），
+    //不再因鼠标停在黑边上而永不隐藏
+    hideChrome();
 }

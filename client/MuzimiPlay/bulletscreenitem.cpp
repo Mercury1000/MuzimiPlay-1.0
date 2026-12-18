@@ -10,7 +10,7 @@ BulletScreenItem::BulletScreenItem(QWidget *parent)
 
     textLabel = new QLabel(this);
     textLabel->setStyleSheet("font-family : 微软雅黑;"
-                        "font-size : 18px;"
+                        "font-size : 16px;"
                         "color : #FFFFFF;"
                         "border : none;");
     textLabel->adjustSize();

@@ -60,8 +60,8 @@ void Toast::initUI(const QString &text)
     //2.窗口添加背景
     QWidget* toastBg = new QWidget(this);
     toastBg->setFixedSize(800,60);
-    toastBg->setStyleSheet("background-color:rgba(102,102,102,0.4);"
-                           "border-radius: 4px;");
+    toastBg->setStyleSheet("background-color:rgba(25,44,25,0.85);"
+                           "border-radius: 12px;");
 
     //3.添加界面布局器
     QVBoxLayout* layout = new QVBoxLayout(toastBg);

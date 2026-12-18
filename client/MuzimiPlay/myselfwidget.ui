@@ -30,13 +30,14 @@
      </property>
      <property name="styleSheet">
       <string notr="true">#baseInfoArea{
-background-color:#f1f5ec;
-border-radius:20px;
+background-color:#FFFFFF;
+border:1px solid #DDDDDD;
+border-radius:12px;
 }</string>
      </property>
      <layout class="QHBoxLayout" name="horizontalLayout">
       <property name="spacing">
-       <number>15</number>
+       <number>16</number>
       </property>
       <property name="leftMargin">
        <number>24</number>
@@ -45,7 +46,7 @@ border-radius:20px;
        <number>0</number>
       </property>
       <property name="rightMargin">
-       <number>60</number>
+       <number>32</number>
       </property>
       <property name="bottomMargin">
        <number>0</number>
@@ -106,8 +107,8 @@ border-radius: 30px;
             <string notr="true">QPushButton{
 border:none;
 font-family : 微软雅黑;
-font-size: 18px;
-color: #4a7549;
+font-size: 16px;
+color: #4A7549;
 }</string>
            </property>
            <property name="text">
@@ -161,13 +162,13 @@ background-image :url(:/images/myself/xiugai.png);
         <property name="styleSheet">
          <string notr="true">#attentionLabel,#fansLabel,#likeLabel ,#playLabel  {
 font-family : 微软雅黑;
-font-size: 16px;
+font-size: 12px;
 color: #999999;
 }
 #attentionCountLabel,#fansCountLabel,#likeCountLabel,#playCountLabel {
 font-family : 微软雅黑;
-font-size: 18px;
-color: #4a7549;
+font-size: 20px;
+color: #192C19;
 }
 </string>
         </property>
@@ -176,19 +177,19 @@ color: #4a7549;
           <number>0</number>
          </property>
          <property name="topMargin">
-          <number>31</number>
+          <number>32</number>
          </property>
          <property name="rightMargin">
           <number>0</number>
          </property>
          <property name="bottomMargin">
-          <number>31</number>
+          <number>32</number>
          </property>
          <property name="horizontalSpacing">
-          <number>7</number>
+          <number>8</number>
          </property>
          <property name="verticalSpacing">
-          <number>14</number>
+          <number>12</number>
          </property>
          <item row="0" column="0">
           <widget class="QLabel" name="attentionLabel">
@@ -304,15 +305,18 @@ color: #4a7549;
          </property>
          <property name="styleSheet">
           <string notr="true">#attentionBtn{
-background-color:#d5e8cf;
+background-color:#4A7549;
 border:none;
-border-radius:15px;
+border-radius:19px;
 font-family : 微软雅黑;
-color : #3b4b38;
+color : #FFFFFF;
 font-size : 14px;
 }
 #attentionBtn:hover{
-background-color:#c9dcc3;
+background-color:#538452;
+}
+#attentionBtn:pressed{
+background-color:#3F643F;
 }</string>
          </property>
          <property name="text">
@@ -330,15 +334,18 @@ background-color:#c9dcc3;
          </property>
          <property name="styleSheet">
           <string notr="true">#quitBtn{
-background-color:#d5e8cf;
+background-color:#BCF0B4;
 border:none;
 border-radius:15px;
 font-family : 微软雅黑;
-color : #3b4b38;
+color : #3B6939;
 font-size : 14px;
 }
 #quitBtn:hover{
-background-color:#c9dcc3;
+background-color:#B0E3A9;
+}
+#quitBtn:pressed{
+background-color:#ACCAA9;
 }</string>
          </property>
          <property name="text">
@@ -385,9 +392,9 @@ background-color:#c9dcc3;
         <property name="styleSheet">
          <string notr="true">#myVideoLabel {
 font-family : 微软雅黑;
-font-size: 18px;
+font-size: 16px;
 line-height: 24px;
-color: #4a7549;
+color: #4A7549;
 }</string>
         </property>
         <property name="text">
@@ -480,39 +487,10 @@ background-color: rgba(74,117,73,0.14);
         <property name="styleSheet">
          <string notr="true">#scrollArea {
 border : none;
-background-color: #f7fbf1;
-}
-QScrollBar:vertical{
-border : none;
-background-color : #f7fbf1;
-width : 10px;
-}
-QScrollBar::handle:vertical{
-border : none;
-border-radius : 5px;
-background-color : #E8E8E8;
-min-height: 134px;
-}
-QScrollBar::handle:vertical:hover{
-background-color : #D8D8D8;
-}
-QScrollBar::handle:vertical:pressed{
-background-color : #C8C8C8;
-}
-QScrollBar::sub-line:vertical,QScrollBar::add-line:vertical
-{
-border:none;
-background:transparent;
-height: 0px;
-}
-QScrollBar::up-arrow:vertical,QScrollBar::down-arrow:vertical
-{
-border:none;
-width: 0px;
-height: 0px;
+background-color: #F7FBF1;
 }
 #scrollAreaWidgetContents {
-background-color: #f7fbf1;
+background-color: #F7FBF1;
 }
 </string>
         </property>
@@ -565,10 +543,10 @@ background-color: #f7fbf1;
              <item>
               <layout class="QGridLayout" name="layout">
                <property name="leftMargin">
-                <number>5</number>
+                <number>4</number>
                </property>
                <property name="spacing">
-                <number>20</number>
+                <number>16</number>
                </property>
               </layout>
              </item>

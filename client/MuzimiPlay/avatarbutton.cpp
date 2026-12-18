@@ -25,7 +25,8 @@ AvatarButton::AvatarButton(QWidget *parent)
     mask->setGeometry(0,0,60,60);
     mask->setStyleSheet("#mask{"
                         "color:#FFFFFF;"
-                        "background-color:rgba(0, 0, 0, 0.5);"
+                        "font-size:12px;"
+                        "background-color:rgba(25, 44, 25, 0.5);"
                         "border-radius: 30px;}");
     mask->setAlignment(Qt::AlignCenter);
     mask->setText("修改头像");

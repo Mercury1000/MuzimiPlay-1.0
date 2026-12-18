@@ -16,7 +16,8 @@ class VideoBox : public QWidget
     Q_OBJECT
 
 public:
-    explicit VideoBox(const model::VideoInfo& videoInfo,QWidget *parent = nullptr);
+    //flat=true：B站首页式无边框卡片流（封面直接落在页面上）；false：Kazumi 式软表面卡片
+    explicit VideoBox(const model::VideoInfo& videoInfo,QWidget *parent = nullptr,bool flat = false);
     ~VideoBox();
     void showMoreBtn();
     //用户改昵称后同步卡片上的昵称显示
@@ -51,6 +52,7 @@ private:
     bool coverRenderPending = false;
     QPixmap userAvatar;
     QByteArray userAvatarData;   //头像原图，播放页按自己的尺寸重新裁圆
+    bool flatMode = false;       //B站首页式平铺卡片
 };
 
 #endif // VIDEOBOX_H

@@ -4,6 +4,8 @@
 #include <QMessageBox>
 #include <QSharedMemory>
 #include <QStyleFactory>
+#include <QFont>
+#include <QFile>
 //#include "./test/TestHttp.h"
 
 int main(int argc, char *argv[])
@@ -13,6 +15,17 @@ int main(int argc, char *argv[])
 
     QApplication a(argc, argv);
     a.setStyle(QStyleFactory::create("Fusion"));
+
+    //UI美化：圆润中文字体栈（缺失时逐级安全回退，不改默认字号）
+    QFont appFont = a.font();
+    appFont.setFamilies({"MiSans", "HarmonyOS Sans SC", "HYWenHei",
+                         "Microsoft YaHei UI", "Microsoft YaHei"});
+    a.setFont(appFont);
+
+    //UI美化：全局主题QSS（滚动条/ToolTip/菜单/系统弹窗，局部样式仍以各控件为准）
+    QFile qssFile(":/theme.qss");
+    if(qssFile.open(QIODevice::ReadOnly | QIODevice::Text))
+        a.setStyleSheet(QString::fromUtf8(qssFile.readAll()));
 
     QSharedMemory sharedMemory("MuzimiPlay");
     if(sharedMemory.attach())

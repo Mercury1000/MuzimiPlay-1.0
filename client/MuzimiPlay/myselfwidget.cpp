@@ -190,6 +190,12 @@ void MyselfWidget::getUserVideoList(const QString &userId, int pageIndex)
         userVideoList->clearVideoList();
         clearVideoList();
     }
+    //未登录时没有"我的视频"：服务端会话未登录会直接报错，这里直接不发请求
+    if(userId.isEmpty() && !dataCenter->isLoggedIn())
+    {
+        isUserVideoListLoading = false;
+        return;
+    }
     isUserVideoListLoading = true;
     dataCenter->getUserVideoListAsync(userId,pageIndex,model::noStatus,"myPage");
 }
@@ -220,8 +226,10 @@ void MyselfWidget::getUserVideoListFailed(const QString &whichPage)
     if("myPage" != whichPage)
         return;
 
+    //静默失败：只复位加载状态，不弹提示。
+    //未登录、会话过期等场景下的失败属于预期，弹窗只会打扰用户
     isUserVideoListLoading = false;
-    Toast::showMessage("获取用户视频列表失败");
+    LOG() << "获取用户视频列表失败";
 }
 
 void MyselfWidget::onScrollBarValueChanged(int value)
@@ -232,6 +240,10 @@ void MyselfWidget::onScrollBarValueChanged(int value)
     if(value == ui->scrollArea->verticalScrollBar()->maximum())
     {
         auto dataCenter = model::DataCenter::getInstance();
+        //未登录时不再翻页请求
+        if(currentViewUserId.isEmpty() && !dataCenter->isLoggedIn())
+            return;
+
         auto userVideoList = dataCenter->getUserVideoListPtr();
         int64_t totalCount = userVideoList->getVideoTotalCount();
         if(totalCount > 0 && userVideoList->getVideoCount() >= totalCount)
@@ -313,6 +325,13 @@ void MyselfWidget::delAttentionFailed()
 
 void MyselfWidget::deleteVideo(const QString &videoId)
 {
+    //删除不可恢复，先让用户确认
+    ConfirmDialog confirm;
+    confirm.setText("确定删除该视频吗？");
+    confirm.exec();
+    if(!confirm.IsConfirm())
+        return;
+
     auto dataCenter = model::DataCenter::getInstance();
     dataCenter->removeVideoAsync(videoId);
 }
@@ -631,14 +650,16 @@ void AttentionButton::changeStatus(bool isAttentioned)
 
     //关注/已关注共用一套外观，只换文字
     this->setStyleSheet("#attentionBtn{"
-                        "background-color:#d5e8cf;"
+                        "background-color:#4A7549;"
                         "border:none;"
-                        "border-radius:15px;"
+                        "border-radius:19px;"
                         "font-family : 微软雅黑;"
-                        "color : #3b4b38;"
+                        "color : #FFFFFF;"
                         "font-size : 14px;}"
                         "#attentionBtn:hover{"
-                        "background-color:#c9dcc3;}");
+                        "background-color:#538452;}"
+                        "#attentionBtn:pressed{"
+                        "background-color:#3F643F;}");
     if (isAttentionedStatus) {
         this->setText("已关注");
         this->setIconSize(QSize(24, 24));

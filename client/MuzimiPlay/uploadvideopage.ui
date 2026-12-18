@@ -25,7 +25,7 @@ QLabel{
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <property name="spacing">
-    <number>7</number>
+    <number>8</number>
    </property>
    <property name="leftMargin">
     <number>0</number>
@@ -34,10 +34,10 @@ QLabel{
     <number>0</number>
    </property>
    <property name="rightMargin">
-    <number>3</number>
+    <number>4</number>
    </property>
    <property name="bottomMargin">
-    <number>10</number>
+    <number>8</number>
    </property>
    <item>
     <widget class="QScrollArea" name="scrollArea">
@@ -45,53 +45,20 @@ QLabel{
       <string notr="true">#scrollArea{
     border : none;
     background-color : #F7FBF1;
-}
-
-QScrollBar:vertical{ /*设置垂直滚动条*/
-    border : none;
-    background-color : #F7FBF1;
-    width : 10px;
-}
-
-QScrollBar::handle:vertical{ /*设置垂直滚动条手柄*/
-    border : none;
-    border-radius : 5px;
-    background-color : #E8E8E8;
-    min-height : 134px;
-}
-
-QScrollBar::handle:vertical:hover{
-    background-color : #D8D8D8;
-}
-
-QScrollBar::handle:vertical:pressed{
-    background-color : #C8C8C8;
-}
-
-QScrollBar::sub-line:vertical, QScrollBar::add-line:vertical {
-    border:none;
-    background:transparent;
-    height: 0px;
-}
-
-QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
-    border:none;
-    width: 0px;
-    height: 0px;
 }</string>
      </property>
      <property name="widgetResizable">
       <bool>true</bool>
      </property>
-     <widget class="QWidget" name="scrollAreaWidgetContents">
-      <property name="geometry">
-       <rect>
-        <x>0</x>
-        <y>0</y>
-        <width>1337</width>
-        <height>981</height>
-       </rect>
-      </property>
+       <widget class="QWidget" name="scrollAreaWidgetContents">
+        <property name="geometry">
+         <rect>
+          <x>0</x>
+          <y>0</y>
+          <width>1337</width>
+          <height>1010</height>
+         </rect>
+        </property>
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <property name="spacing">
         <number>0</number>
@@ -109,19 +76,19 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
         <number>0</number>
        </property>
        <item>
-        <widget class="QWidget" name="pageBg" native="true">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>981</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>1350</width>
-           <height>981</height>
-          </size>
-         </property>
+         <widget class="QWidget" name="pageBg" native="true">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>1010</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>1350</width>
+            <height>1010</height>
+           </size>
+          </property>
          <property name="styleSheet">
           <string notr="true">#pageBg{
     background-color:#F7FBF1;
@@ -129,16 +96,16 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_3">
           <property name="spacing">
-           <number>20</number>
+           <number>24</number>
           </property>
           <property name="leftMargin">
-           <number>20</number>
+           <number>24</number>
           </property>
           <property name="topMargin">
            <number>16</number>
           </property>
           <property name="rightMargin">
-           <number>20</number>
+           <number>24</number>
           </property>
           <property name="bottomMargin">
            <number>0</number>
@@ -160,6 +127,7 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
             <property name="styleSheet">
              <string notr="true">#uploadWidget{
     background-color : #ECEFE6;
+    border-radius : 12px;
 }</string>
             </property>
             <layout class="QHBoxLayout" name="horizontalLayout">
@@ -167,16 +135,16 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
               <number>12</number>
              </property>
              <property name="leftMargin">
-              <number>28</number>
+              <number>24</number>
              </property>
              <property name="topMargin">
-              <number>28</number>
+              <number>24</number>
              </property>
              <property name="rightMargin">
-              <number>11</number>
+              <number>12</number>
              </property>
              <property name="bottomMargin">
-              <number>28</number>
+              <number>24</number>
              </property>
              <item>
               <widget class="QLabel" name="folder">
@@ -240,7 +208,7 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
                   <property name="styleSheet">
                    <string notr="true">#fileName{
     font-weight : bold;
-    font-size : 18px;
+    font-size : 16px;
     color : #222222;
 }</string>
                   </property>
@@ -340,7 +308,7 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
             </property>
             <property name="styleSheet">
              <string notr="true">#myVideo{
-    font-size : 18px;
+    font-size : 16px;
     color : #4A7549;
 }</string>
             </property>
@@ -365,10 +333,10 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
             </property>
             <layout class="QHBoxLayout" name="horizontalLayout_2">
              <property name="spacing">
-              <number>20</number>
+              <number>16</number>
              </property>
              <property name="leftMargin">
-              <number>10</number>
+              <number>8</number>
              </property>
              <property name="topMargin">
               <number>0</number>
@@ -414,7 +382,7 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
                   <property name="styleSheet">
                    <string notr="true">#star{
     font-size : 16px;
-    color : red;
+    color : #D9534F;
 }</string>
                   </property>
                   <property name="text">
@@ -500,7 +468,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
               <widget class="QLabel" name="coverLabel">
                <property name="styleSheet">
                 <string notr="true">#coverLabel{
-    font-size : 16px;
+    font-size : 12px;
     color : #999999;
 }</string>
                </property>
@@ -541,19 +509,19 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
             </property>
             <layout class="QHBoxLayout" name="horizontalLayout_4">
              <property name="spacing">
-              <number>30</number>
+              <number>32</number>
              </property>
              <property name="leftMargin">
               <number>0</number>
              </property>
              <property name="topMargin">
-              <number>10</number>
+              <number>8</number>
              </property>
              <property name="rightMargin">
               <number>0</number>
              </property>
              <property name="bottomMargin">
-              <number>11</number>
+              <number>12</number>
              </property>
              <item>
               <widget class="QWidget" name="titleBox" native="true">
@@ -602,7 +570,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                   <property name="styleSheet">
                    <string notr="true">#titleStar{
     font-size : 16px;
-    color : red;
+    color : #D9534F;
 }</string>
                   </property>
                   <property name="text">
@@ -626,13 +594,13 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                 <string notr="true">#titleContentBox{
     background-color : #FFFFFF;
     border: 1px solid #DDDDDD;
-    border-radius : 2px;
+    border-radius : 6px;
 }</string>
                </property>
-               <layout class="QHBoxLayout" name="horizontalLayout_6">
-                <property name="spacing">
-                 <number>3</number>
-                </property>
+                <layout class="QHBoxLayout" name="horizontalLayout_6">
+                 <property name="spacing">
+                  <number>4</number>
+                 </property>
                 <property name="leftMargin">
                  <number>12</number>
                 </property>
@@ -649,7 +617,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                  <widget class="QLineEdit" name="videoTitle">
                   <property name="styleSheet">
                    <string notr="true">#videoTitle{
-    font-size : 16px;
+    font-size : 14px;
     color : #222222;
     border : none;
 }</string>
@@ -663,7 +631,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                  <widget class="QLabel" name="leftWord">
                   <property name="styleSheet">
                    <string notr="true">#leftWord{
-    font-size : 16px;
+    font-size : 12px;
     color : #999999;
 }</string>
                   </property>
@@ -694,7 +662,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
             </property>
             <layout class="QHBoxLayout" name="horizontalLayout_7">
              <property name="spacing">
-              <number>30</number>
+              <number>32</number>
              </property>
              <property name="leftMargin">
               <number>16</number>
@@ -742,9 +710,12 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                  <string notr="true">#plainTextEdit{
     background-color : #FFFFFF;
     border: 1px solid #DDDDDD;
-    border-radius : 4px;
+    border-radius : 6px;
     padding-left : 12px;
-    padding-top : 14px;
+    padding-top : 12px;
+}
+#plainTextEdit:focus{
+    border: 1px solid #4A7549;
 }</string>
                 </property>
                 <property name="placeholderText">
@@ -762,6 +733,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                 </property>
                 <property name="styleSheet">
                  <string notr="true">#briefLeftWord{
+    font-size : 12px;
     color : #999999;
 }</string>
                 </property>
@@ -790,7 +762,7 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
             </property>
             <layout class="QHBoxLayout" name="horizontalLayout_8">
              <property name="spacing">
-              <number>30</number>
+              <number>32</number>
              </property>
              <property name="leftMargin">
               <number>16</number>
@@ -828,9 +800,12 @@ border-image:url(:/images/uploadVideoPage/fengmian.png);
                <property name="styleSheet">
                 <string notr="true">#kinds{
     background-color : #FFFFFF;
-    border-radius : 4px;
+    border-radius : 6px;
     border : 1px solid #DDDDDD;
     padding-left : 12px;
+}
+#kinds:focus{
+    border : 1px solid #4A7549;
 }
 
 QComboBox::drop-down{
@@ -838,7 +813,7 @@ QComboBox::drop-down{
     height : 24px;
     border : none;
     subcontrol-position : right;
-    right : 14px;
+    right : 12px;
 }
 
 QComboBox::down-arrow{
@@ -849,23 +824,14 @@ QComboBox::down-arrow{
 #kinds QAbstractItemView{
     outline : 0px;
     background-color : #FFFFFF;
+    selection-background-color : #BCF0B4;
+    selection-color : #3B6939;
 }
 
 #kinds QAbstractItemView::item{
     color : #222222;
-    background-color : #FFFFFF;
     min-height : 30px;
     padding-left : 16px;
-}
-
-#kinds QAbstractItemView::item:hover{
-    background-color : #BCF0B4;
-    color : #3B6939;
-}
-
-#kinds QAbstractItemView::item:selected{
-    background-color : #4A7549;
-    color : #FFFFFF;
 }</string>
                </property>
                <property name="placeholderText">
@@ -894,18 +860,18 @@ QComboBox::down-arrow{
             <property name="minimumSize">
              <size>
               <width>0</width>
-              <height>69</height>
+              <height>73</height>
              </size>
             </property>
             <property name="maximumSize">
              <size>
               <width>16777215</width>
-              <height>69</height>
+              <height>73</height>
              </size>
             </property>
             <layout class="QHBoxLayout" name="horizontalLayout_9">
              <property name="spacing">
-              <number>30</number>
+              <number>32</number>
              </property>
              <property name="leftMargin">
               <number>16</number>
@@ -917,7 +883,7 @@ QComboBox::down-arrow{
               <number>0</number>
              </property>
              <property name="bottomMargin">
-              <number>20</number>
+              <number>24</number>
              </property>
              <item>
               <widget class="QLabel" name="tagLabel">
@@ -996,13 +962,13 @@ QComboBox::down-arrow{
               <number>0</number>
              </property>
              <property name="topMargin">
-              <number>10</number>
+              <number>8</number>
              </property>
              <property name="rightMargin">
               <number>0</number>
              </property>
              <property name="bottomMargin">
-              <number>34</number>
+              <number>32</number>
              </property>
              <item>
               <spacer name="horizontalSpacer_5">
@@ -1036,15 +1002,21 @@ QComboBox::down-arrow{
     background-color : #4A7549;
     color : #FFFFFF;
     border : none;
-    border-radius:4px;
+    border-radius:24px;
+    font-size : 14px;
 }
 
 #commitBtn:hover{
-    background-color : #3B6939;
+    background-color : #538452;
 }
 
 #commitBtn:pressed{
-    background-color : #192C19;
+    background-color : #3F643F;
+}
+
+#commitBtn:disabled{
+    background-color : #E5EADF;
+    color : #C8C8C8;
 }</string>
                </property>
                <property name="text">

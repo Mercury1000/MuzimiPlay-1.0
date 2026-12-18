@@ -1,5 +1,6 @@
 #include "datacenter.h"
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QStandardPaths>
@@ -65,6 +66,17 @@ namespace model
         jsonObj["loginSessionId"] = loginSessionId;
         //已设置过密码的用户ID
         jsonObj["passwordSetUserId"] = passwordSetUserId;
+        //各视频的播放记录：进度(秒) + 旋转角度
+        QJsonObject recordObj;
+        for(auto it = playRecords.begin(); it != playRecords.end(); ++it)
+        {
+            QJsonObject one;
+            one["pos"] = it.value().pos;
+            one["rotate"] = it.value().rotateDeg;
+            one["updateTime"] = it.value().updateTime;
+            recordObj[it.key()] = one;
+        }
+        jsonObj["playRecords"] = recordObj;
         // 用户类型信息：用户类型 和 用户身份
         //登录成功到资料拉取完成之间 myselfInfo 为空，此时退出不能直接解引用
         if(myselfInfo == nullptr)
@@ -123,6 +135,20 @@ namespace model
         QJsonObject jsonObj = jsonDoc.object();
         loginSessionId = jsonObj["loginSessionId"].toString();
         passwordSetUserId = jsonObj["passwordSetUserId"].toString();
+
+        //各视频的播放记录：进度 + 旋转角度
+        playRecords.clear();
+        QJsonObject recordObj = jsonObj["playRecords"].toObject();
+        for(auto it = recordObj.begin(); it != recordObj.end(); ++it)
+        {
+            QJsonObject one = it.value().toObject();
+            PlayRecord record;
+            record.pos = one["pos"].toDouble();
+            record.rotateDeg = one["rotate"].toInt();
+            record.updateTime = (qint64)one["updateTime"].toDouble();
+            playRecords.insert(it.key(), record);
+        }
+
         if(nullptr == myselfInfo)
             myselfInfo = new UserInfo();
 
@@ -342,6 +368,50 @@ DataCenter *DataCenter::getInstance()
     {
         return myselfInfo != nullptr && !passwordSetUserId.isEmpty()
                && passwordSetUserId == myselfInfo->userId;
+    }
+
+    bool DataCenter::isLoggedIn() const
+    {
+        //没有会话ID一定未登录
+        if(loginSessionId.isEmpty())
+            return false;
+        //myselfInfo 为空说明刚登录成功、资料还没拉回来，此时按已登录处理，不能拦请求
+        return myselfInfo == nullptr || !myselfInfo->isTempUser();
+    }
+
+    bool DataCenter::getPlayRecord(const QString &videoId, PlayRecord &record) const
+    {
+        auto it = playRecords.constFind(videoId);
+        if(it == playRecords.constEnd())
+            return false;
+        record = it.value();
+        return true;
+    }
+
+    void DataCenter::setPlayRecord(const QString &videoId, double pos, int rotateDeg)
+    {
+        if(videoId.isEmpty())
+            return;
+
+        PlayRecord record;
+        record.pos = pos < 0 ? 0 : pos;
+        //mpv 的 video-rotate 只支持 0/90/180/270，存之前先归一
+        int deg = ((rotateDeg % 360) + 360) % 360;
+        record.rotateDeg = (deg == 90 || deg == 180 || deg == 270) ? deg : 0;
+        record.updateTime = QDateTime::currentSecsSinceEpoch();
+        playRecords.insert(videoId, record);
+
+        //播放记录只留最近 MAX_PLAY_RECORDS 条，旧的按更新时间淘汰，避免数据文件无限膨胀
+        while(playRecords.size() > MAX_PLAY_RECORDS)
+        {
+            auto oldest = playRecords.begin();
+            for(auto it = playRecords.begin(); it != playRecords.end(); ++it)
+            {
+                if(it.value().updateTime < oldest.value().updateTime)
+                    oldest = it;
+            }
+            playRecords.erase(oldest);
+        }
     }
 
     UserInfo *DataCenter::getOtherUserInfo()

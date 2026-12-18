@@ -61,13 +61,13 @@ void Login::onPasswordBtnClicked()
     ui->emailWidget->hide();
     ui->passwordWidget->show();
 
-    ui->passwordBtn->setStyleSheet("font-size : 22px;"
+    ui->passwordBtn->setStyleSheet("font-size : 20px;"
                                    "color : #4A7549;"
                                    "border : none;"
                                    "font-weight:bold;"
                                    "border-bottom: 6px solid #4A7549;");
 
-    ui->emailBtn->setStyleSheet("font-size : 22px;"
+    ui->emailBtn->setStyleSheet("font-size : 20px;"
                                   "color : #222222;"
                                   "border : none;"
                                   "border-bottom: 2px solid #CFE3C9;");
@@ -78,13 +78,13 @@ void Login::onEmailBtnClicked()
     ui->emailWidget->show();
     ui->passwordWidget->hide();
 
-    ui->emailBtn->setStyleSheet("font-size : 22px;"
+    ui->emailBtn->setStyleSheet("font-size : 20px;"
                                   "color : #4A7549;"
                                   "border : none;"
                                   "font-weight:bold;"
                                   "border-bottom: 6px solid #4A7549;");
 
-    ui->passwordBtn->setStyleSheet("font-size : 22px;"
+    ui->passwordBtn->setStyleSheet("font-size : 20px;"
                                    "color : #222222;"
                                    "border : none;"
                                    "border-bottom: 2px solid #CFE3C9;");
@@ -95,17 +95,24 @@ void Login::onEmailNumTextChanged()
     if(ui->emailNum->hasAcceptableInput())
     {
         ui->authcodeBtn->setEnabled(true);
-        ui->authcodeBtn->setStyleSheet("color:#4A7549;"
-                                       "font-size:18px;"
+        ui->authcodeBtn->setStyleSheet("#authcodeBtn{color:#3B6939;"
+                                       "background-color:#BCF0B4;"
+                                       "font-size:14px;"
                                        "font-weight:bold;"
-                                       "border:none;");
+                                       "border:none;"
+                                       "border-radius:14px;}"
+                                       "#authcodeBtn:hover{background-color:#B0E3A9;}"
+                                       "#authcodeBtn:pressed{background-color:#ACCAA9;}"
+                                       "#authcodeBtn:disabled{background-color:#E5EADF;color:#C8C8C8;}");
     }
     else
     {
         ui->authcodeBtn->setEnabled(false);
-        ui->authcodeBtn->setStyleSheet("color:#999999;"
-                                       "font-size:18px;"
-                                       "border:none;");
+        ui->authcodeBtn->setStyleSheet("#authcodeBtn{color:#C8C8C8;"
+                                       "background-color:#E5EADF;"
+                                       "font-size:14px;"
+                                       "border:none;"
+                                       "border-radius:14px;}");
     }
 }
 
@@ -187,12 +194,17 @@ void Login::onRegisterBtnClicked()
     ui->registerNow->setStyleSheet("#registerNow{"
                                    "color : #FFFFFF;"
                                    "background-color : #4A7549;"
-                                   "border-radius : 36px;}");
+                                   "border-radius : 36px;}"
+                                   "#registerNow:hover{background-color : #538452;}"
+                                   "#registerNow:pressed{background-color : #3F643F;}"
+                                   "#registerNow:disabled{background-color : #E5EADF;color : #C8C8C8;}");
 
     ui->loginNow->setStyleSheet("#loginNow{"
                                 "color : #222222;"
                                 "border-radius : 36px;"
-                                "border: 1px solid #DDDDDD;}");
+                                "border: 1px solid #DDDDDD;}"
+                                "#loginNow:hover{background-color : #E5EADF;}"
+                                "#loginNow:pressed{background-color : #D3D8CE;}");
     onEmailBtnClicked();
 }
 
@@ -201,12 +213,17 @@ void Login::onLoginBtnClicked()
     ui->loginNow->setStyleSheet("#loginNow{"
                                    "color : #FFFFFF;"
                                    "background-color : #4A7549;"
-                                   "border-radius : 36px;}");
+                                   "border-radius : 36px;}"
+                                   "#loginNow:hover{background-color : #538452;}"
+                                   "#loginNow:pressed{background-color : #3F643F;}"
+                                   "#loginNow:disabled{background-color : #E5EADF;color : #C8C8C8;}");
 
     ui->registerNow->setStyleSheet("#registerNow{"
                                 "color : #222222;"
                                 "border-radius : 36px;"
-                                "border: 1px solid #DDDDDD;}");
+                                "border: 1px solid #DDDDDD;}"
+                                "#registerNow:hover{background-color : #E5EADF;}"
+                                "#registerNow:pressed{background-color : #D3D8CE;}");
 
     QString accountNum = ui->accountNum->text();
     QString password = ui->passwordNum->text();

@@ -6,11 +6,12 @@ Paginator::Paginator(int pageCount,QWidget *parent)
     : QWidget(parent)
 {
     this->pageCount = pageCount;
-    this->setMinimumSize(1270, 32);
+    //宽度随内容自适应，避免最小宽度过大在窄窗口横向溢出
+    this->setMinimumHeight(32);
 
     QHBoxLayout* layout = new QHBoxLayout(this);
     this->setLayout(layout);
-    layout->setContentsMargins(0,0,3,0);
+    layout->setContentsMargins(0,0,4,0);
     layout->setSpacing(8);
 
     prevPageBtn = new QPushButton(this);
@@ -59,9 +60,11 @@ Paginator::Paginator(int pageCount,QWidget *parent)
     pageEdit->setAlignment(Qt::AlignLeft);
     pageEdit->setStyleSheet("QLineEdit{"
                             "background-color: #FFFFFF; "
-                            "border: 1px solid #D9D9D9; "
-                            "border-radius: 2px; "
-                            "padding-left: 12px; }");
+                            "border: 1px solid #DDDDDD; "
+                            "border-radius: 6px; "
+                            "padding-left: 12px; }"
+                            "QLineEdit:focus{"
+                            "border: 1px solid #4A7549; }");
 
     //创建"跳转至"和"页"的QLabel
     QLabel* jumpToLabel = new QLabel("跳转至");
@@ -87,10 +90,14 @@ void Paginator::setBtnStyle(QPushButton *btn)
     btn->setIconSize(QSize(12, 12));
     btn->setFixedSize(QSize(32, 32));
     btn->setStyleSheet("QPushButton {"
-                       "color: #000000; "
-                       "background-color: #FFFFFF; "
-                       "border: 1px solid #D9D9D9; "
-                       "border-radius: 2px;}");
+                       "color: #424940; "
+                       "background-color: transparent; "
+                       "border: none; "
+                       "border-radius: 16px;}"
+                       "QPushButton:hover {"
+                       "background-color: #E5EADF;}"
+                       "QPushButton:pressed {"
+                       "background-color: #D3D8CE;}");
 }
 
 void Paginator::initSignalAndSlots()

@@ -95,11 +95,23 @@ static inline QIcon makeRoundIcon(const QByteArray& imageData,int radius)
     return QIcon(QPixmap::fromImage(image));
 }
 
-//封面按控件尺寸一次画好：等比铺满 + 圆角，四角透明才能和页面背景合成
+//封面按控件尺寸一次画好：等比铺满 + 居中裁回控件尺寸 + 圆角，四角透明才能和页面背景合成
 static inline QImage makeRoundedCoverImage(const QImage& source,const QSize& target,int radius)
 {
+    if(source.isNull() || target.isEmpty())
+        return QImage();
+
     QImage scaled = source.scaled(target,Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation);
-    QImage rounded(scaled.size(),QImage::Format_ARGB32_Premultiplied);
+    //KeepAspectRatioByExpanding 是"铺满"，铺满后至少有一边超出 target。
+    //不裁回 target 的话，超出那侧的圆角会落在控件之外，看起来就只剩一侧是圆角
+    if(scaled.size() != target)
+    {
+        const int x = (scaled.width() - target.width())/2;
+        const int y = (scaled.height() - target.height())/2;
+        scaled = scaled.copy(x,y,target.width(),target.height());
+    }
+
+    QImage rounded(target,QImage::Format_ARGB32_Premultiplied);
     rounded.fill(Qt::transparent);
     QPainter painter(&rounded);
     painter.setRenderHint(QPainter::Antialiasing);
