@@ -63,18 +63,6 @@
 background-color:#ecefe6;
 border-top-left-radius:12px;
 border-bottom-left-radius:12px;
-}
-
-#homePageBtn:hover,#myPageBtn:hover,#sysPageBtn:hover{
-background-image:url(:/images/homePage/navCapsuleHover.png);
-background-repeat:no-repeat;
-background-position:top center;
-}
-
-#homePageBtn:checked,#myPageBtn:checked,#sysPageBtn:checked{
-background-image:url(:/images/homePage/navCapsuleChecked.png);
-background-repeat:no-repeat;
-background-position:top center;
 }</string>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -97,34 +85,34 @@ background-position:top center;
           <widget class="QWidget" name="btnBox" native="true">
            <layout class="QVBoxLayout" name="verticalLayout_5">
             <property name="spacing">
-             <number>24</number>
+             <number>8</number>
             </property>
             <property name="leftMargin">
-             <number>13</number>
+             <number>12</number>
             </property>
             <property name="topMargin">
              <number>107</number>
             </property>
             <property name="rightMargin">
-             <number>13</number>
+             <number>12</number>
             </property>
             <property name="bottomMargin">
              <number>0</number>
             </property>
             <item>
              <widget class="pageSwitchButton" name="homePageBtn">
-              <property name="minimumSize">
-               <size>
-                <width>48</width>
-                <height>46</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>48</width>
-                <height>46</height>
-               </size>
-              </property>
+               <property name="minimumSize">
+                <size>
+                 <width>56</width>
+                 <height>36</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>56</width>
+                 <height>56</height>
+                </size>
+               </property>
               <property name="text">
                <string/>
               </property>
@@ -132,18 +120,18 @@ background-position:top center;
             </item>
             <item>
              <widget class="pageSwitchButton" name="myPageBtn">
-              <property name="minimumSize">
-               <size>
-                <width>48</width>
-                <height>46</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>48</width>
-                <height>46</height>
-               </size>
-              </property>
+               <property name="minimumSize">
+                <size>
+                 <width>56</width>
+                 <height>36</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>56</width>
+                 <height>56</height>
+                </size>
+               </property>
               <property name="text">
                <string/>
               </property>
@@ -151,18 +139,18 @@ background-position:top center;
             </item>
             <item>
              <widget class="pageSwitchButton" name="sysPageBtn">
-              <property name="minimumSize">
-               <size>
-                <width>48</width>
-                <height>46</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>48</width>
-                <height>46</height>
-               </size>
-              </property>
+               <property name="minimumSize">
+                <size>
+                 <width>56</width>
+                 <height>36</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>56</width>
+                 <height>56</height>
+                </size>
+               </property>
               <property name="text">
                <string/>
               </property>
@@ -193,7 +181,7 @@ background-position:top center;
             <property name="styleSheet">
              <string notr="true">#backBtn{
 border:none;
-border-radius:14px;
+border-radius:24px;
 background-color:#BCF0B4;
 icon-size:22px 22px;
 qproperty-icon:url(:/images/homePage/turnBackGreen.png);
@@ -365,7 +353,7 @@ border-image:url(&quot;:/images/homePage/logo.png&quot;);
              <widget class="QWidget" name="head_right" native="true">
               <layout class="QHBoxLayout" name="horizontalLayout_3">
                <property name="spacing">
-                <number>0</number>
+                <number>16</number>
                </property>
                <property name="leftMargin">
                 <number>0</number>
@@ -433,7 +421,7 @@ border-image:url(&quot;:/images/homePage/logo.png&quot;);
                 <widget class="QWidget" name="sysBtn" native="true">
                  <layout class="QHBoxLayout" name="horizontalLayout_4">
                   <property name="spacing">
-                   <number>5</number>
+                   <number>4</number>
                   </property>
                   <property name="leftMargin">
                    <number>0</number>

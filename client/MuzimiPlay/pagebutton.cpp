@@ -15,10 +15,15 @@ PageButton::PageButton(int pageNum,QWidget *parent)
         setText(QString::number(pageNum));
     }
     setStyleSheet("QPushButton {"
-                  "color: #000000; "
-                  "background-color: #FFFFFF; "
-                  "border: 1px solid #D9D9D9; "
-                  "border-radius: 2px;}");
+                  "color: #424940; "
+                  "font-size: 14px; "
+                  "background-color: transparent; "
+                  "border: none; "
+                  "border-radius: 16px;}"
+                  "QPushButton:hover {"
+                  "background-color: #E5EADF;}"
+                  "QPushButton:pressed {"
+                  "background-color: #D3D8CE;}");
 }
 
 void PageButton::setActive(bool active)
@@ -27,17 +32,27 @@ void PageButton::setActive(bool active)
     if(active)
     {
         setStyleSheet("QPushButton {"
-                      "color: #235024; "
-                      "background-color: #bcf0b4; "
-                      "border: 1px solid #bcf0b4; "
-                      "border-radius: 2px;}");
+                      "color: #FFFFFF; "
+                      "font-size: 14px; "
+                      "background-color: #4A7549; "
+                      "border: none; "
+                      "border-radius: 16px;}"
+                      "QPushButton:hover {"
+                      "background-color: #538452;}"
+                      "QPushButton:pressed {"
+                      "background-color: #3F643F;}");
     }else
     {
         setStyleSheet("QPushButton {"
-                      "color: #000000; "
-                      "background-color: #FFFFFF; "
-                      "border: 1px solid #D9D9D9; "
-                      "border-radius: 2px;}");
+                      "color: #424940; "
+                      "font-size: 14px; "
+                      "background-color: transparent; "
+                      "border: none; "
+                      "border-radius: 16px;}"
+                      "QPushButton:hover {"
+                      "background-color: #E5EADF;}"
+                      "QPushButton:pressed {"
+                      "background-color: #D3D8CE;}");
     }
 }
 

@@ -30,32 +30,32 @@
     <number>0</number>
    </property>
    <item>
-    <widget class="QWidget" name="selectSearchBox" native="true">
-     <property name="minimumSize">
-      <size>
-       <width>0</width>
-       <height>107</height>
-      </size>
-     </property>
-     <property name="maximumSize">
-      <size>
-       <width>16777215</width>
-       <height>107</height>
-      </size>
-     </property>
-     <layout class="QHBoxLayout" name="horizontalLayout">
-      <property name="spacing">
-       <number>0</number>
+     <widget class="QWidget" name="selectSearchBox" native="true">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>88</height>
+       </size>
       </property>
-      <property name="leftMargin">
-       <number>0</number>
+      <property name="maximumSize">
+       <size>
+        <width>16777215</width>
+        <height>88</height>
+       </size>
       </property>
-      <property name="topMargin">
-       <number>0</number>
-      </property>
-      <property name="rightMargin">
-       <number>30</number>
-      </property>
+      <layout class="QHBoxLayout" name="horizontalLayout">
+       <property name="spacing">
+        <number>0</number>
+       </property>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>24</number>
+       </property>
       <property name="bottomMargin">
        <number>0</number>
       </property>
@@ -63,27 +63,26 @@
        <widget class="QWidget" name="selectBox" native="true">
         <property name="styleSheet">
          <string notr="true">QPushButton{
-font-size: 16px;
 border:none;
-border-radius : 13px;
+background:transparent;
 }</string>
         </property>
-        <layout class="QVBoxLayout" name="verticalLayout_2">
-         <property name="spacing">
-          <number>0</number>
-         </property>
-         <property name="leftMargin">
-          <number>40</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_2">
+          <property name="spacing">
+           <number>0</number>
+          </property>
+          <property name="leftMargin">
+           <number>24</number>
+          </property>
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>8</number>
+          </property>
          <item>
           <widget class="QWidget" name="classifys" native="true">
            <property name="minimumSize">
@@ -101,10 +100,10 @@ border-radius : 13px;
            <property name="styleSheet">
             <string notr="true">font-family :MiSans Demibold;</string>
            </property>
-           <layout class="QHBoxLayout" name="horizontalLayout_2">
-            <property name="spacing">
-             <number>10</number>
-            </property>
+            <layout class="QHBoxLayout" name="horizontalLayout_2">
+             <property name="spacing">
+              <number>8</number>
+             </property>
             <property name="leftMargin">
              <number>0</number>
             </property>
@@ -117,13 +116,13 @@ border-radius : 13px;
             <property name="bottomMargin">
              <number>0</number>
             </property>
-            <item>
+             <item>
              <layout class="QHBoxLayout" name="classifyHLayout">
               <property name="spacing">
-               <number>0</number>
+               <number>24</number>
               </property>
              </layout>
-            </item>
+             </item>
             <item>
              <spacer name="horizontalSpacer">
               <property name="orientation">
@@ -151,13 +150,13 @@ border-radius : 13px;
            <property name="minimumSize">
             <size>
              <width>0</width>
-             <height>28</height>
+             <height>32</height>
             </size>
            </property>
            <property name="maximumSize">
             <size>
              <width>16777215</width>
-             <height>28</height>
+             <height>32</height>
             </size>
            </property>
            <property name="styleSheet">
@@ -179,9 +178,13 @@ border-radius : 13px;
             <property name="bottomMargin">
              <number>0</number>
             </property>
-            <item>
-             <layout class="QHBoxLayout" name="labelHLayout"/>
-            </item>
+             <item>
+             <layout class="QHBoxLayout" name="labelHLayout">
+              <property name="spacing">
+               <number>20</number>
+              </property>
+             </layout>
+             </item>
             <item>
              <spacer name="horizontalSpacer_2">
               <property name="orientation">
@@ -215,16 +218,16 @@ border-radius : 13px;
           <height>16777215</height>
          </size>
         </property>
-        <layout class="QVBoxLayout" name="verticalLayout_3">
-         <property name="spacing">
-          <number>0</number>
-         </property>
-         <property name="leftMargin">
-          <number>0</number>
-         </property>
-         <property name="topMargin">
-          <number>12</number>
-         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_3">
+          <property name="spacing">
+           <number>0</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>2</number>
+          </property>
          <property name="rightMargin">
           <number>0</number>
          </property>
@@ -255,13 +258,13 @@ border-radius : 13px;
    </item>
    <item>
     <widget class="QWidget" name="videoBox" native="true">
-     <layout class="QVBoxLayout" name="verticalLayout_4">
-      <property name="spacing">
-       <number>0</number>
-      </property>
-      <property name="leftMargin">
-       <number>20</number>
-      </property>
+      <layout class="QVBoxLayout" name="verticalLayout_4">
+       <property name="spacing">
+        <number>0</number>
+       </property>
+       <property name="leftMargin">
+        <number>24</number>
+       </property>
       <property name="topMargin">
        <number>0</number>
       </property>
@@ -283,38 +286,6 @@ border-radius : 13px;
 #videoScroll &gt; QWidget#qt_scrollarea_viewport
 {
 	background:transparent;
-}
-QScrollBar:vertical{ 
-	border : none;
-	background-color : #f7fbf1;
-	border-bottom-right-radius:12px;
-	margin-bottom:14px;
-	width : 10px;
-}
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
-	background:transparent;
-}
-QScrollBar::sub-line:vertical, QScrollBar::add-line:vertical {
-	border:none;
-	background:transparent;
-	height: 0px;
-}
-QScrollBar::handle:vertical{ 
-	border : none;
-	border-radius : 5px;
-	background-color : #E8E8E8;
-	min-height: 134px;
-}
-QScrollBar::handle:vertical:hover{
-	background-color : #D8D8D8;
-}
-QScrollBar::handle:vertical:pressed{
-	background-color : #C8C8C8;
-}
-QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
-	border:none;
-	width: 0px;
-	height: 0px;
 }</string>
         </property>
         <property name="horizontalScrollBarPolicy">
@@ -337,26 +308,30 @@ QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
 background-color:transparent;
 }</string>
          </property>
-         <layout class="QVBoxLayout" name="verticalLayout_5">
-          <property name="spacing">
-           <number>20</number>
-          </property>
-          <property name="leftMargin">
-           <number>0</number>
-          </property>
-          <property name="topMargin">
-           <number>0</number>
-          </property>
-          <property name="rightMargin">
-           <number>30</number>
-          </property>
-          <property name="bottomMargin">
-           <number>0</number>
-          </property>
-          <item>
-           <layout class="QGridLayout" name="videoGLayout"/>
-          </item>
-         </layout>
+          <layout class="QVBoxLayout" name="verticalLayout_5">
+           <property name="spacing">
+            <number>16</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>24</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <layout class="QGridLayout" name="videoGLayout">
+             <property name="spacing">
+              <number>16</number>
+             </property>
+            </layout>
+           </item>
+          </layout>
         </widget>
        </widget>
       </item>

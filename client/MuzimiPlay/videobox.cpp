@@ -2,17 +2,34 @@
 #include "ui_videobox.h"
 #include "util.h"
 #include "toast.h"
+#include "uimotion.h"
 #include <QDir>
 #include <QMenu>
 #include <model/datacenter.h>
 
-VideoBox::VideoBox(const model::VideoInfo &videoInfo, QWidget *parent)
+VideoBox::VideoBox(const model::VideoInfo &videoInfo, QWidget *parent, bool flat)
     : QWidget(parent)
     , videoInfo(videoInfo)
     , ui(new Ui::VideoBox)
+    , flatMode(flat)
 {
     ui->setupUi(this);
     ui->delVideoBtn->hide();
+
+    //B站：封面底部黑色半透明渐变遮罩托住白色统计字；圆角与封面裁切一致
+    const int coverRadius = flatMode ? 8 : 12;
+    ui->videoInfoBox->setStyleSheet(
+        QString("#videoInfoBox{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                "stop:0 rgba(0,0,0,0),stop:0.5 rgba(0,0,0,60),stop:1 rgba(0,0,0,150));"
+                "border-bottom-left-radius:%1px;border-bottom-right-radius:%1px;}")
+            .arg(coverRadius));
+    //卡片悬浮时标题变主色（B站互动反馈）；flat 模式去掉卡壳，封面直接落在页面上
+    setStyleSheet(QString("#VideoBox{background-color:%1;border-radius:12px;border:1px solid %2;}"
+                          "#VideoBox:hover{border-color:%3;}"
+                          "#VideoBox:hover #videoTitle{color:#4A7549;}")
+                      .arg(flatMode ? "transparent" : "#FFFFFF",
+                           flatMode ? "transparent" : "#E5EADF",
+                           flatMode ? "transparent" : "#CFE3C9"));
 
     //给视频封面、视频标题控件安装事件拦截器
     ui->imageBox->installEventFilter(this);
@@ -24,6 +41,9 @@ VideoBox::VideoBox(const model::VideoInfo &videoInfo, QWidget *parent)
     connect(dataCenter,&model::DataCenter::downloadPhotoDone,this,&VideoBox::getVideoImageDone);
     connect(dataCenter,&model::DataCenter::downloadPhotoDone,this,&VideoBox::getUserAvatarDone);
     connect(dataCenter,&model::DataCenter::getVideoBarrageDone,this,&VideoBox::getVideoBarrageDone);
+    //Kazumi 式卡片才有浮起投影；B站平铺流保持页面干净
+    if(!flatMode)
+        UiMotion::applyCardShadow(this);
 }
 
 VideoBox::~VideoBox()
@@ -79,8 +99,9 @@ void VideoBox::renderCover()
 
     coverRenderPending = true;
     QImage source = coverSource;
-    runAsyncImageTask(this,[source,target]{
-        return makeRoundedCoverImage(source,target,8);
+    const int radius = flatMode ? 8 : 12;
+    runAsyncImageTask(this,[source,target,radius]{
+        return makeRoundedCoverImage(source,target,radius);
     },[this,target](const QImage& image){
         coverRenderPending = false;
         if(image.isNull())
@@ -195,7 +216,7 @@ void VideoBox::onMoreBtnClicked()
     QString style = "QMenu { "
                     "background-color:#FFFFFF;"
                     "border:none;"
-                    "border-radius: 6px;"
+                    "border-radius: 12px;"
                     "padding: 0; }";
 
     style += "QMenu::item { "
@@ -205,9 +226,13 @@ void VideoBox::onMoreBtnClicked()
              "min-width: 50px;"
              "min-height: 32px;"
              "font-family: 'Microsoft YaHei UI';"
-             "font-size: 12px;"
+             "font-size: 14px;"
              "color: #222222;"
-             "padding-left: 24px;}";
+             "padding-left: 16px;}";
+
+    style += "QMenu::item:hover { "
+             "background-color: #BCF0B4; "
+             "color: #3B6939; }";
 
     style += "QMenu::item:selected { "
              "background-color: #4A7549; "

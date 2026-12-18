@@ -35,7 +35,7 @@ private:
     // 波纹参数，可自行调整
     const qreal m_rippleSpeed = 4.5;
     const qreal m_fadeSpeed = 0.05;
-    const QColor m_rippleColor = QColor(0,0,0,80);
+    const QColor m_rippleColor = QColor(25,44,25,80);
 };
 
 #endif // RIPPLEPUSHBUTTON_H

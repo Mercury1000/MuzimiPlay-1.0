@@ -4,6 +4,7 @@
 #include "toast.h"
 #include "checktableitem.h"
 #include "model/datacenter.h"
+#include <QHBoxLayout>
 
 CheckTable::CheckTable(QWidget *parent)
     : QWidget(parent)
@@ -18,8 +19,12 @@ CheckTable::CheckTable(QWidget *parent)
     ui->videoStatus->addItem("已下架");
     ui->videoStatus->setCurrentIndex(0);
 
+    //分页器交给布局垂直居中摆放，杜绝手动坐标越界裁切
+    auto* paginatorLayout = new QHBoxLayout(ui->PaginatorArea);
+    paginatorLayout->setContentsMargins(0,0,0,0);
+    paginatorLayout->setAlignment(Qt::AlignVCenter);
     paginator= new Paginator(0,ui->PaginatorArea);
-    paginator->move(0,15);
+    paginatorLayout->addWidget(paginator);
     paginator->show();
 
     //给用户编辑框添加限制
@@ -84,6 +89,8 @@ void CheckTable::updateCheckTable(const QString &userId, const QString &whichPag
         CheckTableItem* tableItem = new CheckTableItem(videoList[i], this);
         ui->layout->addWidget(tableItem);
     }
+    //行靠顶排列：剩余空间收进底部弹簧，避免行少时被布局居中撑出大空隙
+    ui->layout->addStretch(1);
 }
 
 void CheckTable::getVideoList(int page)
@@ -122,7 +129,7 @@ void CheckTable::resetPaginator(int pageCount)
     if(paginator)
         delete paginator;
     paginator = new Paginator(pageCount,ui->PaginatorArea);
-    paginator->move(0,15);
+    ui->PaginatorArea->layout()->addWidget(paginator);
     paginator->show();
     connect(paginator,&Paginator::pageSwitched,this,[=](int pageNum){
         getVideoList(pageNum);
@@ -137,18 +144,22 @@ void CheckTable::showEvent(QShowEvent *event)
 
 void CheckTable::onResetBtnClicked()
 {
-    ui->resetBtn->setStyleSheet("background-color:#4A7549;"
-                                "border-radius:4px;"
+    ui->resetBtn->setStyleSheet("QPushButton{background-color:#4A7549;"
+                                "border-radius:6px;"
                                 "font-family:微软雅黑;"
                                 "font-size:14px;"
-                                "color:#FFFFFF;");
+                                "color:#FFFFFF;}"
+                                "QPushButton:hover{background-color:#538452;}"
+                                "QPushButton:pressed{background-color:#3F643F;}");
 
-    ui->queryBtn->setStyleSheet("background:#FFFFFF;"
-                                "border-radius:4px;"
-                                "border:1px solid #DCDEE0;"
+    ui->queryBtn->setStyleSheet("QPushButton{background:#FFFFFF;"
+                                "border-radius:6px;"
+                                "border:1px solid #DDDDDD;"
                                 "font-family:微软雅黑;"
                                 "font-size:14px;"
-                                "color:#222222;");
+                                "color:#222222;}"
+                                "QPushButton:hover{background-color:#E5EADF;}"
+                                "QPushButton:pressed{background-color:#D3D8CE;}");
     ui->videoStatus->setCurrentIndex(0);
     ui->userIdEdit->clear();
     videoStatus = static_cast<model::VideoStatus>(ui->videoStatus->currentIndex());
@@ -163,18 +174,22 @@ void CheckTable::onResetBtnClicked()
 
 void CheckTable::onQueryBtnClicked()
 {
-    ui->queryBtn->setStyleSheet("background-color:#4A7549;"
-                                "border-radius:4px;"
+    ui->queryBtn->setStyleSheet("QPushButton{background-color:#4A7549;"
+                                "border-radius:6px;"
                                 "font-family:微软雅黑;"
                                 "font-size:14px;"
-                                "color:#FFFFFF;");
+                                "color:#FFFFFF;}"
+                                "QPushButton:hover{background-color:#538452;}"
+                                "QPushButton:pressed{background-color:#3F643F;}");
 
-    ui->resetBtn->setStyleSheet("background:#FFFFFF;"
-                                "border-radius:4px;"
-                                "border:1px solid #DCDEE0;"
+    ui->resetBtn->setStyleSheet("QPushButton{background:#FFFFFF;"
+                                "border-radius:6px;"
+                                "border:1px solid #DDDDDD;"
                                 "font-family:微软雅黑;"
                                 "font-size:14px;"
-                                "color:#222222;");
+                                "color:#222222;}"
+                                "QPushButton:hover{background-color:#E5EADF;}"
+                                "QPushButton:pressed{background-color:#D3D8CE;}");
     auto dataCenter = model::DataCenter::getInstance();
     auto myselfInfo = dataCenter->getMyselfInfo();
     if(myselfInfo&&myselfInfo->isBanned()){

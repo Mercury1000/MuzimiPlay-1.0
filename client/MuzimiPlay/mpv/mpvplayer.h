@@ -20,6 +20,8 @@ public:
     void setMute(bool isMuted);
     void setVolume(int64_t volume);
     void setCurrentTimePos(double seconds);
+    //视频旋转：degrees 为 0/90/180/270（mpv 的 video-rotate 只支持这四个值）
+    void setVideoRotate(int degrees);
     //获取视频首帧图
     static QString getVideoFirstFrame(const QString& videoPath);
 

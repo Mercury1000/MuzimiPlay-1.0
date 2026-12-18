@@ -33,7 +33,7 @@
     <widget class="QWidget" name="roleTableBg" native="true">
      <property name="styleSheet">
       <string notr="true">#roleTableBg{
-	border-radius : 10px;
+	border-radius : 12px;
 	background-color : #f7fbf1;
 }
 
@@ -74,22 +74,22 @@
         </property>
         <property name="styleSheet">
          <string notr="true">#inputArea{
-	border-radius : 10px;
+	border-radius : 12px;
 	background-color : #f1f5ec;
 }</string>
         </property>
         <layout class="QHBoxLayout" name="horizontalLayout">
          <property name="spacing">
-          <number>41</number>
+          <number>24</number>
          </property>
          <property name="leftMargin">
-          <number>23</number>
+          <number>24</number>
          </property>
          <property name="topMargin">
           <number>0</number>
          </property>
          <property name="rightMargin">
-          <number>27</number>
+          <number>24</number>
          </property>
          <property name="bottomMargin">
           <number>0</number>
@@ -148,9 +148,14 @@
               <property name="styleSheet">
                <string notr="true">#email{
 	background : #FFFFFF;
-	border-radius : 4px;
+	border-radius : 6px;
 	border : 1px solid #DDDDDD;
-	padding-left : 18px;
+	padding-left : 16px;
+	placeholder-text-color : #999999;
+}
+
+#email:focus{
+	border : 1px solid #4A7549;
 }</string>
               </property>
               <property name="placeholderText">
@@ -177,7 +182,7 @@
            </property>
            <layout class="QHBoxLayout" name="horizontalLayout_3">
             <property name="spacing">
-             <number>7</number>
+             <number>8</number>
             </property>
             <property name="leftMargin">
              <number>0</number>
@@ -228,10 +233,14 @@
                <string notr="true">#userStatus {
 	background-color: #FFFFFF;
 	border: 1px solid #DDDDDD;
-	border-radius: 4px;
+	border-radius: 6px;
 	color: #222222;
 	padding-left: 16px;
 	line-height: 40px;
+}
+
+#userStatus:focus {
+	border: 1px solid #4A7549;
 }
 
 #userStatus::drop-down {
@@ -248,23 +257,14 @@
 #userStatus QAbstractItemView {
 	outline: 0px;
 	background-color: #FFFFFF;
+	selection-background-color: #BCF0B4;
+	selection-color: #3B6939;
 }
 
 #userStatus QAbstractItemView::item {
 	color: #222222;
 	padding-left:16px;
-	background-color: #FFFFFF;
 	min-height: 30px;
-}
-
-#userStatus QAbstractItemView::item:hover {
-	background-color: #BCF0B4;
-	color: #3B6939;
-}
-
-#userStatus QAbstractItemView::item:selected {
-	background-color: #4A7549;
-	color: #FFFFFF;
 }</string>
               </property>
              </widget>
@@ -301,7 +301,7 @@
            </property>
            <layout class="QHBoxLayout" name="horizontalLayout_4">
             <property name="spacing">
-             <number>10</number>
+             <number>12</number>
             </property>
             <property name="leftMargin">
              <number>0</number>
@@ -333,8 +333,16 @@
                <string notr="true">#resetBtn{
 	color : #222222;
 	background-color: #FFFFFF;
-	border-radius: 4px;
+	border-radius: 6px;
 	border: 1px solid #DDDDDD;
+}
+
+#resetBtn:hover{
+	background-color: #E5EADF;
+}
+
+#resetBtn:pressed{
+	background-color: #D3D8CE;
 }</string>
               </property>
               <property name="text">
@@ -360,7 +368,15 @@
                <string notr="true">#queryBtn{
 	color : #FFFFFF;
 	background-color: #4A7549;
-	border-radius: 4px;
+	border-radius: 6px;
+}
+
+#queryBtn:hover{
+	background-color: #538452;
+}
+
+#queryBtn:pressed{
+	background-color: #3F643F;
 }</string>
               </property>
               <property name="text">
@@ -413,9 +429,19 @@
           <string notr="true">#insertBtn{
 	color : #4A7549;
 	background-color : #f7fbf1;
-	border-radius: 8px;
+	border-radius: 6px;
 	border: 1px solid #4A7549;
-	padding :10px 15px 10px 47px;
+	padding :8px 16px 8px 48px;
+}
+
+#insertBtn:hover{
+	background-color : #BCF0B4;
+	color : #3B6939;
+}
+
+#insertBtn:pressed{
+	background-color : #B0E3A9;
+	color : #3B6939;
 }</string>
          </property>
          <property name="text">
@@ -458,16 +484,17 @@
         </property>
         <property name="styleSheet">
          <string notr="true">#tableTitleArea{
-	background-color: #d5e8cf;
-	border-top-left-radius: 10px;
-	border-top-right-radius: 10px;
+	background-color: #CFE3C9;
+	border-top-left-radius: 12px;
+	border-top-right-radius: 12px;
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
 }
 
 #tableTitleArea QLabel {
+	font-size: 14px;
 	font-weight: bold;
-	color: #222222;
+	color: #666666;
 	line-height: 20px;
 }</string>
         </property>
@@ -637,13 +664,13 @@
         <property name="minimumSize">
          <size>
           <width>0</width>
-          <height>408</height>
+          <height>160</height>
          </size>
         </property>
         <property name="maximumSize">
          <size>
           <width>16777215</width>
-          <height>408</height>
+          <height>16777215</height>
          </size>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_3">
@@ -660,55 +687,22 @@
           <number>0</number>
          </property>
          <property name="bottomMargin">
-          <number>15</number>
+          <number>16</number>
          </property>
          <item>
           <widget class="QScrollArea" name="scrollArea">
            <property name="styleSheet">
             <string notr="true">#scrollArea {
 	border : none;
-	background-color: #f7fbf1;
+	background-color: #FFFFFF;
+	border-bottom-left-radius: 12px;
+	border-bottom-right-radius: 12px;
 }
 
 #scrollAreaWidgetContents{
-	background-color: #f7fbf1;
-}
-
-QScrollBar:vertical{ /*设置垂直滚动条*/
-	border : none;
-	background-color : #f7fbf1;
-	width : 10px;
-}
-
-QScrollBar::handle:vertical{ /*设置垂直滚动条手柄*/
-	border : none;
-	border-radius : 5px;
-	background-color : #E8E8E8;
-	min-height: 134px;
-}
-
-QScrollBar::handle:vertical:hover{
-	background-color : #D8D8D8;
-}
-
-QScrollBar::handle:vertical:pressed{
-	background-color : #C8C8C8;
-}
-
-QScrollBar::sub-line:vertical, QScrollBar::add-line:vertical {
-	border:none;
-	background:transparent;
-	height: 0px;
-}
-
-QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
-	border:none;
-	width: 0px;
-	height: 0px;
-}
-
-QScrollBar:horizontal {
-	height: 0px;
+	background-color: #FFFFFF;
+	border-bottom-left-radius: 12px;
+	border-bottom-right-radius: 12px;
 }</string>
            </property>
            <property name="widgetResizable">
@@ -723,23 +717,23 @@ QScrollBar:horizontal {
               <height>393</height>
              </rect>
             </property>
-            <layout class="QVBoxLayout" name="layout">
-             <property name="spacing">
-              <number>0</number>
-             </property>
-             <property name="leftMargin">
-              <number>0</number>
-             </property>
-             <property name="topMargin">
-              <number>0</number>
-             </property>
-             <property name="rightMargin">
-              <number>0</number>
-             </property>
-             <property name="bottomMargin">
-              <number>11</number>
-             </property>
-            </layout>
+             <layout class="QVBoxLayout" name="layout">
+              <property name="spacing">
+               <number>0</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>12</number>
+              </property>
+             </layout>
            </widget>
           </widget>
          </item>
@@ -747,7 +741,20 @@ QScrollBar:horizontal {
        </widget>
       </item>
       <item>
-       <widget class="QWidget" name="PaginatorArea" native="true"/>
+       <widget class="QWidget" name="PaginatorArea" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>48</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>16777215</width>
+          <height>48</height>
+         </size>
+        </property>
+       </widget>
       </item>
      </layout>
     </widget>

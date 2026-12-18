@@ -168,7 +168,7 @@ public:
     QString videoDesc;           // 视频描述
     QString kind;           // 视频分类
     QList<QString> tags;    // 视频标签
-    int64_t duration;       // 视频持续时长
+    int64_t duration;       // 视频持续时长(毫秒)
 };
 
 
