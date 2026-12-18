@@ -1,12 +1,44 @@
 #include "svc_server.h"
+#include <atomic>
+#include <chrono>
+#include <csignal>
+#include <cstdlib>
+#include <thread>
+#include <unistd.h>
 
 namespace svc_gateway {
+
+namespace {
+volatile std::sig_atomic_t g_quit = 0;
+void quit_handler(int) {
+    g_quit = 1;
+}
+} // namespace
 
 GatewayServer::GatewayServer(std::shared_ptr<brpc::Server> &server)
     : _server(server) {}
 
 void GatewayServer::start() {
-    _server->RunUntilAskedToQuit();
+    std::signal(SIGINT, quit_handler);
+    std::signal(SIGTERM, quit_handler);
+    while (!g_quit) {
+        usleep(100 * 1000);
+    }
+    _server->Stop(0);
+    // 等待进行中的请求完成，超时后强制退出，避免客户端连接卡住导致进程无法退出
+    std::atomic<bool> joined{false};
+    std::thread join_thread([this, &joined]() {
+        _server->Join();
+        joined.store(true);
+    });
+    for (int i = 0; i < 30 && !joined.load(); ++i) {
+        usleep(100 * 1000);
+    }
+    if (!joined.load()) {
+        WRN("等待进行中请求完成超时，强制退出");
+        std::_Exit(0);
+    }
+    join_thread.join();
 }
 
 GatewayServer::ptr GatewayServerBuilder::build() {

@@ -9,7 +9,7 @@ const std::string VerifyCodeData::_key_ssid = "sessionId";
 const std::string VerifyCodeData::_key_cid = "codeId";
 const std::string VerifyCodeData::_key_code = "verifyCode";
 
-VerifyCodeData::VerifyCodeData(sw::redis::Transaction &rtx) : _rtx(rtx), _redis(_rtx.redis()) {}
+VerifyCodeData::VerifyCodeData(const std::shared_ptr<sw::redis::Redis> &redis) : _redis(redis) {}
 void VerifyCodeData::insert(const std::string &cid, const std::string &ssid, const std::string &code) {
     try {
         insertToCache(cid, ssid, code);
@@ -39,8 +39,10 @@ void VerifyCodeData::insertToCache(const std::string &cid, const std::string &ss
         verify_code_data[_key_ssid] = ssid;
         verify_code_data[_key_cid] = cid;
         verify_code_data[_key_code] = code;
-        _redis.hmset(key, verify_code_data.begin(), verify_code_data.end());
-        _redis.expire(key, _expire_time + ms_scaff::util::RANDOM::number(0, _expire_time));
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.hmset(key, verify_code_data.begin(), verify_code_data.end());
+        redis.expire(key, _expire_time + ms_scaff::util::RANDOM::number(0, _expire_time));
     } catch (const sw::redis::Error &e) {
         ERR("缓存添加验证码失败: cid: {}, ssid: {}, code: {}, error: {}", cid, ssid, code, e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -48,8 +50,10 @@ void VerifyCodeData::insertToCache(const std::string &cid, const std::string &ss
 }
 void VerifyCodeData::removeFromCache(const std::string &cid) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(cid);
-        _redis.del(key);
+        redis.del(key);
     } catch (const sw::redis::Error &e) {
         ERR("缓存删除验证码失败: cid: {}, error: {}", cid, e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -57,9 +61,11 @@ void VerifyCodeData::removeFromCache(const std::string &cid) {
 }
 VerifyCode::ptr VerifyCodeData::getFromCache(const std::string &cid) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(cid);
         std::map<std::string, std::string> verify_code_data;
-        _redis.hgetall(key, std::inserter(verify_code_data, verify_code_data.end()));
+        redis.hgetall(key, std::inserter(verify_code_data, verify_code_data.end()));
         if (verify_code_data.empty()) {
             return nullptr;
         }

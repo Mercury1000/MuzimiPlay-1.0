@@ -14,10 +14,9 @@ SvcData::~SvcData() = default;
 std::optional<std::string> SvcData::getSessionUser(const std::string &session_id) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
-        vp_data::SessionData session_tbl(mtx, rtx, _cache_sync);
+        vp_data::SessionData session_tbl(mtx, _redis, _cache_sync);
         auto session = session_tbl.selectBySid(session_id);
-        if (session) {
+        if (session && session->user_id()) {
             return *session->user_id();
         }
     } catch (const vp_error::VpException &e) {

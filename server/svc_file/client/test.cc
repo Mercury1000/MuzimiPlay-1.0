@@ -129,44 +129,44 @@ int main(int argc, char **argv) {
     //         ERR("下载图片失败: {}", resp.errormsg());
     //     }
     // }
-    {
-        // 3.上传视频文件
-        // a.获取信道channel
-        brpc::Controller *cntl = new brpc::Controller;
-        cntl->set_timeout_ms(4000); // 设置超时时间
-        ms_scaff::rpc::ChannelPtr channel;
-        while (!channel) {
-            // WRN("没有可供调用的服务！请稍后重试...");
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            channel = svc_channels.getNode(svc_name);
-        }
-        DBG("获取到服务节点");
-        // b.定义假请求
-        api_message::UploadVideoReq request;
-        request.set_requestid("requestid-1");
-        request.set_sessionid("H5Vyh20HjBUHyc9t0001");
-        auto *fileInfo = request.mutable_fileinfo();
-        fileInfo->set_filemime("video/mp4");
-        std::string file_data;
-        ms_scaff::util::FUTIL::read("1.mp4", file_data);
-        fileInfo->set_filedata(file_data);
-        // c.向rpc服务器发送请求
-        api_message::UploadVideoRsp resp;
-        api_message::FileService_Stub stub(channel.get());
-        stub.uploadVideo(cntl, &request, &resp, nullptr);
-        if (cntl->Failed()) {
-            ERR("rpc请求失败: {}", cntl->ErrorText());
-            return -1;
-        }
-        // d.处理响应 (一个文件Id)
-        if (resp.errorcode() == (int)vp_error::VpError::SUCCESS) {
-            auto file_result = resp.mutable_result();
-            std::cout << "上传视频Id: " << file_result->fileid() << std::endl;
-            video_file_id = file_result->fileid();
-        } else {
-            ERR("上传视频失败: {}", resp.errormsg());
-        }
-    }
+    // {
+    //     // 3.上传视频文件
+    //     // a.获取信道channel
+    //     brpc::Controller *cntl = new brpc::Controller;
+    //     cntl->set_timeout_ms(4000); // 设置超时时间
+    //     ms_scaff::rpc::ChannelPtr channel;
+    //     while (!channel) {
+    //         // WRN("没有可供调用的服务！请稍后重试...");
+    //         std::this_thread::sleep_for(std::chrono::seconds(1));
+    //         channel = svc_channels.getNode(svc_name);
+    //     }
+    //     DBG("获取到服务节点");
+    //     // b.定义假请求
+    //     api_message::UploadVideoReq request;
+    //     request.set_requestid("requestid-1");
+    //     request.set_sessionid("H5Vyh20HjBUHyc9t0001");
+    //     auto *fileInfo = request.mutable_fileinfo();
+    //     fileInfo->set_filemime("video/mp4");
+    //     std::string file_data;
+    //     ms_scaff::util::FUTIL::read("1.mp4", file_data);
+    //     fileInfo->set_filedata(file_data);
+    //     // c.向rpc服务器发送请求
+    //     api_message::UploadVideoRsp resp;
+    //     api_message::FileService_Stub stub(channel.get());
+    //     stub.uploadVideo(cntl, &request, &resp, nullptr);
+    //     if (cntl->Failed()) {
+    //         ERR("rpc请求失败: {}", cntl->ErrorText());
+    //         return -1;
+    //     }
+    //     // d.处理响应 (一个文件Id)
+    //     if (resp.errorcode() == (int)vp_error::VpError::SUCCESS) {
+    //         auto file_result = resp.mutable_result();
+    //         std::cout << "上传视频Id: " << file_result->fileid() << std::endl;
+    //         video_file_id = file_result->fileid();
+    //     } else {
+    //         ERR("上传视频失败: {}", resp.errormsg());
+    //     }
+    // }
     // {
     //     // 4.下载视频文件
     //     // a.获取信道channel

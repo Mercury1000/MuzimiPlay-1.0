@@ -12,7 +12,7 @@ namespace vp_data {
 class UserData {
     public:
     using ptr = std::shared_ptr<UserData>;
-    UserData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
+    UserData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync);
     // 新增用户信息（用户ID，邮箱）
     void insert(const std::string &uid, const std::string email);
     // 邮箱是否已注册指定身份
@@ -92,9 +92,8 @@ class UserData {
     static const std::string _key_reg_time;
 
     odb::transaction &_mtx;
-    sw::redis::Transaction &_rtx;
     odb::database &_db;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
     vp_sync::CacheSync::ptr _cache_sync;
 };
 

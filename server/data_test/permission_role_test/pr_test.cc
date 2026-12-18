@@ -21,7 +21,7 @@ int main() {
         // // 5.1 新增权限角色关系
         // odb::transaction mtx(mql->begin());
         // auto rtx = redis->transaction(false, false);
-        // vp_data::PermissionRoleData tbl_uir(mtx, rtx, cache_sync);
+        // vp_data::PermissionRoleData tbl_uir(mtx, redis, cache_sync);
         // tbl_uir.insert("/HttpService/getCode", vp_data::RoleType::UNKNOWN);
         // tbl_uir.insert("/HttpService/tempLogin", vp_data::RoleType::USER_GUEST);
         // std::vector<vp_data::RoleType> roles = {
@@ -35,8 +35,7 @@ int main() {
     {
         // 5.2 获取权限角色关系
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::PermissionRoleData tbl_uir(mtx, rtx, cache_sync);
+        vp_data::PermissionRoleData tbl_uir(mtx, redis, cache_sync);
         std::unordered_set<vp_data::RoleType> roles = tbl_uir.list("/HttpService/getCode");
         std::cout << "getCode roles:" << std::endl;
         for (auto role : roles) {
@@ -57,8 +56,7 @@ int main() {
     {
         // 5.3 删除权限角色关系
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::PermissionRoleData tbl_uir(mtx, rtx, cache_sync);
+        vp_data::PermissionRoleData tbl_uir(mtx, redis, cache_sync);
         // tbl_uir.remove("/HttpService/logout", vp_data::RoleType::ADMIN_SUPER);
         tbl_uir.remove("/HttpService/logout");
         mtx.commit();

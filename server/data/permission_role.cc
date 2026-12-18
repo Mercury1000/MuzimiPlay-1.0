@@ -3,10 +3,10 @@
 namespace vp_data {
 const std::string PermissionRoleData::_cache_prefix = "permission_role_";
 
-PermissionRoleData::PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
-PermissionRoleData::PermissionRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {
+PermissionRoleData::PermissionRoleData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis) {}
+PermissionRoleData::PermissionRoleData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis), _cache_sync(cache_sync) {
 }
 void PermissionRoleData::insert(const std::string &url, RoleType role) {
     try {
@@ -111,8 +111,10 @@ void PermissionRoleData::insertToCache(const std::string &url, const std::unorde
         roles_str.insert(std::to_string((int)role));
     }
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(url);
-        _redis.sadd(key, roles_str.begin(), roles_str.end());
+        redis.sadd(key, roles_str.begin(), roles_str.end());
     } catch (const sw::redis::Error &e) {
         ERR("缓存新增权限角色关系失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -120,8 +122,10 @@ void PermissionRoleData::insertToCache(const std::string &url, const std::unorde
 }
 void PermissionRoleData::removeFromCache(const std::string &url) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(url);
-        _redis.del(key);
+        redis.del(key);
     } catch (const sw::redis::Error &e) {
         ERR("缓存删除权限角色关系失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -130,8 +134,10 @@ void PermissionRoleData::removeFromCache(const std::string &url) {
 std::unordered_set<RoleType> PermissionRoleData::listFromCache(const std::string &url) {
     std::unordered_set<std::string> roles_str;
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(url);
-        _redis.smembers(key, std::inserter(roles_str, roles_str.end()));
+        redis.smembers(key, std::inserter(roles_str, roles_str.end()));
     } catch (const sw::redis::Error &e) {
         ERR("缓存查询权限角色关系失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);

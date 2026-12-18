@@ -24,8 +24,8 @@ static size_t get_count(const std::unordered_map<std::string, std::string> &data
     }
 }
 
-VideoCountData::VideoCountData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
-    : _mtx(mtx), _rtx(rtx), _db(mtx.database()), _redis(rtx.redis()), _cache_sync(cache_sync) {
+VideoCountData::VideoCountData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync)
+    : _mtx(mtx), _db(mtx.database()), _redis(redis), _cache_sync(cache_sync) {
 }
 
 VideoCount::ptr VideoCountData::getCount(const std::string &vid) {
@@ -77,9 +77,11 @@ VideoCount::ptr VideoCountData::getCountFromDb(const std::string &vid) {
 }
 VideoCount::ptr VideoCountData::getCountFromCache(const std::string &vid) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string cache_key = getCacheKey(vid);
         std::unordered_map<std::string, std::string> data;
-        _redis.hgetall(cache_key, std::inserter(data, data.end()));
+        redis.hgetall(cache_key, std::inserter(data, data.end()));
         if (data.empty())
             return nullptr;
 
@@ -97,19 +99,23 @@ VideoCount::ptr VideoCountData::getCountFromCache(const std::string &vid) {
 }
 void VideoCountData::insertCountToCache(const std::string &vid, VideoCount::ptr &count) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string cache_key = getCacheKey(vid);
         std::unordered_map<std::string, std::string> data;
         data[_key_play_count] = std::to_string(count->play_count);
         data[_key_like_count] = std::to_string(count->like_count);
-        _redis.hmset(cache_key, data.begin(), data.end());
-        _redis.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
+        redis.hmset(cache_key, data.begin(), data.end());
+        redis.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
     } catch (const sw::redis::Error &e) {
         ERR("新增视频统计信息到缓存失败: {}", e.what());
     }
 }
 void VideoCountData::removeCountFromCache(const std::string &vid) {
     try {
-        _redis.del(getCacheKey(vid));
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.del(getCacheKey(vid));
     } catch (const sw::redis::Error &e) {
         ERR("从缓存删除视频统计信息失败: {}", e.what());
     }
@@ -119,23 +125,28 @@ void VideoCountData::updateVideoPlayCountToCache(const std::string &vid, int cou
     auto cache_key = getCacheKey(vid);
     while (true) {
         try {
-            _redis.watch(cache_key);
-            if (!_redis.exists(cache_key)) {
-                // 如果缓存不存在，从数据库加载数据到缓存，然后再执行事务
-                auto video_count = getCountFromDb(vid);
-                if (video_count == nullptr) {
-                    ERR("从数据库获取视频统计信息失败: {}", vid);
-                    throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+            {
+                auto rtx = _redis->transaction(false, false);
+                auto redis = rtx.redis();
+                redis.watch(cache_key);
+                if (!redis.exists(cache_key)) {
+                    // 如果缓存不存在，从数据库加载数据到缓存，然后再执行事务
+                    auto video_count = getCountFromDb(vid);
+                    if (video_count == nullptr) {
+                        ERR("从数据库获取视频统计信息失败: {}", vid);
+                        throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+                    }
+                    video_count->play_count = add_count(video_count->play_count, count);
+                    std::unordered_map<std::string, std::string> data;
+                    data[_key_play_count] = std::to_string(video_count->play_count);
+                    data[_key_like_count] = std::to_string(video_count->like_count);
+                    rtx.hmset(cache_key, data.begin(), data.end());
+                    rtx.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
+                    rtx.exec();
+                } else {
+                    // 如果缓存存在，直接更新计数字段
+                    updateCountToCache(cache_key, _key_play_count, count, rtx, redis);
                 }
-                video_count->play_count = add_count(video_count->play_count, count);
-                std::unordered_map<std::string, std::string> data;
-                data[_key_play_count] = std::to_string(video_count->play_count);
-                data[_key_like_count] = std::to_string(video_count->like_count);
-                _rtx.hmset(cache_key, data.begin(), data.end()).exec();
-            } else {
-                // 如果缓存存在，直接更新计数字段
-                updateCountToCache(cache_key, _key_play_count, count);
-                _cache_sync->sync(vid);
             }
             _cache_sync->sync(vid);
             break; // 事务执行成功,跳出循环
@@ -154,22 +165,28 @@ void VideoCountData::updateVideoLikeCountToCache(const std::string &vid, int cou
     auto cache_key = getCacheKey(vid);
     while (true) {
         try {
-            _redis.watch(cache_key);
-            if (!_redis.exists(cache_key)) {
-                // 如果缓存不存在，从数据库加载数据到缓存，然后再执行事务
-                auto video_count = getCountFromDb(vid);
-                if (video_count == nullptr) {
-                    ERR("从数据库获取视频统计信息失败: {}", vid);
-                    throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+            {
+                auto rtx = _redis->transaction(false, false);
+                auto redis = rtx.redis();
+                redis.watch(cache_key);
+                if (!redis.exists(cache_key)) {
+                    // 如果缓存不存在，从数据库加载数据到缓存，然后再执行事务
+                    auto video_count = getCountFromDb(vid);
+                    if (video_count == nullptr) {
+                        ERR("从数据库获取视频统计信息失败: {}", vid);
+                        throw vp_error::VpException(vp_error::VpError::DATABASE_OP_FAILED);
+                    }
+                    video_count->like_count = add_count(video_count->like_count, count);
+                    std::unordered_map<std::string, std::string> data;
+                    data[_key_play_count] = std::to_string(video_count->play_count);
+                    data[_key_like_count] = std::to_string(video_count->like_count);
+                    rtx.hmset(cache_key, data.begin(), data.end());
+                    rtx.expire(cache_key, std::chrono::seconds(CACHE_EXPIRE_SECONDS));
+                    rtx.exec();
+                } else {
+                    // 如果缓存存在，直接更新计数字段
+                    updateCountToCache(cache_key, _key_like_count, count, rtx, redis);
                 }
-                video_count->like_count = add_count(video_count->like_count, count);
-                std::unordered_map<std::string, std::string> data;
-                data[_key_play_count] = std::to_string(video_count->play_count);
-                data[_key_like_count] = std::to_string(video_count->like_count);
-                _rtx.hmset(cache_key, data.begin(), data.end()).exec();
-            } else {
-                // 如果缓存存在，直接更新计数字段
-                updateCountToCache(cache_key, _key_like_count, count);
             }
             _cache_sync->sync(vid);
             break; // 事务执行成功,跳出循环
@@ -186,13 +203,13 @@ void VideoCountData::updateVideoLikeCountToCache(const std::string &vid, int cou
 }
 
 // 更新缓存中的计数字段，采用先读后写的方式，保证增量为负数时不会出现负值
-void VideoCountData::updateCountToCache(const std::string &cache_key, const std::string &field, int count) {
+void VideoCountData::updateCountToCache(const std::string &cache_key, const std::string &field, int count, sw::redis::Transaction &rtx, sw::redis::Redis &redis) {
     std::unordered_map<std::string, std::string> data;
-    _redis.hgetall(cache_key, std::inserter(data, data.end()));
+    redis.hgetall(cache_key, std::inserter(data, data.end()));
     size_t value = add_count(get_count(data, field), count);
     std::unordered_map<std::string, std::string> update_data;
     update_data[field] = std::to_string(value);
-    _rtx.hmset(cache_key, update_data.begin(), update_data.end()).exec();
+    rtx.hmset(cache_key, update_data.begin(), update_data.end()).exec();
 }
 
 std::string VideoCountData::getCacheKey(const std::string &vid) {

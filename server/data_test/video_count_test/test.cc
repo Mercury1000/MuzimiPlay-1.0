@@ -25,8 +25,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::VideoCountData vcd(mtx, rtx, cache_sync);
+            vp_data::VideoCountData vcd(mtx, redis, cache_sync);
             vcd.updateVideoPlayCount("video_1", 1);
             vcd.updateVideoPlayCount("video_1", 1);
             mtx.commit();
@@ -39,8 +38,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::VideoCountData vcd(mtx, rtx, cache_sync);
+            vp_data::VideoCountData vcd(mtx, redis, cache_sync);
             auto play_count = vcd.getCount("video_1");
             std::cout << "播放量: " << play_count->play_count << std::endl; //  15 -> 17
             std::cout << "点赞量: " << play_count->like_count << std::endl; // 4
@@ -56,8 +54,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::VideoCountData vcd(mtx, rtx, cache_sync);
+            vp_data::VideoCountData vcd(mtx, redis, cache_sync);
             vcd.updateVideoLikeCount("video_1", 1); // 4 -> 5
             vcd.updateVideoPlayCount("video_1", -1);
             vcd.updateVideoPlayCount("video_1", -1); // 17 -> 15
@@ -72,8 +69,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::VideoCountData vcd(mtx, rtx, cache_sync);
+            vp_data::VideoCountData vcd(mtx, redis, cache_sync);
             auto play_count = vcd.getCount("video_1");
             std::cout << "播放量: " << play_count->play_count << std::endl; // 12
             std::cout << "点赞量: " << play_count->like_count << std::endl;

@@ -9,7 +9,7 @@ namespace vp_data {
 class UserStatisticData {
     public:
     using ptr = std::shared_ptr<UserStatisticData>;
-    UserStatisticData(odb::transaction &mtx, sw::redis::Transaction &rtx);
+    UserStatisticData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis);
     UserStatistic::ptr getStatistic(const std::string &uid);
     void updatePlayCount(const std::string &uid, int count);
     void updateLikeCount(const std::string &uid, int count);
@@ -22,7 +22,7 @@ class UserStatisticData {
     // 2. 从缓存获取用户统计信息
     UserStatistic::ptr getStatisticFromCache(const std::string &uid);
     // 3. 向缓存新增用户统计信息
-    void insertToCache(const std::string &uid, const UserStatistic::ptr &us);
+    void insertToCache(const std::string &uid, const UserStatistic::ptr &us, sw::redis::Redis &redis);
     // 4. 更新缓存用户统计信息
     void updateToCache(const std::string &uid, const std::string &key, int count);
     std::string getCacheKey(const std::string &uid) const;
@@ -36,9 +36,8 @@ class UserStatisticData {
     static const std::string _follower_ckey;
 
     odb::transaction &_mtx;
-    sw::redis::Transaction &_rtx;
     odb::database &_db;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
 };
 
 } // namespace vp_data

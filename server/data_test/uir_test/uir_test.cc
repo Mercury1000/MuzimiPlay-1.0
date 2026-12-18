@@ -21,15 +21,14 @@ int main() {
         // 5.1 新增用户身份角色关系
         // odb::transaction mtx(mql->begin());
         // auto rtx = redis->transaction(false, false);
-        // vp_data::UserIdentifyRoleData tbl_uir(mtx, rtx, cache_sync);
+        // vp_data::UserIdentifyRoleData tbl_uir(mtx, redis, cache_sync);
         // tbl_uir.insert("user_id_1", vp_data::IdentifyType::ADMIN, vp_data::RoleType::ADMIN_NORMAL);
         // mtx.commit();
     }
     {
         // 5.2 获取用户身份角色关系
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::UserIdentifyRoleData tbl_uir(mtx, rtx, cache_sync);
+        vp_data::UserIdentifyRoleData tbl_uir(mtx, redis, cache_sync);
         std::vector<vp_data::UserIdentifyRole> uirs = tbl_uir.list("user_id_1");
         for (const auto &uir : uirs) {
             std::cout << "user_id: " << uir.user_id() << ", identify_type: " << (int)uir.identify_type() << ", role_type: " << (int)uir.role_type() << std::endl;
@@ -39,8 +38,7 @@ int main() {
     {
         // 5.3 判断用户是否有指定身份角色
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::UserIdentifyRoleData tbl_uir(mtx, rtx, cache_sync);
+        vp_data::UserIdentifyRoleData tbl_uir(mtx, redis, cache_sync);
         bool ret1 = tbl_uir.hasIdentify("user_id_1", vp_data::IdentifyType::NORMAL);
         bool ret2 = tbl_uir.hasIdentify("user_id_1", vp_data::IdentifyType::ADMIN);
         bool ret3 = tbl_uir.hasRole("user_id_1", vp_data::RoleType::ADMIN_NORMAL);
@@ -55,8 +53,7 @@ int main() {
     {
         // 5.4 删除用户身份角色关系
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::UserIdentifyRoleData tbl_uir(mtx, rtx, cache_sync);
+        vp_data::UserIdentifyRoleData tbl_uir(mtx, redis, cache_sync);
         tbl_uir.remove("user_id_1", vp_data::IdentifyType::ADMIN, vp_data::RoleType::UNKNOWN);
         mtx.commit();
     }

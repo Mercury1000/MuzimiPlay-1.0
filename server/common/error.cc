@@ -65,6 +65,8 @@ std::string vp_error_to_string(VpError error) {
         return "服务未找到";
     case VpError::RPC_REQUEST_FAILED:
         return "RPC请求失败";
+    case VpError::CLIENT_REQUEST_PARAM_INVALID:
+        return "客户端请求参数无效";
     }
     return "未知错误";
 }
