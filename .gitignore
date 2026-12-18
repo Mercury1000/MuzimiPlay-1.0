@@ -30,3 +30,7 @@
 *.exe
 *.out
 *.app
+
+# SQL脚本目录（避免被 *.d 规则忽略）
+!server/sql.d/
+
