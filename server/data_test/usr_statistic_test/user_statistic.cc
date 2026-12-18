@@ -20,8 +20,7 @@ int main() {
         // 3.1 获取用户统计信息：清空缓存，走数据库查询
         redis->del(cache_key);
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::UserStatisticData us_data(mtx, rtx);
+        vp_data::UserStatisticData us_data(mtx, redis);
         auto us = us_data.getStatistic(uid);
         std::cout << "[from db] follow_count: " << us->follow_count
                   << ", follower_count: " << us->follower_count
@@ -40,8 +39,7 @@ int main() {
         redis->expire(cache_key, 1800);
 
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::UserStatisticData us_data(mtx, rtx);
+        vp_data::UserStatisticData us_data(mtx, redis);
         auto us = us_data.getStatistic(uid);
         std::cout << "[from cache] follow_count: " << us->follow_count
                   << ", follower_count: " << us->follower_count
@@ -53,23 +51,19 @@ int main() {
         // 3.3 更新缓存中的各项统计计数
         odb::transaction mtx(mql->begin());
         {
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserStatisticData us_data(mtx, rtx);
+            vp_data::UserStatisticData us_data(mtx, redis);
             us_data.updatePlayCount(uid, 1);
         }
         {
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserStatisticData us_data(mtx, rtx);
+            vp_data::UserStatisticData us_data(mtx, redis);
             us_data.updateLikeCount(uid, 2);
         }
         {
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserStatisticData us_data(mtx, rtx);
+            vp_data::UserStatisticData us_data(mtx, redis);
             us_data.updateFollowedCount(uid, 3);
         }
         {
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserStatisticData us_data(mtx, rtx);
+            vp_data::UserStatisticData us_data(mtx, redis);
             us_data.updateFollowerCount(uid, 4);
         }
         mtx.commit();
@@ -77,8 +71,7 @@ int main() {
     {
         // 3.4 校验更新结果：更新后应分别为 101 / 202 / 303 / 404
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::UserStatisticData us_data(mtx, rtx);
+        vp_data::UserStatisticData us_data(mtx, redis);
         auto us = us_data.getStatistic(uid);
         std::cout << "[after update] follow_count: " << us->follow_count
                   << ", follower_count: " << us->follower_count

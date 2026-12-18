@@ -14,8 +14,8 @@ const std::string UserData::_key_avatar = "avatarFileId";
 const std::string UserData::_key_status = "userStatus";
 const std::string UserData::_key_remark = "userMemo";
 const std::string UserData::_key_reg_time = "userCTime";
-UserData::UserData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {}
+UserData::UserData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis), _cache_sync(cache_sync) {}
 
 // 新增用户信息（用户ID，邮箱）
 void UserData::insert(const std::string &uid, const std::string email) {
@@ -166,6 +166,8 @@ void UserData::updatePasswd(const std::string &uid, const std::string &passwd) {
         // 2. 更新用户密码
         user->set_password(passwd);
         updateToDb(user);
+        // 3. 缓存同步
+        _cache_sync->sync(getCacheKey(uid));
     } catch (const vp_error::VpException &e) {
         throw e;
     }
@@ -352,8 +354,10 @@ void UserData::insertToCache(const User::ptr &user) {
         if (user->remark())
             user_data[_key_remark] = user->remark().get();
         user_data[_key_reg_time] = boost::posix_time::to_simple_string(user->reg_time());
-        _redis.hmset(key, user_data.begin(), user_data.end());
-        _redis.expire(key, _expire_time + ms_scaff::util::RANDOM::number(0, _expire_time));
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.hmset(key, user_data.begin(), user_data.end());
+        redis.expire(key, _expire_time + ms_scaff::util::RANDOM::number(0, _expire_time));
 
     } catch (const sw::redis::Error &e) {
         ERR("缓存添加用户信息失败: {}", e.what());
@@ -367,8 +371,10 @@ void UserData::insertToCache(const User::ptr &user) {
 User::ptr UserData::getUserFromCache(const std::string &uid) {
     std::unordered_map<std::string, std::string> user_data;
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(uid);
-        _redis.hgetall(key, std::inserter(user_data, user_data.end()));
+        redis.hgetall(key, std::inserter(user_data, user_data.end()));
         if (user_data.empty())
             return nullptr;
 
@@ -398,8 +404,10 @@ User::ptr UserData::getUserFromCache(const std::string &uid) {
 // 13. 从缓存删除用户信息
 void UserData::removeFromCache(const std::string &uid) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(uid);
-        _redis.del(key);
+        redis.del(key);
     } catch (const sw::redis::Error &e) {
         ERR("缓存删除用户信息失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);

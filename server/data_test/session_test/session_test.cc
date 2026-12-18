@@ -23,7 +23,7 @@ int main() {
         {
             // odb::transaction mtx(mql->begin());
             // auto rtx = redis->transaction(false, false);
-            // vp_data::SessionData session_handler(mtx, rtx, cache_sync);
+            // vp_data::SessionData session_handler(mtx, redis, cache_sync);
             // // 新增会话数据 (看看数据库中数据是否新增成功)
             // vp_data::Session session("session_id_2", "user_id_2");
             // session_handler.insert(session);
@@ -32,7 +32,7 @@ int main() {
         {
             // odb::transaction mtx(mql->begin());
             // auto rtx = redis->transaction(false, false);
-            // vp_data::SessionData session_handler(mtx, rtx, cache_sync);
+            // vp_data::SessionData session_handler(mtx, redis, cache_sync);
             // // 查询会话数据 (先看获取的数据是否正确,再看缓存中是否有数据)
             // auto session = session_handler.selectBySid("session_id_2");
             // if (session)
@@ -45,7 +45,7 @@ int main() {
         {
             //   odb::transaction mtx(mql->begin());
             //   auto rtx = redis->transaction(false, false);
-            //   vp_data::SessionData session_handler(mtx, rtx, cache_sync);
+            //   vp_data::SessionData session_handler(mtx, redis, cache_sync);
             //   auto session = session_handler.selectBySid("session_id_2");
             //   if (session) {
             //     session->set_user_id(odb::nullable<std::string>());
@@ -60,7 +60,7 @@ int main() {
             // 删除会话数据 (通过会话ID删除)
             //   odb::transaction mtx(mql->begin());
             //   auto rtx = redis->transaction(false, false);
-            //   vp_data::SessionData session_handler(mtx, rtx, cache_sync);
+            //   vp_data::SessionData session_handler(mtx, redis, cache_sync);
             //   session_handler.removeBySid("session_id_1");
             //   session_handler.removeBySid("session_id_2");
             //   mtx.commit();
@@ -68,8 +68,7 @@ int main() {
         {
             // 删除会话数据 (通过用户ID删除)
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::SessionData session_handler(mtx, rtx, cache_sync);
+            vp_data::SessionData session_handler(mtx, redis, cache_sync);
             auto ss1 = session_handler.selectBySid("session_id_1");
             auto ss2 = session_handler.selectBySid("session_id_2");
             session_handler.removeByUid("user_id_2");

@@ -17,8 +17,8 @@ const std::string VideoData::_key_video_size = "videoSize";
 const std::string VideoData::_key_online_time = "videoUpTime";
 const std::string VideoData::_key_video_status = "videoStatus";
 
-VideoData::VideoData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
-    : _db(mtx.database()), _redis(rtx.redis()), _cache_sync(cache_sync) {}
+VideoData::VideoData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync)
+    : _db(mtx.database()), _redis(redis), _cache_sync(cache_sync) {}
 
 void VideoData::insert(Video &video) {
     try {
@@ -131,8 +131,10 @@ void VideoData::insertToCache(Video::ptr &video) {
         video_data[_key_video_title] = video->title();
         if (video->summary())
             video_data[_key_video_desc] = video->summary().get();
-        _redis.hmset(cache_key, video_data.begin(), video_data.end());
-        _redis.expire(cache_key, _expire_time + ms_scaff::util::RANDOM::number(0, _expire_time));
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.hmset(cache_key, video_data.begin(), video_data.end());
+        redis.expire(cache_key, _expire_time + ms_scaff::util::RANDOM::number(0, _expire_time));
 
     } catch (const sw::redis::Error &e) {
         ERR("缓存插入视频信息失败: {}", e.what());
@@ -141,8 +143,10 @@ void VideoData::insertToCache(Video::ptr &video) {
 }
 void VideoData::removeFromCache(const std::string &video_id) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string cache_key = getCacheKey(video_id);
-        _redis.del(cache_key);
+        redis.del(cache_key);
     } catch (const sw::redis::Error &e) {
         ERR("缓存删除视频信息失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -150,9 +154,11 @@ void VideoData::removeFromCache(const std::string &video_id) {
 }
 Video::ptr VideoData::getVideoFromCache(const std::string &video_id) {
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string cache_key = getCacheKey(video_id);
         std::unordered_map<std::string, std::string> video_data;
-        _redis.hgetall(cache_key, std::inserter(video_data, video_data.end()));
+        redis.hgetall(cache_key, std::inserter(video_data, video_data.end()));
         if (video_data.empty()) {
             return nullptr;
         }

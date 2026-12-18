@@ -27,5 +27,4 @@ find_package(microservice_scaffold REQUIRED)
 # 7. 设置链接库
 target_link_libraries(${PROJECT_NAME} PRIVATE microservice_scaffold::microservice_scaffold videoplayer)
 INSTALL(TARGETS ${PROJECT_NAME} DESTINATION bin)
-INSTALL(TARGETS file_client DESTINATION bin)
-INSTALL(FILES  ${CMAKE_CURRENT_SOURCE_DIR}/client/1.mp4 DESTINATION bin)
+# INSTALL(TARGETS file_client DESTINATION bin)

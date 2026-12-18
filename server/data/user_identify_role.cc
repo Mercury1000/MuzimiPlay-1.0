@@ -6,11 +6,11 @@ namespace vp_data {
 const std::string UserIdentifyRoleData::_cache_prefix = "user_identify_role_";
 const int UserIdentifyRoleData::_cache_expire = 3600;
 
-UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()) {}
+UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis) {}
 
-UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync)
-    : _mtx(mtx), _rtx(rtx), _db(_mtx.database()), _redis(_rtx.redis()), _cache_sync(cache_sync) {
+UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync)
+    : _mtx(mtx), _db(_mtx.database()), _redis(redis), _cache_sync(cache_sync) {
 }
 // 1. 新增用户身份角色关系
 void UserIdentifyRoleData::insert(const std::string &uid, IdentifyType itype, RoleType rtype) {
@@ -149,8 +149,10 @@ void UserIdentifyRoleData::insertToCache(const std::string &uid, const std::vect
         for (auto &uir : uirs) {
             uir_map[(int)uir.identify_type()] = (int)uir.role_type();
         }
-        _redis.hmset(key, uir_map.begin(), uir_map.end());
-        _redis.expire(key, std::chrono::seconds(_cache_expire + ms_scaff::util::RANDOM::number(0, _cache_expire)));
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.hmset(key, uir_map.begin(), uir_map.end());
+        redis.expire(key, std::chrono::seconds(_cache_expire + ms_scaff::util::RANDOM::number(0, _cache_expire)));
     } catch (const sw::redis::Error &e) {
         ERR("缓存新增用户身份角色关系失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -162,7 +164,9 @@ void UserIdentifyRoleData::removeFromCache(const std::string &uid) {
         // 1. 组装缓存key
         std::string key = getCacheKey(uid);
         // 2. 从缓存删除key
-        _redis.del(key);
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
+        redis.del(key);
     } catch (const sw::redis::Error &e) {
         ERR("缓存删除用户身份角色关系失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);
@@ -172,8 +176,10 @@ void UserIdentifyRoleData::removeFromCache(const std::string &uid) {
 std::vector<UserIdentifyRole> UserIdentifyRoleData::listFromCache(const std::string &uid) {
     std::unordered_map<std::string, std::string> uir_map;
     try {
+        auto rtx = _redis->transaction(false, false);
+        auto redis = rtx.redis();
         std::string key = getCacheKey(uid);
-        _redis.hgetall(key, std::inserter(uir_map, uir_map.end()));
+        redis.hgetall(key, std::inserter(uir_map, uir_map.end()));
     } catch (const sw::redis::Error &e) {
         ERR("缓存查询用户身份角色关系失败: {}", e.what());
         throw vp_error::VpException(vp_error::VpError::REDIS_OP_FAILED);

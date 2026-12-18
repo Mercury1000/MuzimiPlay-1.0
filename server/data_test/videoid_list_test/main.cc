@@ -19,8 +19,7 @@ int main() {
 
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoIDListData vild(mtx, rtx, cache_sync);
+        vp_data::VideoIDListData vild(mtx, redis, cache_sync);
         auto list = vild.getMainPageList(0, 10);
         std::cout << "首页视频列表:" << std::endl;
         for (auto &item : list) {
@@ -31,8 +30,7 @@ int main() {
     }
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoIDListData vild(mtx, rtx, cache_sync);
+        vp_data::VideoIDListData vild(mtx, redis, cache_sync);
         auto list = vild.getUserPageList("user_id_1", 0, 10);
         std::cout << "用户视频列表:" << std::endl;
         for (auto &item : list) {
@@ -43,8 +41,7 @@ int main() {
     }
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoIDListData vild(mtx, rtx, cache_sync);
+        vp_data::VideoIDListData vild(mtx, redis, cache_sync);
         auto list = vild.getCategoryPageList(1, 0, 10);
         std::cout << "分类视频列表:" << std::endl;
         for (auto &item : list) {
@@ -55,8 +52,7 @@ int main() {
     }
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoIDListData vild(mtx, rtx, cache_sync);
+        vp_data::VideoIDListData vild(mtx, redis, cache_sync);
         auto list = vild.getTagPageList(3, 0, 10);
         std::cout << "标签视频列表:" << std::endl;
         for (auto &item : list) {
@@ -67,8 +63,7 @@ int main() {
     }
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoIDListData vild(mtx, rtx, cache_sync);
+        vp_data::VideoIDListData vild(mtx, redis, cache_sync);
         auto list = vild.getStatusVideoList(vp_data::VideoStatus::OFFLINE, 0, 10);
         std::cout << "状态视频列表:" << std::endl;
         std::cout << "总视频数:" << list->total << std::endl;
@@ -80,8 +75,7 @@ int main() {
     }
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoIDListData vild(mtx, rtx, cache_sync);
+        vp_data::VideoIDListData vild(mtx, redis, cache_sync);
         vild.syncPageListCache("video_6", "user_id_3", 2, {1, 2});
         mtx.commit();
     }

@@ -21,8 +21,7 @@ int main() {
     // 1. 新增视频信息
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoData tb_video(mtx, rtx, cache_sync);
+        vp_data::VideoData tb_video(mtx, redis, cache_sync);
         vp_data::Video video("test_video_1", "title_muzimi", "summary_muzimi", "cover_muzimi", "test_fid", "user_id_1", 10, 146);
         video.set_status(vp_data::VideoStatus::TRANSCODING);
         tb_video.insert(video);
@@ -32,8 +31,7 @@ int main() {
     // 2. 获取视频信息
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoData tb_video(mtx, rtx, cache_sync);
+        vp_data::VideoData tb_video(mtx, redis, cache_sync);
         auto video = tb_video.get("test_video_1");
         if (!video)
             return -1;
@@ -55,8 +53,7 @@ int main() {
     // 3. 获取视频信息
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoData tb_video(mtx, rtx, cache_sync);
+        vp_data::VideoData tb_video(mtx, redis, cache_sync);
         auto video = tb_video.getFromDb("test_video_1");
         if (!video)
             return -1;
@@ -72,8 +69,7 @@ int main() {
     // 5. 获取视频列表
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoData tb_video(mtx, rtx, cache_sync);
+        vp_data::VideoData tb_video(mtx, redis, cache_sync);
 
         auto video_list = tb_video.list({"video_1", "video_2", "test_video_1"});
 
@@ -87,8 +83,7 @@ int main() {
     // 6. 删除视频信息
     {
         odb::transaction mtx(mql->begin());
-        auto rtx = redis->transaction(false, false);
-        vp_data::VideoData tb_video(mtx, rtx, cache_sync);
+        vp_data::VideoData tb_video(mtx, redis, cache_sync);
         tb_video.remove("test_video_1");
         mtx.commit();
     }

@@ -12,7 +12,8 @@ TranscodeMq::TranscodeMq(const SvcData::ptr &svc_data,
       _temp_path(temp_path),
       _svc_data(svc_data),
       _transcoder(transcoder),
-      _subscriber(ms_scaff::mq::MQFactory::create<ms_scaff::mq::Subscriber>(mq_client, declare_settings)) {
+      _subscriber(ms_scaff::mq::MQFactory::create<ms_scaff::mq::Subscriber>(mq_client, declare_settings)),
+      _worker(std::make_shared<SvcWorker>()) {
     _subscriber->consume(std::bind(&TranscodeMq::callback, this, std::placeholders::_1, std::placeholders::_2));
 }
 
@@ -28,13 +29,14 @@ void TranscodeMq::callback(const char *data, size_t len) {
 
     for (int i = 0; i < msg.video_id_size(); i++) {
         try {
-            transcode(msg.video_id(i));
+            auto task = std::bind(&TranscodeMq::transcode, this, msg.video_id(i));
+            _worker->addTask(task);
+            DBG("提交视频转码任务成功: {}", msg.video_id(i));
         } catch (const vp_error::VpException &e) {
-            ERR("视频转码失败: {}", e.what());
+            ERR("提交视频转码任务失败: {}", e.what());
         } catch (const std::exception &e) {
-            ERR("视频转码失败: {}", e.what());
+            ERR("提交视频转码任务失败: {}", e.what());
         }
-        DBG("视频转码成功: {}", msg.video_id(i));
     }
 }
 

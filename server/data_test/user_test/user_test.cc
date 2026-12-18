@@ -21,8 +21,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
             bool ret = tbl_ud.isExist("mercury@qq.com");
             if (!ret) {
                 tbl_ud.insert("user_id_10", "mercury@qq.com");
@@ -37,8 +36,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
             tbl_ud.updatePasswd("user_id_10", "123456");
             tbl_ud.updateNickname("user_id_10", "Muzimi");
             tbl_ud.updateAvatar("user_id_10", "avatar_fid_10");
@@ -50,8 +48,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
             std::cout << tbl_ud.verify("mercury@qq.com", "123456") << std::endl;
             std::cout << tbl_ud.verify("mercury", "123456") << std::endl;
             std::cout << tbl_ud.verify("mercury", "12345678") << std::endl;
@@ -63,8 +60,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
             // auto user = tbl_ud.getUser("user_id_1");
             std::unordered_set<std::string> user_ids = {
                 "user_id_1",
@@ -94,8 +90,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
             tbl_ud.updateStatus("user_id_8", vp_data::UserStatus::DISABLE);
 
             mtx.commit();
@@ -106,8 +101,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
 
             auto users = tbl_ud.getIdentifyUserList(vp_data::UserStatus::ENABLE, vp_data::IdentifyType::ADMIN, 1, 3);
             std::cout << "管理员列表:\ntotal: " << users->total << std::endl;
@@ -134,8 +128,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
 
             std::cout << "UserStatus: " << std::endl;
             std::cout << tbl_ud.isEnable("user_id_1") << std::endl;
@@ -156,8 +149,7 @@ int main() {
     {
         try {
             odb::transaction mtx(mql->begin());
-            auto rtx = redis->transaction(false, false);
-            vp_data::UserData tbl_ud(mtx, rtx, cache_sync);
+            vp_data::UserData tbl_ud(mtx, redis, cache_sync);
             tbl_ud.updateAdmin("user_id_2", "张三父亲", "我是李四", vp_data::UserStatus::ENABLE);
             mtx.commit();
         } catch (vp_error::VpException &e) {

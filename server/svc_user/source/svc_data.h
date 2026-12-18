@@ -61,7 +61,7 @@ class SvcData {
     vp_data::StatusIdentifyUser::ptr getAdmin(const std::string &session_id, const std::string &email);
 
     private:
-    const size_t _code_len = 4;
+    const size_t _code_len = 6;
     std::shared_ptr<odb::database> _mql;
     std::shared_ptr<sw::redis::Redis> _redis;
     CacheDelete::ptr _cache_sync;

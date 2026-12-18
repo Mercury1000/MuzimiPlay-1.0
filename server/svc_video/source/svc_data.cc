@@ -18,9 +18,9 @@ SvcData::SvcData(const ms_scaff::odb::mysql_settings &ms,
       _del_file_publisher(del_file_publisher),
       _transcode_publisher(transcode_publisher) {}
 
-std::string SvcData::getSessionUser(const std::string &ssid, odb::transaction &mtx, sw::redis::Transaction &rtx) {
+std::string SvcData::getSessionUser(const std::string &ssid, odb::transaction &mtx) {
     try {
-        vp_data::SessionData sd(mtx, rtx, _delete_cache_sync);
+        vp_data::SessionData sd(mtx, _redis, _delete_cache_sync);
         auto ss = sd.selectBySid(ssid);
         if (ss == nullptr) {
             ERR("会话不存在:{}", ssid);
@@ -40,8 +40,7 @@ void SvcData::newVideo(const std::string &ssid, const api_message::NewVideoInfo 
     try {
         // 1.通过会话ID获取用户ID
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
-        std::string uploader_uid = getSessionUser(ssid, mtx, rtx);
+        std::string uploader_uid = getSessionUser(ssid, mtx);
 
         // 2.构造视频元信息对象，初始化视频状态为转码中
         std::string video_id = ms_scaff::util::RANDOM::code();
@@ -54,18 +53,19 @@ void SvcData::newVideo(const std::string &ssid, const api_message::NewVideoInfo 
         video.set_video_fid(info.videofileid());
         video.set_duration((size_t)info.duration());
         // 3.向数据库中新增视频元信息、视频分类标签信息
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
         vd.insert(video);
         vp_data::VideoCategoryTagData vctd(mtx);
         for (int i = 0; i < info.videotag_size(); i++) {
             vctd.insert(video_id, info.videotype(), info.videotag(i));
         }
-        // 4.向消息队列中发送视频转码任务
+        // 4.先提交事务，转码子服务处理任务时数据库未提交导致不可见
+        mtx.commit();
+        // 5.向消息队列中发送视频转码任务
         api_message::HLSTranscodeMsg msg;
         msg.add_video_id(video_id);
         _transcode_publisher->publish(msg.SerializeAsString());
-        // 5.提交事务
-        mtx.commit();
+
     } catch (const vp_error::VpException &e) {
         ERR("新增视频失败: {}", e.what());
         throw;
@@ -78,11 +78,10 @@ void SvcData::delVideo(const std::string &ssid, const std::string &video_id) {
     try {
         // 1.通过会话ID获取用户ID
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
-        std::string uploader_uid = getSessionUser(ssid, mtx, rtx);
+        std::string uploader_uid = getSessionUser(ssid, mtx);
 
         // 2. 通过视频ID,获取视频信息 (比对当前用户是否为视频上传者)
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
         auto video = vd.get(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
@@ -92,32 +91,30 @@ void SvcData::delVideo(const std::string &ssid, const std::string &video_id) {
             ERR("用户不是视频上传者");
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
-        // 3. 删除视频元信息
+        // 3. 获取视频分类标签信息(需在删除前获取)
         vp_data::VideoCategoryTagData vctd(mtx);
+        size_t category;
+        std::vector<size_t> tags;
+        vctd.getCategoryTags(video_id, category, tags);
+        // 4. 删除视频元信息
         vd.remove(video_id);
-        // 4. 删除视频点赞信息
+        // 5. 删除视频点赞信息
         vp_data::VideoLikeData vlld(mtx);
         vlld.remove(video_id);
-        // 5. 删除视频弹幕信息
+        // 6. 删除视频弹幕信息
         vp_data::BarrageData vbd(mtx);
         vbd.remove(video_id);
-        // 6. 发布删除视频文件,视频封面文件消息
+        // 7. 删除视频分类标签信息
+        vctd.remove(video_id);
+        // 8. 提交事务
+        mtx.commit();
+        // 9. 事务提交后再进行外部副作用：同步列表缓存、发布文件删除消息、删除ES信息
+        vp_data::VideoIDListData vdld(mtx, _redis, _delete_cache_sync);
+        vdld.syncPageListCache(video_id, uploader_uid, category, tags);
         api_message::DeleteFileMsg del_msg_msg;
         del_msg_msg.add_file_id(video->video_fid());
         del_msg_msg.add_file_id(video->cover_fid());
         _del_file_publisher->publish(del_msg_msg.SerializeAsString());
-        // 7. 获取视频分类标签信息
-        size_t category;
-        std::vector<size_t> tags;
-        vctd.getCategoryTags(video_id, category, tags);
-        // 8. 删除视频分类标签信息
-        vctd.remove(video_id);
-        // 9. 同步视频列表缓存
-        vp_data::VideoIDListData vdld(mtx, rtx, _delete_cache_sync);
-        vdld.syncPageListCache(video_id, uploader_uid, category, tags);
-        // 10. 提交事务
-        mtx.commit();
-        // 11. 一切正常,再删除搜索引擎中视频信息,避免数据库事务失败回滚导致的不一致
         vp_data::VideoSearchData vsd(_es_client);
         vsd.remove(video_id);
     } catch (const vp_error::VpException &e) {
@@ -132,8 +129,7 @@ bool SvcData::judgeLike(const std::string &ssid, const std::string &video_id) {
     try {
         // 1.通过会话ID获取用户ID
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
-        std::string uid = getSessionUser(ssid, mtx, rtx);
+        std::string uid = getSessionUser(ssid, mtx);
         // 2. 通过视频ID,获取视频点赞信息,比对当前用户是否点赞
         vp_data::VideoLikeData vld(mtx);
         bool is_like = vld.judge(video_id, uid);
@@ -152,31 +148,28 @@ void SvcData::likeVideo(const std::string &ssid, const std::string &video_id) {
     try {
         // 1.通过会话ID获取用户ID
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
-        std::string cur_uid = getSessionUser(ssid, mtx, rtx);
+        std::string cur_uid = getSessionUser(ssid, mtx);
         // 2. 通过视频ID,获取视频点赞信息,比对当前用户是否点赞
         vp_data::VideoLikeData vld(mtx);
         bool is_like = vld.judge(video_id, cur_uid);
-        // 3. 未点赞,新增点赞信息 ; 已点赞,删除点赞信息
-        if (!is_like) {
-            vld.insert(cur_uid, video_id);
-        } else {
-            vld.cancel(cur_uid, video_id);
-        }
-        // 4. 更新缓存中视频点赞量，以及对应用户视频点赞量
-        // 4.1 更新视频点赞量
-        vp_data::VideoCountData vcd(mtx, rtx, _cache_to_db_sync);
-        vcd.updateVideoLikeCount(video_id, is_like ? -1 : 1);
-        // 4.2 获取视频上传者uid
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
+        // 3. 通过视频ID,获取视频上传者uid（先校验视频存在，避免修改不存在的视频计数）
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
         auto video = vd.get(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
             throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);
         }
         std::string uploader_uid = video->uploader_uid();
-        // 4.3 更新视频上传者点赞量
-        vp_data::UserStatisticData usd(mtx, rtx);
+        // 4. 未点赞,新增点赞信息 ; 已点赞,删除点赞信息
+        if (!is_like) {
+            vld.insert(cur_uid, video_id);
+        } else {
+            vld.cancel(cur_uid, video_id);
+        }
+        // 5. 更新缓存中视频点赞量，以及对应用户视频点赞量
+        vp_data::VideoCountData vcd(mtx, _redis, _cache_to_db_sync);
+        vcd.updateVideoLikeCount(video_id, is_like ? -1 : 1);
+        vp_data::UserStatisticData usd(mtx, _redis);
         usd.updateLikeCount(uploader_uid, is_like ? -1 : 1);
         // 5. 提交事务
         mtx.commit();
@@ -191,9 +184,8 @@ void SvcData::likeVideo(const std::string &ssid, const std::string &video_id) {
 void SvcData::playVideo(const std::string &video_id) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 1. 通过视频ID,获取视频元信息
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
         auto video = vd.get(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
@@ -201,10 +193,10 @@ void SvcData::playVideo(const std::string &video_id) {
         }
         std::string uploader_uid = video->uploader_uid();
         // 2. 更新视频播放量
-        vp_data::VideoCountData vcd(mtx, rtx, _cache_to_db_sync);
+        vp_data::VideoCountData vcd(mtx, _redis, _cache_to_db_sync);
         vcd.updateVideoPlayCount(video_id, 1);
         // 3.更新视频上传者播放量
-        vp_data::UserStatisticData usd(mtx, rtx);
+        vp_data::UserStatisticData usd(mtx, _redis);
         usd.updatePlayCount(uploader_uid, 1);
         mtx.commit();
 
@@ -220,8 +212,7 @@ void SvcData::newBarrage(const std::string &ssid, const api_message::BarrageInfo
     try {
         // 1. 通过会话ID获取用户ID
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
-        std::string uid = getSessionUser(ssid, mtx, rtx);
+        std::string uid = getSessionUser(ssid, mtx);
         // 2. 构造弹幕元信息
         std::string barrage_id = ms_scaff::util::RANDOM::code();
         vp_data::Barrage barrage;
@@ -246,7 +237,6 @@ void SvcData::newBarrage(const std::string &ssid, const api_message::BarrageInfo
 std::vector<api_message::BarrageInfo> SvcData::getBarrage(const std::string &video_id) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 1. 通过视频ID,获取视频弹幕信息
         vp_data::BarrageData bd(mtx);
         auto barrages = bd.list(video_id);
@@ -273,23 +263,22 @@ std::vector<api_message::BarrageInfo> SvcData::getBarrage(const std::string &vid
 void SvcData::checkVideo(const std::string &ssid, const std::string &video_id, bool is_pass) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 1. 通过会话ID获取用户ID
-        std::string cur_uid = getSessionUser(ssid, mtx, rtx);
+        std::string cur_uid = getSessionUser(ssid, mtx);
         // 2. 检查用户权限
-        vp_data::UserIdentifyRoleData uird(mtx, rtx, _delete_cache_sync);
+        vp_data::UserIdentifyRoleData uird(mtx, _redis, _delete_cache_sync);
         if (!uird.hasIdentify(cur_uid, vp_data::IdentifyType::ADMIN)) {
             ERR("当前用户未获得管理员权限:{}", cur_uid);
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
-        vp_data::UserData ud(mtx, rtx, _delete_cache_sync);
+        vp_data::UserData ud(mtx, _redis, _delete_cache_sync);
         if (!ud.isEnable(cur_uid)) {
             ERR("当前用户处于禁用状态:{}", cur_uid);
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
         // 3. 通过视频ID,获取视频元信息
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
-        auto video = vd.get(video_id);
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
+        auto video = vd.getFromDb(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
             throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);
@@ -307,7 +296,7 @@ void SvcData::checkVideo(const std::string &ssid, const std::string &video_id, b
             size_t category;
             std::vector<size_t> tags;
             vctd.getCategoryTags(video_id, category, tags);
-            vp_data::VideoIDListData vdld(mtx, rtx, _delete_cache_sync);
+            vp_data::VideoIDListData vdld(mtx, _redis, _delete_cache_sync);
             vdld.syncPageListCache(video_id, video->uploader_uid(), category, tags);
         }
         // 6. 提交事务
@@ -323,23 +312,22 @@ void SvcData::checkVideo(const std::string &ssid, const std::string &video_id, b
 void SvcData::onlineVideo(const std::string &ssid, const std::string &video_id) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 1. 通过会话ID获取用户ID
-        std::string cur_uid = getSessionUser(ssid, mtx, rtx);
+        std::string cur_uid = getSessionUser(ssid, mtx);
         // 2. 检查用户权限
-        vp_data::UserIdentifyRoleData uird(mtx, rtx, _delete_cache_sync);
+        vp_data::UserIdentifyRoleData uird(mtx, _redis, _delete_cache_sync);
         if (!uird.hasIdentify(cur_uid, vp_data::IdentifyType::ADMIN)) {
             ERR("当前用户未获得管理员权限:{}", cur_uid);
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
-        vp_data::UserData ud(mtx, rtx, _delete_cache_sync);
+        vp_data::UserData ud(mtx, _redis, _delete_cache_sync);
         if (!ud.isEnable(cur_uid)) {
             ERR("当前用户处于禁用状态:{}", cur_uid);
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
         // 3. 通过视频ID,获取视频元信息
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
-        auto video = vd.get(video_id);
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
+        auto video = vd.getFromDb(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
             throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);
@@ -356,7 +344,7 @@ void SvcData::onlineVideo(const std::string &ssid, const std::string &video_id) 
         size_t category;
         std::vector<size_t> tags;
         vctd.getCategoryTags(video_id, category, tags);
-        vp_data::VideoIDListData vdld(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoIDListData vdld(mtx, _redis, _delete_cache_sync);
         vdld.syncPageListCache(video_id, video->uploader_uid(), category, tags);
         // 7. 提交事务
         mtx.commit();
@@ -371,22 +359,21 @@ void SvcData::onlineVideo(const std::string &ssid, const std::string &video_id) 
 void SvcData::offlineVideo(const std::string &ssid, const std::string &video_id) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 1. 通过会话ID获取用户ID
-        std::string cur_uid = getSessionUser(ssid, mtx, rtx);
+        std::string cur_uid = getSessionUser(ssid, mtx);
         // 2. 检查用户权限
-        vp_data::UserIdentifyRoleData uird(mtx, rtx, _delete_cache_sync);
+        vp_data::UserIdentifyRoleData uird(mtx, _redis, _delete_cache_sync);
         if (!uird.hasIdentify(cur_uid, vp_data::IdentifyType::ADMIN)) {
             ERR("当前用户未获得管理员权限:{}", cur_uid);
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
-        vp_data::UserData ud(mtx, rtx, _delete_cache_sync);
+        vp_data::UserData ud(mtx, _redis, _delete_cache_sync);
         if (!ud.isEnable(cur_uid)) {
             ERR("当前用户处于禁用状态:{}", cur_uid);
             throw vp_error::VpException(vp_error::VpError::PERMISSION_DENIED);
         }
         // 3. 通过视频ID,获取视频元信息
-        vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
         auto video = vd.getFromDb(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
@@ -404,7 +391,7 @@ void SvcData::offlineVideo(const std::string &ssid, const std::string &video_id)
         size_t category;
         std::vector<size_t> tags;
         vctd.getCategoryTags(video_id, category, tags);
-        vp_data::VideoIDListData vdld(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoIDListData vdld(mtx, _redis, _delete_cache_sync);
         vdld.syncPageListCache(video_id, video->uploader_uid(), category, tags);
         // 7. 提交事务
         mtx.commit();
@@ -416,12 +403,12 @@ void SvcData::offlineVideo(const std::string &ssid, const std::string &video_id)
         throw vp_error::VpException(vp_error::VpError::SERVER_ERROR);
     }
 }
-std::vector<api_message::VideoInfo> SvcData::getVideoInfoList(const std::vector<std::string> &video_ids, odb::transaction &mtx, sw::redis::Transaction &rtx, const std::string &dst_uid) {
+std::vector<api_message::VideoInfo> SvcData::getVideoInfoList(const std::vector<std::string> &video_ids, odb::transaction &mtx, const std::string &dst_uid) {
     // 根据视频ID列表,获取视频元信息列表
-    vp_data::VideoData vd(mtx, rtx, _delete_cache_sync);
+    vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
     auto video_list = vd.list(video_ids);
     std::vector<api_message::VideoInfo> result;
-    vp_data::UserData ud(mtx, rtx, _delete_cache_sync);
+    vp_data::UserData ud(mtx, _redis, _delete_cache_sync);
     std::unordered_set<std::string> user_ids;
     if (dst_uid.empty()) {
         for (auto &vid : video_ids) {
@@ -447,7 +434,7 @@ std::vector<api_message::VideoInfo> SvcData::getVideoInfoList(const std::vector<
         }
 
         // 5. 根据视频ID,获取视频统计信息
-        vp_data::VideoCountData vcd(mtx, rtx, _cache_to_db_sync);
+        vp_data::VideoCountData vcd(mtx, _redis, _cache_to_db_sync);
         auto count = vcd.getCount(vid);
         if (count == nullptr) {
             WRN("未找到视频统计信息:{}", vid);
@@ -483,17 +470,22 @@ std::vector<api_message::VideoInfo> SvcData::getVideoInfoList(const std::vector<
     }
     return result;
 }
-std::vector<api_message::VideoInfo> SvcData::getUserPageList(const std::string &ssid, const std::optional<std::string> uid, size_t page, size_t size) {
+api_message::userVideoListResult SvcData::getUserPageList(const std::string &ssid, const std::optional<std::string> uid, vp_data::VideoStatus status, size_t page, size_t size) {
     try {
+        api_message::userVideoListResult result;
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 1. 通过会话ID获取用户ID
-        std::string cur_uid = getSessionUser(ssid, mtx, rtx);
+        std::string cur_uid = getSessionUser(ssid, mtx);
         std::string dst_uid = uid ? *uid : cur_uid;
         // 2. 获取用户视频列表
-        vp_data::VideoIDListData vidl(mtx, rtx, _delete_cache_sync);
-        auto video_ids = vidl.getUserPageList(dst_uid, page, size);
-        auto result = getVideoInfoList(video_ids, mtx, rtx, dst_uid);
+        vp_data::VideoIDListData vidl(mtx, _redis, _delete_cache_sync);
+        auto vid_list = vidl.getUserPageList(dst_uid, status, page, size);
+        auto list = getVideoInfoList(vid_list->videos, mtx, dst_uid);
+        result.set_totalcount(vid_list->total);
+        for (auto &video : list) {
+            auto src = result.add_videolist();
+            src->CopyFrom(video);
+        }
         mtx.commit();
         return result;
     } catch (const vp_error::VpException &e) {
@@ -508,11 +500,10 @@ std::vector<api_message::VideoInfo> SvcData::getUserPageList(const std::string &
 std::vector<api_message::VideoInfo> SvcData::getMainPageList(size_t page, size_t size) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 获取首页视频ID列表
-        vp_data::VideoIDListData vidl(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoIDListData vidl(mtx, _redis, _delete_cache_sync);
         auto video_ids = vidl.getMainPageList(page, size);
-        auto result = getVideoInfoList(video_ids, mtx, rtx);
+        auto result = getVideoInfoList(video_ids, mtx);
         mtx.commit();
         return result;
     } catch (const vp_error::VpException &e) {
@@ -526,11 +517,10 @@ std::vector<api_message::VideoInfo> SvcData::getMainPageList(size_t page, size_t
 std::vector<api_message::VideoInfo> SvcData::getCategoryPageList(size_t category_id, size_t page, size_t size) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 获取分类视频ID列表
-        vp_data::VideoIDListData vidl(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoIDListData vidl(mtx, _redis, _delete_cache_sync);
         auto video_ids = vidl.getCategoryPageList(category_id, page, size);
-        auto result = getVideoInfoList(video_ids, mtx, rtx);
+        auto result = getVideoInfoList(video_ids, mtx);
         mtx.commit();
         return result;
     } catch (const vp_error::VpException &e) {
@@ -544,11 +534,10 @@ std::vector<api_message::VideoInfo> SvcData::getCategoryPageList(size_t category
 std::vector<api_message::VideoInfo> SvcData::getTagPageList(size_t tag_id, size_t page, size_t size) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 获取标签视频ID列表
-        vp_data::VideoIDListData vidl(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoIDListData vidl(mtx, _redis, _delete_cache_sync);
         auto video_ids = vidl.getTagPageList(tag_id, page, size);
-        auto result = getVideoInfoList(video_ids, mtx, rtx);
+        auto result = getVideoInfoList(video_ids, mtx);
         mtx.commit();
         return result;
     } catch (const vp_error::VpException &e) {
@@ -562,11 +551,10 @@ std::vector<api_message::VideoInfo> SvcData::getTagPageList(size_t tag_id, size_
 std::vector<api_message::VideoInfo> SvcData::getSearchPageList(const std::string &search_key, size_t page, size_t size) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 获取搜索视频ID列表
         vp_data::VideoSearchData vidl(_es_client);
         auto video_ids = vidl.search(search_key, page, size);
-        auto result = getVideoInfoList(video_ids, mtx, rtx);
+        auto result = getVideoInfoList(video_ids, mtx);
         mtx.commit();
         return result;
     } catch (const vp_error::VpException &e) {
@@ -581,13 +569,12 @@ std::vector<api_message::VideoInfo> SvcData::getSearchPageList(const std::string
 std::pair<size_t, std::vector<api_message::VideoInfo>> SvcData::getStatusVideoList(vp_data::VideoStatus status, size_t page, size_t size) {
     try {
         odb::transaction mtx(_mql->begin());
-        auto rtx = _redis->transaction(false, false);
         // 获取指定状态视频ID列表
-        vp_data::VideoIDListData vidl(mtx, rtx, _delete_cache_sync);
+        vp_data::VideoIDListData vidl(mtx, _redis, _delete_cache_sync);
         auto video_list = vidl.getStatusVideoList(status, page, size);
 
         std::vector<api_message::VideoInfo> result;
-        vp_data::UserData ud(mtx, rtx, _delete_cache_sync);
+        vp_data::UserData ud(mtx, _redis, _delete_cache_sync);
         std::unordered_set<std::string> user_ids;
         for (auto &video : video_list->videos) {
             user_ids.insert(video->uploader_uid());
@@ -617,7 +604,7 @@ std::pair<size_t, std::vector<api_message::VideoInfo>> SvcData::getStatusVideoLi
 
             std::string vid = video->video_id();
             // 5. 获取视频统计信息
-            vp_data::VideoCountData vcd(mtx, rtx, _cache_to_db_sync);
+            vp_data::VideoCountData vcd(mtx, _redis, _cache_to_db_sync);
             auto count = vcd.getCount(vid);
             if (count == nullptr) {
                 WRN("未找到视频统计信息:{}", vid);

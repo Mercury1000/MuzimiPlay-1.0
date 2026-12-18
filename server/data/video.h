@@ -14,7 +14,7 @@ namespace vp_data {
 class VideoData {
 
     public:
-    VideoData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
+    VideoData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync);
     void insert(Video &video);
     void remove(const std::string &video_id);
     void update(Video::ptr &video);
@@ -47,7 +47,7 @@ class VideoData {
     static const std::string _key_online_time;
     static const std::string _key_video_status;
     odb::database &_db;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
     vp_sync::CacheSync::ptr _cache_sync;
 };
 

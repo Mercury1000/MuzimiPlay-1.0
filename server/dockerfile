@@ -1,0 +1,15 @@
+# 1. 拉取运行环境镜像
+FROM crpi-50dgs1uofzodc9pn.cn-chengdu.personal.cr.aliyuncs.com/dev-envronment/ubuntu:22.04
+# 2. 设置工作路径
+WORKDIR /app
+# 3. 安装启动脚本和健康检查所需的工具
+RUN apt-get update && apt-get install -y --no-install-recommends gettext-base curl \
+    && rm -rf /var/lib/apt/lists/*
+# 4. 拷贝必要文件到容器内：程序文件，启动脚本，运行依赖。
+COPY ./build/bin/ /bin/
+COPY ./depend/ /usr/lib/
+COPY ./entrypoint.sh /bin/
+# 5. 为要执行的程序和脚本赋予可执行权限。
+RUN chmod +x /bin/*
+# 6. 设置入口启动命令
+ENTRYPOINT ["/bin/entrypoint.sh"]

@@ -12,8 +12,7 @@ int main() {
 
     {
         try {
-            auto rtx = redis->transaction(false, false);
-            vp_data::VerifyCodeData tbl_code(rtx);
+            vp_data::VerifyCodeData tbl_code(redis);
             tbl_code.insert("code_id_1", "session_id_1", "5578");
         } catch (const vp_error::VpException &e) {
             std::cerr << e.what() << std::endl;
@@ -21,8 +20,7 @@ int main() {
     }
     {
         try {
-            auto rtx = redis->transaction(false, false);
-            vp_data::VerifyCodeData tbl_code(rtx);
+            vp_data::VerifyCodeData tbl_code(redis);
             auto code = tbl_code.get("code_id_1");
             if (code) {
                 std::cout << "code: " << code->code << std::endl;
@@ -33,8 +31,7 @@ int main() {
     }
     {
         try {
-            auto rtx = redis->transaction(false, false);
-            vp_data::VerifyCodeData tbl_code(rtx);
+            vp_data::VerifyCodeData tbl_code(redis);
             std::cout << "按回车删除..." << std::endl;
             getchar();
             tbl_code.remove("code_id_1");

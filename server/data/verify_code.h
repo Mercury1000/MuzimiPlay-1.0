@@ -7,7 +7,7 @@
 namespace vp_data {
 class VerifyCodeData {
     public:
-    VerifyCodeData(sw::redis::Transaction &rtx);
+    VerifyCodeData(const std::shared_ptr<sw::redis::Redis> &redis);
     void insert(const std::string &cid, const std::string &ssid, const std::string &code);
     void remove(const std::string &cid);
     VerifyCode::ptr get(const std::string &cid);
@@ -29,7 +29,6 @@ class VerifyCodeData {
     static const std::string _key_cid;
     static const std::string _key_code;
 
-    sw::redis::Transaction &_rtx;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
 };
 } // namespace vp_data

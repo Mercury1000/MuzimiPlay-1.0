@@ -12,8 +12,8 @@ namespace vp_data {
 class UserIdentifyRoleData {
     public:
     using ptr = std::shared_ptr<UserIdentifyRoleData>;
-    UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx);
-    UserIdentifyRoleData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
+    UserIdentifyRoleData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis);
+    UserIdentifyRoleData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync);
     // 1. 新增用户身份角色关系
     void insert(const std::string &uid, IdentifyType itype, RoleType rtype);
     // 2. 删除用户身份角色关系
@@ -48,9 +48,8 @@ class UserIdentifyRoleData {
     static const int _cache_expire;
 
     odb::transaction &_mtx;
-    sw::redis::Transaction &_rtx;
     odb::database &_db;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
     vp_sync::CacheSync::ptr _cache_sync;
 };
 

@@ -3,3 +3,6 @@ build/
 
 # 本地编译参数（环境相关）
 /compile_flags.txt
+
+# 运行时动态库依赖（体积大，由 depend.sh 生成）
+depend/

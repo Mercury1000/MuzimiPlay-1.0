@@ -11,7 +11,7 @@ namespace vp_data {
 class VideoCountData {
     public:
     using ptr = std::shared_ptr<VideoCountData>;
-    VideoCountData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr &cache_sync);
+    VideoCountData(odb::transaction &mtx, const std::shared_ptr<sw::redis::Redis> &redis, const vp_sync::CacheSync::ptr &cache_sync);
     VideoCount::ptr getCount(const std::string &vid);
     void updateVideoPlayCount(const std::string &vid, int count);
     void updateVideoLikeCount(const std::string &vid, int count);
@@ -20,7 +20,7 @@ class VideoCountData {
     private:
     void updateVideoPlayCountToCache(const std::string &vid, int count);
     void updateVideoLikeCountToCache(const std::string &vid, int count);
-    void updateCountToCache(const std::string &cache_key, const std::string &field, int count);
+    void updateCountToCache(const std::string &cache_key, const std::string &field, int count, sw::redis::Transaction &rtx, sw::redis::Redis &redis);
     VideoCount::ptr getCountFromDb(const std::string &vid);
     VideoCount::ptr getCountFromCache(const std::string &vid);
     void insertCountToCache(const std::string &vid, VideoCount::ptr &count);
@@ -32,9 +32,8 @@ class VideoCountData {
     static const std::string _key_like_count;
 
     odb::transaction &_mtx;
-    sw::redis::Transaction &_rtx;
     odb::database &_db;
-    sw::redis::Redis _redis;
+    std::shared_ptr<sw::redis::Redis> _redis;
     vp_sync::CacheSync::ptr _cache_sync;
 };
 } // namespace vp_data
