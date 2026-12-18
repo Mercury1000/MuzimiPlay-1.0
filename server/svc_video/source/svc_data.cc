@@ -278,7 +278,7 @@ void SvcData::checkVideo(const std::string &ssid, const std::string &video_id, b
         }
         // 3. 通过视频ID,获取视频元信息
         vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
-        auto video = vd.get(video_id);
+        auto video = vd.getFromDb(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
             throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);
@@ -327,7 +327,7 @@ void SvcData::onlineVideo(const std::string &ssid, const std::string &video_id) 
         }
         // 3. 通过视频ID,获取视频元信息
         vp_data::VideoData vd(mtx, _redis, _delete_cache_sync);
-        auto video = vd.get(video_id);
+        auto video = vd.getFromDb(video_id);
         if (video == nullptr) {
             ERR("视频不存在:{}", video_id);
             throw vp_error::VpException(vp_error::VpError::VIDEO_NOT_FOUND);

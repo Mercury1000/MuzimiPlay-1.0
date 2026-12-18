@@ -1037,7 +1037,7 @@ void HttpServiceImpl::uploadVideo(::google::protobuf::RpcController *controller,
         brpc::ChannelOptions options;
         options.protocol = brpc::PROTOCOL_HTTP;
         options.connect_timeout_ms = 5000;
-        options.timeout_ms = -1;
+        options.timeout_ms = 300000;
         brpc::Channel channel;
         channel.Init(node_addr->c_str(), &options);
         // 6. 填充HTTP请求数据
